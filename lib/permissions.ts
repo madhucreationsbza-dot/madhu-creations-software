@@ -21,6 +21,8 @@ export const SOFTWARE_PAGES: SoftwarePageDef[] = [
   { key: "/categories", label: "Categories", group: "Product Manager", description: "Product categories and tax groups" },
   { key: "/brands", label: "Brands", group: "Product Manager", description: "Product brands and manufacturer directory" },
   { key: "/variants", label: "Variants", group: "Product Manager", description: "Sizes, colors, and variant attributes" },
+  { key: "/purchases", label: "Purchases", group: "Purchase Manager", description: "Purchase orders and inward stock entries" },
+  { key: "/suppliers", label: "Suppliers", group: "Purchase Manager", description: "Supplier directory, third-party flag & commission settings" },
   { key: "/inventory", label: "Inventory Stock", group: "Stock Manager", description: "Multi-location inventory matrix" },
   { key: "/store-room", label: "Store Room", group: "Stock Manager", description: "Store room and shelf locations" },
   { key: "/store-requests", label: "Store Requests", group: "Stock Manager", description: "Store replenishment requests" },

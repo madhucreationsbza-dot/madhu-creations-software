@@ -6,6 +6,7 @@ export type TopLevelMenuId =
   | "discount_manager"
   | "employee_manager"
   | "sales_manager"
+  | "purchase_manager"
   | "return_exchange_manager"
   | "stores"
   | "warehouses"
@@ -19,6 +20,7 @@ export type AccordionGroupId =
   | "discount_manager"
   | "employee_manager"
   | "sales_manager"
+  | "purchase_manager"
   | "return_exchange_manager";
 
 export interface SidebarOrderConfig {
@@ -36,6 +38,7 @@ export const DEFAULT_SIDEBAR_ORDER: SidebarOrderConfig = {
     "discount_manager",
     "employee_manager",
     "sales_manager",
+    "purchase_manager",
     "return_exchange_manager",
     "stores",
     "warehouses",
@@ -59,6 +62,7 @@ export const DEFAULT_SIDEBAR_ORDER: SidebarOrderConfig = {
       "employee_scan",
     ],
     sales_manager: ["pos", "sales", "employee_sales"],
+    purchase_manager: ["purchases", "suppliers"],
     return_exchange_manager: ["returns", "exchanges"],
   },
 };
@@ -100,6 +104,7 @@ export function normalizeSidebarOrder(raw?: Partial<SidebarOrderConfig> | null):
         discount_manager: [...DEFAULT_SIDEBAR_ORDER.subItems.discount_manager],
         employee_manager: [...DEFAULT_SIDEBAR_ORDER.subItems.employee_manager],
         sales_manager: [...DEFAULT_SIDEBAR_ORDER.subItems.sales_manager],
+        purchase_manager: [...DEFAULT_SIDEBAR_ORDER.subItems.purchase_manager],
         return_exchange_manager: [...DEFAULT_SIDEBAR_ORDER.subItems.return_exchange_manager],
       },
     };
@@ -127,6 +132,10 @@ export function normalizeSidebarOrder(raw?: Partial<SidebarOrderConfig> | null):
       sales_manager: mergeOrderedIds(
         raw.subItems?.sales_manager,
         DEFAULT_SIDEBAR_ORDER.subItems.sales_manager
+      ),
+      purchase_manager: mergeOrderedIds(
+        raw.subItems?.purchase_manager,
+        DEFAULT_SIDEBAR_ORDER.subItems.purchase_manager
       ),
       return_exchange_manager: mergeOrderedIds(
         raw.subItems?.return_exchange_manager,

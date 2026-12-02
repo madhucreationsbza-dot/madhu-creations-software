@@ -50,6 +50,8 @@ import {
   RefreshCw,
   Barcode,
   ArrowLeftRight,
+  ShoppingBag,
+  Building2,
 } from "lucide-react";
 
 function DragHandle({ handleProps }: { handleProps: DragHandleProps | null }) {
@@ -82,6 +84,7 @@ export default function Sidebar() {
   const [discountManagerOpen, setDiscountManagerOpen] = useState(true);
   const [employeeManagerOpen, setEmployeeManagerOpen] = useState(true);
   const [salesManagerOpen, setSalesManagerOpen] = useState(true);
+  const [purchaseManagerOpen, setPurchaseManagerOpen] = useState(true);
   const [returnExchangeOpen, setReturnExchangeOpen] = useState(true);
 
   const [productCount, setProductCount] = useState<number | null>(null);
@@ -93,6 +96,7 @@ export default function Sidebar() {
   const [discountCount, setDiscountCount] = useState<number | null>(null);
   const [employeeCount, setEmployeeCount] = useState<number | null>(null);
   const [salesCount, setSalesCount] = useState<number | null>(null);
+  const [supplierCount, setSupplierCount] = useState<number | null>(null);
 
   // Saved + Draft Menu Order (Drag-and-drop is Admin-only; hydrate cache in effect to avoid SSR mismatch)
   const [savedOrder, setSavedOrder] = useState<SidebarOrderConfig>(() => normalizeSidebarOrder());
@@ -122,6 +126,7 @@ export default function Sidebar() {
     let unsubDiscounts: () => void = () => {};
     let unsubEmployees: () => void = () => {};
     let unsubSales: () => void = () => {};
+    let unsubSuppliers: () => void = () => {};
     let unsubOrder: () => void = () => {};
 
     try {
@@ -161,6 +166,10 @@ export default function Sidebar() {
         setSalesCount(snap.size);
       }, (err) => console.warn("Sales listener notice:", err));
 
+      unsubSuppliers = onSnapshot(collection(db, "suppliers"), (snap) => {
+        setSupplierCount(snap.size);
+      }, (err) => console.warn("Suppliers listener notice:", err));
+
       unsubOrder = onSnapshot(
         doc(db, "settings", "sidebarOrder"),
         (snap) => {
@@ -186,6 +195,7 @@ export default function Sidebar() {
       unsubDiscounts();
       unsubEmployees();
       unsubSales();
+      unsubSuppliers();
       unsubOrder();
     };
   }, []);
@@ -222,6 +232,10 @@ export default function Sidebar() {
   const showEmployeeSales = canView("/sales/employee-sales");
   const showSalesSection = showPos || showSales || showEmployeeSales;
 
+  const showPurchases = canView("/purchases");
+  const showSuppliers = canView("/suppliers");
+  const showPurchaseSection = showPurchases || showSuppliers;
+
   const showReturns = canView("/returns");
   const showExchanges = canView("/exchanges");
   const showReturnExchangeSection = showReturns || showExchanges;
@@ -243,6 +257,7 @@ export default function Sidebar() {
   const isDiscountManagerActive = isActive("/discounts");
   const isEmployeeManagerActive = isActive("/employees");
   const isSalesManagerActive = isActive("/pos") || isActive("/sales") || isActive("/orders");
+  const isPurchaseManagerActive = isActive("/purchases") || isActive("/suppliers");
   const isReturnExchangeActive = isActive("/returns") || isActive("/exchanges");
 
   // Reorder Handlers (Admin-only)
@@ -328,6 +343,8 @@ export default function Sidebar() {
         return showEmployeeSection;
       case "sales_manager":
         return showSalesSection;
+      case "purchase_manager":
+        return showPurchaseSection;
       case "return_exchange_manager":
         return showReturnExchangeSection;
       case "stores":
@@ -767,6 +784,48 @@ export default function Sidebar() {
             </Link>
           </div>
         );
+      case "purchases":
+        return (
+          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+            <DragHandle handleProps={dragHandleProps} />
+            <Link
+              href="/purchases"
+              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
+                isActive("/purchases")
+                  ? "bg-zinc-100 text-zinc-900 font-semibold"
+                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              }`}
+            >
+              <ShoppingBag className={`h-3.5 w-3.5 shrink-0 ${isActive("/purchases") ? "text-emerald-700" : "text-zinc-400"}`} />
+              <span>Purchases</span>
+            </Link>
+          </div>
+        );
+      case "suppliers":
+        return (
+          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+            <DragHandle handleProps={dragHandleProps} />
+            <Link
+              href="/suppliers"
+              className={`flex-1 flex items-center justify-between rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
+                isActive("/suppliers")
+                  ? "bg-zinc-100 text-zinc-900 font-semibold"
+                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <Building2 className={`h-3.5 w-3.5 shrink-0 ${isActive("/suppliers") ? "text-emerald-700" : "text-zinc-400"}`} />
+                <span>Suppliers</span>
+              </div>
+              <span
+                suppressHydrationWarning
+                className="text-[10px] text-emerald-700 font-mono font-medium bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200/50"
+              >
+                {supplierCount !== null ? supplierCount : "—"}
+              </span>
+            </Link>
+          </div>
+        );
       default:
         return null;
     }
@@ -815,6 +874,10 @@ export default function Sidebar() {
           return showReturns;
         case "exchanges":
           return showExchanges;
+        case "purchases":
+          return showPurchases;
+        case "suppliers":
+          return showSuppliers;
         default:
           return false;
       }
@@ -1076,6 +1139,50 @@ export default function Sidebar() {
                 enabled={isAdmin && isArranging}
                 onReorder={(next) => handleSubItemReorder("sales_manager", next)}
                 className="mt-1 pl-4 pr-1 space-y-0.5 border-l-2 border-zinc-100 ml-4"
+                renderItem={(subId, subHandle, subDragging) =>
+                  renderSubItem(subId, subHandle, subDragging)
+                }
+              />
+            )}
+          </div>
+        );
+      }
+
+      case "purchase_manager": {
+        const subItems = getVisibleSubItems("purchase_manager");
+        return (
+          <div className={`pt-0.5 ${rowHighlight}`}>
+            <div className="flex items-center gap-1">
+              <DragHandle handleProps={dragHandleProps} />
+              <button
+                type="button"
+                onClick={() => setPurchaseManagerOpen(!purchaseManagerOpen)}
+                className={`flex-1 flex items-center justify-between rounded-md px-2.5 py-1.5 font-medium cursor-pointer transition-all ${
+                  isPurchaseManagerActive
+                    ? "text-zinc-900 bg-zinc-50/70"
+                    : "text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900"
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <ShoppingBag
+                    className={`h-4 w-4 shrink-0 ${isPurchaseManagerActive ? "text-emerald-600" : "text-zinc-500"}`}
+                  />
+                  <span className="font-medium truncate">Purchase Manager</span>
+                </div>
+                {purchaseManagerOpen ? (
+                  <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
+                ) : (
+                  <ChevronRight className="h-3.5 w-3.5 text-zinc-400" />
+                )}
+              </button>
+            </div>
+
+            {purchaseManagerOpen && (
+              <SortableMenuList
+                items={subItems}
+                enabled={isAdmin && isArranging}
+                onReorder={(next) => handleSubItemReorder("purchase_manager", next)}
+                className="mt-1 ml-4 pl-2 border-l border-zinc-200/80 space-y-0.5"
                 renderItem={(subId, subHandle, subDragging) =>
                   renderSubItem(subId, subHandle, subDragging)
                 }
