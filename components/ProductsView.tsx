@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 import BulkUploadModal from "@/components/BulkUploadModal";
 import { EditProductModal, ViewProductModal } from "@/components/ProductModals";
+import { useAuth } from "@/components/AuthContext";
 
 // Inline Barcode Icon
 function BarcodeIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
@@ -100,6 +101,8 @@ const PAGE_SIZE = 24;
 
 export default function ProductsView() {
   const router = useRouter();
+  const { canEdit } = useAuth();
+  const isEditable = canEdit("/products");
   const [products, setProducts] = useState<ProductItem[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -280,23 +283,27 @@ export default function ProductsView() {
           </button>
 
           {/* Bulk Upload Button */}
-          <button
-            onClick={() => setIsBulkUploadOpen(true)}
-            className="flex items-center gap-1.5 rounded-lg border border-emerald-600/30 bg-emerald-50 hover:bg-emerald-100 text-[#107548] px-3 py-1.5 text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
-            title="Import products in bulk from Excel or CSV"
-          >
-            <FileSpreadsheet className="h-3.5 w-3.5" />
-            <span>Bulk Upload</span>
-          </button>
+          {isEditable && (
+            <button
+              onClick={() => setIsBulkUploadOpen(true)}
+              className="flex items-center gap-1.5 rounded-lg border border-emerald-600/30 bg-emerald-50 hover:bg-emerald-100 text-[#107548] px-3 py-1.5 text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+              title="Import products in bulk from Excel or CSV"
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5" />
+              <span>Bulk Upload</span>
+            </button>
+          )}
 
           {/* Add Product Button redirecting to /products/add */}
-          <Link
-            href="/products/add"
-            className="flex items-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0e633d] px-3.5 py-1.5 text-xs font-medium text-white shadow-xs transition-colors cursor-pointer"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Add Product</span>
-          </Link>
+          {isEditable && (
+            <Link
+              href="/products/add"
+              className="flex items-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0e633d] px-3.5 py-1.5 text-xs font-medium text-white shadow-xs transition-colors cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Add Product</span>
+            </Link>
+          )}
         </div>
       </div>
 
@@ -499,22 +506,26 @@ export default function ProductsView() {
                         >
                           <Eye className="h-3.5 w-3.5" />
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingProduct(p)}
-                          className="rounded p-1 text-zinc-400 hover:text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer"
-                          title="Edit product"
-                        >
-                          <Edit3 className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteProduct(p.id, p.title)}
-                          className="rounded p-1 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                          title="Delete product"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        {isEditable && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setEditingProduct(p)}
+                              className="rounded p-1 text-zinc-400 hover:text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer"
+                              title="Edit product"
+                            >
+                              <Edit3 className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteProduct(p.id, p.title)}
+                              className="rounded p-1 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                              title="Delete product"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -580,6 +591,7 @@ export default function ProductsView() {
       {/* View Product Modal */}
       <ViewProductModal
         product={viewingProduct}
+        canEdit={isEditable}
         onClose={() => setViewingProduct(null)}
         onEdit={(p) => setEditingProduct(p)}
       />

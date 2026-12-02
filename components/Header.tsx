@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useAuth } from "./AuthContext";
 import { 
   ChevronDown, 
   ChevronsUpDown, 
@@ -33,11 +34,30 @@ export default function Header({
   businessName = "Madhu Creations",
   businessEmail = "support@madhucreations.com",
 }: HeaderProps) {
+  const { user, canView, canEdit, logout } = useAuth();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isProjectDropdownOpen, setIsProjectDropdownOpen] = useState(false);
   const [isBranchDropdownOpen, setIsBranchDropdownOpen] = useState(false);
   const [selectedBranch, setSelectedBranch] = useState("Main Branch (Hyderabad)");
   const [selectedEnv, setSelectedEnv] = useState("main");
+
+  const displayName = user?.name || "User";
+  const initials = displayName
+    .split(" ")
+    .map((p) => p.charAt(0))
+    .join("")
+    .slice(0, 2)
+    .toUpperCase() || "MC";
+  const roleLabel = user?.role === "admin" ? "Admin" : "Staff";
+  const contactIdentity =
+    user?.role === "admin"
+      ? user.email || businessEmail
+      : user?.mobile
+        ? `Mobile: ${user.mobile}`
+        : businessEmail;
+  const canUsePos = canView("/pos");
+  const canConfigurePrinter =
+    canEdit("/pos") || canEdit("/sales") || canEdit("/settings");
 
   return (
     <header className="sticky top-0 z-40 flex h-12 w-full items-center justify-between border-b border-zinc-200 bg-white px-3 sm:px-4 select-none font-sans">
@@ -149,36 +169,40 @@ export default function Header({
         </div>
 
         {/* POS Billing Quick Launch Button */}
-        <Link
-          href="/pos"
-          className="group flex items-center gap-1.5 rounded-full border border-emerald-600/30 bg-emerald-50 hover:bg-emerald-100 px-3 py-1 text-xs font-semibold text-[#107548] shadow-2xs transition-all active:scale-95 shrink-0 ml-1 cursor-pointer"
-          title="Open POS Billing Terminal"
-        >
-          <ShoppingCart className="h-3.5 w-3.5 transition-transform group-hover:scale-110" />
-          <span>POS</span>
-        </Link>
+        {canUsePos && (
+          <Link
+            href="/pos"
+            className="group flex items-center gap-1.5 rounded-full border border-emerald-600/30 bg-emerald-50 hover:bg-emerald-100 px-3 py-1 text-xs font-semibold text-[#107548] shadow-2xs transition-all active:scale-95 shrink-0 ml-1 cursor-pointer"
+            title="Open POS Billing Terminal"
+          >
+            <ShoppingCart className="h-3.5 w-3.5 transition-transform group-hover:scale-110" />
+            <span>POS</span>
+          </Link>
+        )}
 
         {/* Connect Printer Button (Supabase Pill Button Style) */}
-        <button
-          type="button"
-          onClick={onOpenPrinterModal}
-          className="group flex items-center gap-1.5 rounded-full bg-[#107548] hover:bg-[#0e633d] px-3 py-1 text-xs font-medium text-white shadow-xs transition-all active:scale-95 shrink-0 ml-1 cursor-pointer"
-          title={
-            connectedPrinter
-              ? `Connected: ${connectedPrinter} (${printerMethod === "bluetooth" ? "Web Bluetooth" : "WebUSB"})`
-              : "Connect WebUSB or Web Bluetooth Thermal Printer"
-          }
-        >
-          <Printer className="h-3.5 w-3.5 transition-transform group-hover:scale-110" />
-          <span className="max-w-[140px] truncate">
-            {connectedPrinter || "Connect Printer"}
-          </span>
-          {connectedPrinter ? (
-            <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-300 animate-pulse" />
-          ) : (
-            <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-300" />
-          )}
-        </button>
+        {canConfigurePrinter && (
+          <button
+            type="button"
+            onClick={onOpenPrinterModal}
+            className="group flex items-center gap-1.5 rounded-full bg-[#107548] hover:bg-[#0e633d] px-3 py-1 text-xs font-medium text-white shadow-xs transition-all active:scale-95 shrink-0 ml-1 cursor-pointer"
+            title={
+              connectedPrinter
+                ? `Connected: ${connectedPrinter} (${printerMethod === "bluetooth" ? "Web Bluetooth" : "WebUSB"})`
+                : "Connect WebUSB or Web Bluetooth Thermal Printer"
+            }
+          >
+            <Printer className="h-3.5 w-3.5 transition-transform group-hover:scale-110" />
+            <span className="max-w-[140px] truncate">
+              {connectedPrinter || "Connect Printer"}
+            </span>
+            {connectedPrinter ? (
+              <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-300 animate-pulse" />
+            ) : (
+              <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-300" />
+            )}
+          </button>
+        )}
       </div>
 
       {/* Right side: Feedback, Search, Help, Notifications, Layout, Login Details Profile */}
@@ -232,11 +256,11 @@ export default function Header({
           >
             {/* Supabase style high contrast avatar badge */}
             <div className="flex h-6 w-6 items-center justify-center rounded-full bg-zinc-900 text-[11px] font-bold text-white uppercase">
-              SK
+              {initials}
             </div>
             <div className="hidden sm:flex flex-col text-left">
-              <span className="text-[11px] font-medium leading-none text-zinc-800">SivaKrishna</span>
-              <span className="text-[9px] text-zinc-400 leading-none mt-0.5">Admin</span>
+              <span className="text-[11px] font-medium leading-none text-zinc-800">{displayName}</span>
+              <span className="text-[9px] text-zinc-400 leading-none mt-0.5">{roleLabel}</span>
             </div>
             <ChevronDown className="h-3 w-3 text-zinc-400 ml-0.5" />
           </button>
@@ -250,15 +274,19 @@ export default function Header({
               {/* User summary header */}
               <div className="border-b border-zinc-100 px-3 py-2.5">
                 <div className="flex items-center justify-between">
-                  <p className="font-semibold text-zinc-900">{businessName}</p>
+                  <p className="font-semibold text-zinc-900">{displayName}</p>
                   <span className="rounded bg-emerald-50 border border-emerald-200/60 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700">
-                    Online
+                    {roleLabel}
                   </span>
                 </div>
-                <p className="text-[11px] text-zinc-500 font-mono mt-0.5">{businessEmail}</p>
+                <p className="text-[11px] text-zinc-500 font-mono mt-0.5">{contactIdentity}</p>
                 <div className="mt-2 flex items-center gap-1.5 text-[11px] text-zinc-600 bg-zinc-50 p-1.5 rounded-md border border-zinc-100">
                   <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-                  <span>Store Owner / Full Access</span>
+                  <span>
+                    {user?.role === "admin"
+                      ? `${businessName} • Full Admin Access`
+                      : `${businessName} • Role-Based Staff Access`}
+                  </span>
                 </div>
               </div>
 
@@ -282,25 +310,33 @@ export default function Header({
 
               {/* Menu Actions */}
               <div className="py-1">
-                <Link
-                  href="/settings"
-                  className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-zinc-700 hover:bg-zinc-100 cursor-pointer transition-colors"
-                >
-                  <User className="h-3.5 w-3.5 text-zinc-400" />
-                  <span>Settings</span>
-                </Link>
-                <button 
-                  onClick={onOpenPrinterModal}
-                  className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-zinc-700 hover:bg-zinc-100 cursor-pointer transition-colors"
-                >
-                  <Printer className="h-3.5 w-3.5 text-zinc-400" />
-                  <span>Printer Preferences</span>
-                </button>
+                {canView("/settings") && (
+                  <Link
+                    href="/settings"
+                    className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-zinc-700 hover:bg-zinc-100 cursor-pointer transition-colors"
+                  >
+                    <User className="h-3.5 w-3.5 text-zinc-400" />
+                    <span>Settings</span>
+                  </Link>
+                )}
+                {canConfigurePrinter && (
+                  <button 
+                    onClick={onOpenPrinterModal}
+                    className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-zinc-700 hover:bg-zinc-100 cursor-pointer transition-colors"
+                  >
+                    <Printer className="h-3.5 w-3.5 text-zinc-400" />
+                    <span>Printer Preferences</span>
+                  </button>
+                )}
               </div>
 
               {/* Sign out */}
               <div className="border-t border-zinc-100 pt-1">
-                <button className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-rose-600 hover:bg-rose-50 cursor-pointer transition-colors">
+                <button
+                  type="button"
+                  onClick={() => void logout()}
+                  className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-rose-600 hover:bg-rose-50 cursor-pointer transition-colors"
+                >
                   <LogOut className="h-3.5 w-3.5" />
                   <span>Sign out</span>
                 </button>

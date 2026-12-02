@@ -1,10 +1,13 @@
 "use client";
 
 import { useState, useEffect, Suspense } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { Eye, Lock, RefreshCw } from "lucide-react";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
 import PrinterModal from "./PrinterModal";
 import Toast, { ToastMessage } from "./Toast";
+import { useAuth } from "./AuthContext";
 import {
   PrinterConnectionMethod,
   subscribePrintNotifications,
@@ -20,13 +23,25 @@ interface AppShellProps {
   children: React.ReactNode;
 }
 
+const MUTATION_PATTERN =
+  /\b(add|new|create|edit|update|delete|remove|save|settle|park|draft|upload|import|bulk|transfer|approve|reject|generate|reset|clear|apply|pay|adjust|mark|toggle|connect|disconnect|seed|discard|resume|submit)\b/i;
+
+const SAFE_VIEW_PATTERN =
+  /\b(view|detail|details|print|a4|export|download|refresh|prev|next|close|cancel|search|filter|hide|conditions|ok)\b/i;
+
 export default function AppShell({ children }: AppShellProps) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { user, loading: authLoading, getAccess } = useAuth();
+
   const [isPrinterModalOpen, setIsPrinterModalOpen] = useState(false);
   const [connectedPrinter, setConnectedPrinter] = useState("");
   const [printerMethod, setPrinterMethod] = useState<PrinterConnectionMethod>(null);
   const [businessName, setBusinessName] = useState("Madhu Creations");
   const [businessEmail, setBusinessEmail] = useState("support@madhucreations.com");
   const [printToast, setPrintToast] = useState<ToastMessage | null>(null);
+
+  const isAuthBypassRoute = pathname === "/login" || pathname === "/unauthorized";
 
   useEffect(() => {
     const unsubState = subscribePrinterState((next) => {
@@ -71,9 +86,110 @@ export default function AppShell({ children }: AppShellProps) {
     };
   }, []);
 
+  const accessLevel = user ? getAccess(pathname || "/") : "none";
+
+  // Client-side route guard backup on top of proxy.ts
+  useEffect(() => {
+    if (isAuthBypassRoute || authLoading) return;
+    if (!user) {
+      router.replace(`/login?redirect=${encodeURIComponent(pathname || "/")}`);
+      return;
+    }
+    if (accessLevel === "none") {
+      router.replace(`/unauthorized?from=${encodeURIComponent(pathname || "/")}`);
+    }
+  }, [accessLevel, authLoading, isAuthBypassRoute, pathname, router, user]);
+
+  // Login and Unauthorized pages render standalone without app chrome
+  if (isAuthBypassRoute) {
+    return <>{children}</>;
+  }
+
+  // Strictly block rendering any protected page until session & permission are verified
+  if (authLoading || !user || accessLevel === "none") {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-zinc-50 text-zinc-600 gap-3">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200">
+          {authLoading ? (
+            <RefreshCw className="h-5 w-5 animate-spin" />
+          ) : (
+            <Lock className="h-5 w-5" />
+          )}
+        </div>
+        <div className="text-xs font-medium text-zinc-700">
+          {authLoading ? "Verifying secure session..." : "Checking access permissions..."}
+        </div>
+      </div>
+    );
+  }
+
+  const isViewOnly = accessLevel === "view";
+
+  const showViewOnlyToast = () => {
+    setPrintToast({
+      id: String(Date.now()),
+      type: "error",
+      message: "View-Only Access: You do not have edit permission on this page.",
+    });
+  };
+
+  const handleViewOnlySubmitCapture = (e: React.FormEvent) => {
+    if (!isViewOnly) return;
+    const form = e.target as HTMLFormElement;
+    // Allow search forms (like barcode/search bar? No, barcode submit adds to POS cart which is a mutation!)
+    if (form.dataset.viewSafe === "true") return;
+    e.preventDefault();
+    e.stopPropagation();
+    showViewOnlyToast();
+  };
+
+  const handleViewOnlyClickCapture = (e: React.MouseEvent) => {
+    if (!isViewOnly) return;
+    const target = e.target as HTMLElement | null;
+    if (!target) return;
+
+    const actionEl = target.closest("button, a, input[type='checkbox'], input[type='radio']") as HTMLElement | null;
+    if (!actionEl) return;
+
+    if (actionEl.dataset.viewSafe === "true") return;
+
+    // Allow navigation links unless pointing to an /add route
+    if (actionEl.tagName === "A") {
+      const href = (actionEl as HTMLAnchorElement).getAttribute("href") || "";
+      if (href.includes("/add")) {
+        e.preventDefault();
+        e.stopPropagation();
+        showViewOnlyToast();
+      }
+      return;
+    }
+
+    const label = [
+      actionEl.textContent || "",
+      actionEl.getAttribute("title") || "",
+      actionEl.getAttribute("aria-label") || "",
+    ]
+      .join(" ")
+      .trim();
+
+    if (SAFE_VIEW_PATTERN.test(label) && !MUTATION_PATTERN.test(label)) {
+      return;
+    }
+
+    if (
+      actionEl.tagName === "INPUT" ||
+      MUTATION_PATTERN.test(label) ||
+      actionEl.getAttribute("type") === "submit"
+    ) {
+      e.preventDefault();
+      e.stopPropagation();
+      showViewOnlyToast();
+    }
+  };
+
   return (
     <div className="flex h-screen flex-col bg-white text-zinc-900 font-sans antialiased selection:bg-emerald-500 selection:text-white overflow-hidden">
-      {/* Top Supabase Header */}
+      {/* Top Header */}
       <Header
         onOpenPrinterModal={() => setIsPrinterModalOpen(true)}
         connectedPrinter={connectedPrinter}
@@ -87,8 +203,29 @@ export default function AppShell({ children }: AppShellProps) {
         <Suspense fallback={<aside className="w-56 shrink-0 border-r border-zinc-200 bg-white" />}>
           <Sidebar />
         </Suspense>
-        <main className="flex-1 overflow-y-auto min-w-0 bg-white">
-          {children}
+        <main className="flex-1 overflow-y-auto min-w-0 bg-white flex flex-col">
+          {isViewOnly && (
+            <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 text-xs text-amber-900 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2 font-medium">
+                <Eye className="h-3.5 w-3.5 text-amber-700 shrink-0" />
+                <span>
+                  <strong>View-Only Mode:</strong> You can inspect records on this page, but creating, editing, or deleting is restricted.
+                </span>
+              </div>
+              <span className="rounded bg-amber-100 border border-amber-300 px-2 py-0.5 text-[10px] font-mono font-bold uppercase text-amber-800">
+                READ ONLY
+              </span>
+            </div>
+          )}
+
+          <div
+            className="flex-1 min-h-0 flex flex-col"
+            data-readonly={isViewOnly ? "true" : "false"}
+            onSubmitCapture={handleViewOnlySubmitCapture}
+            onClickCapture={handleViewOnlyClickCapture}
+          >
+            {children}
+          </div>
         </main>
       </div>
 

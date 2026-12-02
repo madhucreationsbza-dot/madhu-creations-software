@@ -18,6 +18,7 @@ import { db } from "@/lib/firebase";
 import Toast, { type ToastMessage } from "@/components/Toast";
 import type { CustomerItem } from "@/components/CustomersView";
 import CustomerFormModal from "@/components/CustomerFormModal";
+import { useAuth } from "@/components/AuthContext";
 import type { DiscountItem } from "@/components/DiscountManagerView";
 import type { EmployeeItem } from "@/components/EmployeesView";
 import type { ProductItem } from "@/components/ProductsView";
@@ -65,6 +66,8 @@ import {
 } from "lucide-react";
 
 export default function PosBillingView() {
+  const { canEdit } = useAuth();
+  const isEditable = canEdit("/pos");
   // Master data states
   const [products, setProducts] = useState<ProductItem[]>([]);
   const [customers, setCustomers] = useState<CustomerItem[]>([]);
@@ -932,7 +935,8 @@ export default function PosBillingView() {
                 <button
                   type="button"
                   onClick={() => setShowAddCustomerModal(true)}
-                  className="flex items-center gap-1 rounded bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-emerald-700 transition-colors cursor-pointer"
+                  disabled={!isEditable}
+                  className="flex items-center gap-1 rounded bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-40 transition-colors cursor-pointer"
                 >
                   <Plus className="h-3 w-3" />
                   <span>Add Customer</span>
@@ -1250,7 +1254,7 @@ export default function PosBillingView() {
               <button
                 type="button"
                 onClick={handleDraftBill}
-                disabled={cartItems.length === 0}
+                disabled={cartItems.length === 0 || !isEditable}
                 className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-zinc-300 bg-white py-2.5 text-xs font-bold text-zinc-700 hover:bg-zinc-100 disabled:opacity-40 transition-colors shadow-2xs cursor-pointer active:scale-98"
               >
                 <Clock className="h-4 w-4 text-zinc-500" />
@@ -1261,7 +1265,7 @@ export default function PosBillingView() {
               <button
                 type="button"
                 onClick={handleSettleBill}
-                disabled={cartItems.length === 0 || settlingBill}
+                disabled={cartItems.length === 0 || settlingBill || !isEditable}
                 className="flex-2 flex items-center justify-center gap-2 rounded-xl bg-emerald-600 py-2.5 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50 transition-all shadow-md cursor-pointer active:scale-98"
               >
                 {settlingBill ? (

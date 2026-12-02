@@ -1,7 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
+import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/session";
 
 export async function POST(req: NextRequest) {
   try {
+    const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
+    const session = await verifySessionToken(token);
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    if (
+      session.role === "staff" &&
+      session.permissions["/products"] !== "edit" &&
+      session.permissions["/employees"] !== "edit"
+    ) {
+      return NextResponse.json({ error: "Forbidden: Edit permission required." }, { status: 403 });
+    }
+
     const privateKey = process.env.IMAGEKIT_PRIVATE_KEY;
     if (!privateKey) {
       return NextResponse.json(

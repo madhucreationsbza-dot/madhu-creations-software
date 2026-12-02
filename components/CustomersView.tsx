@@ -17,6 +17,7 @@ import { db } from "@/lib/firebase";
 import Toast, { type ToastMessage } from "@/components/Toast";
 import CustomerBulkUploadModal from "@/components/CustomerBulkUploadModal";
 import CustomerFormModal from "@/components/CustomerFormModal";
+import { useAuth } from "@/components/AuthContext";
 import {
   Users,
   Plus,
@@ -84,6 +85,8 @@ export interface CustomerItem {
 const PAGE_SIZE = 24;
 
 export default function CustomersView() {
+  const { canEdit } = useAuth();
+  const isEditable = canEdit("/customers");
   const [customers, setCustomers] = useState<CustomerItem[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -359,23 +362,27 @@ export default function CustomersView() {
           </button>
 
           {/* Bulk Upload Button matching ProductsView */}
-          <button
-            onClick={() => setIsBulkModalOpen(true)}
-            className="flex items-center gap-1.5 rounded-lg border border-emerald-600/30 bg-emerald-50 hover:bg-emerald-100 text-[#107548] px-3 py-1.5 text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
-            title="Import customers in bulk from Excel or CSV"
-          >
-            <FileSpreadsheet className="h-3.5 w-3.5" />
-            <span>Bulk Upload</span>
-          </button>
+          {isEditable && (
+            <button
+              onClick={() => setIsBulkModalOpen(true)}
+              className="flex items-center gap-1.5 rounded-lg border border-emerald-600/30 bg-emerald-50 hover:bg-emerald-100 text-[#107548] px-3 py-1.5 text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+              title="Import customers in bulk from Excel or CSV"
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5" />
+              <span>Bulk Upload</span>
+            </button>
+          )}
 
           {/* Add Customer Button matching ProductsView */}
-          <button
-            onClick={handleOpenAddModal}
-            className="flex items-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0e633d] px-3.5 py-1.5 text-xs font-medium text-white shadow-xs transition-colors cursor-pointer"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Add Customer</span>
-          </button>
+          {isEditable && (
+            <button
+              onClick={handleOpenAddModal}
+              className="flex items-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0e633d] px-3.5 py-1.5 text-xs font-medium text-white shadow-xs transition-colors cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Add Customer</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -571,22 +578,26 @@ export default function CustomersView() {
 
                   {/* Actions */}
                   <td className="px-3.5 py-2 text-right">
-                    <div className="flex items-center justify-end gap-1 font-sans">
-                      <button
-                        onClick={() => handleOpenEditModal(c)}
-                        className="rounded p-1 text-zinc-400 hover:text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer"
-                        title="Edit customer details"
-                      >
-                        <Edit3 className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        onClick={() => handleDeleteCustomer(c.id, c.customerName)}
-                        className="rounded p-1 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                        title="Delete customer"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
+                    {isEditable ? (
+                      <div className="flex items-center justify-end gap-1 font-sans">
+                        <button
+                          onClick={() => handleOpenEditModal(c)}
+                          className="rounded p-1 text-zinc-400 hover:text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer"
+                          title="Edit customer details"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteCustomer(c.id, c.customerName)}
+                          className="rounded p-1 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                          title="Delete customer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="text-[10px] font-sans text-zinc-400">View only</span>
+                    )}
                   </td>
                 </tr>
               ))}

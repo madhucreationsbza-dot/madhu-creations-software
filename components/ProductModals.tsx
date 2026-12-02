@@ -23,11 +23,12 @@ import {
 
 interface ViewProductModalProps {
   product: ProductItem | null;
+  canEdit?: boolean;
   onClose: () => void;
   onEdit: (product: ProductItem) => void;
 }
 
-export function ViewProductModal({ product, onClose, onEdit }: ViewProductModalProps) {
+export function ViewProductModal({ product, canEdit = true, onClose, onEdit }: ViewProductModalProps) {
   if (!product) return null;
 
   const images = product.media || [];
@@ -201,17 +202,19 @@ export function ViewProductModal({ product, onClose, onEdit }: ViewProductModalP
           >
             Close
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              onEdit(product);
-            }}
-            className="flex items-center gap-1.5 rounded-lg bg-[#107548] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#0d603a] cursor-pointer shadow-xs"
-          >
-            <Edit3 className="h-3.5 w-3.5" />
-            <span>Edit Product</span>
-          </button>
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onEdit(product);
+              }}
+              className="flex items-center gap-1.5 rounded-lg bg-[#107548] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#0d603a] cursor-pointer shadow-xs"
+            >
+              <Edit3 className="h-3.5 w-3.5" />
+              <span>Edit Product</span>
+            </button>
+          )}
         </div>
       </div>
     </div>

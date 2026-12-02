@@ -17,6 +17,7 @@ import {
   Receipt,
 } from "lucide-react";
 import Toast, { ToastMessage } from "./Toast";
+import { useAuth } from "./AuthContext";
 import {
   DEFAULT_STORE_SETTINGS,
   InvoiceSettings,
@@ -41,6 +42,8 @@ import {
 type SettingsTab = "profile" | "thermal" | "invoice";
 
 export default function SettingsView() {
+  const { canEdit } = useAuth();
+  const isEditable = canEdit("/settings");
   const [activeTab, setActiveTab] = useState<SettingsTab>("profile");
 
   const [profile, setProfile] = useState<ProfileSettings>(DEFAULT_STORE_SETTINGS.profile);
@@ -412,7 +415,7 @@ export default function SettingsView() {
               </span>
               <button
                 type="submit"
-                disabled={savingTab === "profile"}
+                disabled={savingTab === "profile" || !isEditable}
                 className="flex items-center gap-2 rounded-lg bg-[#107548] hover:bg-[#0d603a] px-5 py-2 text-xs font-semibold text-white shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {savingTab === "profile" ? (
@@ -600,7 +603,7 @@ export default function SettingsView() {
                 </span>
                 <button
                   type="submit"
-                  disabled={savingTab === "thermal"}
+                  disabled={savingTab === "thermal" || !isEditable}
                   className="flex items-center gap-2 rounded-lg bg-[#107548] hover:bg-[#0d603a] px-5 py-2 text-xs font-semibold text-white shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   {savingTab === "thermal" ? (
@@ -927,7 +930,7 @@ export default function SettingsView() {
               </span>
               <button
                 type="submit"
-                disabled={savingTab === "invoice"}
+                disabled={savingTab === "invoice" || !isEditable}
                 className="flex items-center gap-2 rounded-lg bg-[#107548] hover:bg-[#0d603a] px-5 py-2 text-xs font-semibold text-white shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {savingTab === "invoice" ? (
