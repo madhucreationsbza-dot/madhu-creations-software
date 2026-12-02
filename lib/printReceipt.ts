@@ -1,5 +1,7 @@
 import { SettledBill } from "./salesTypes";
+import { formatBusinessAddressLine, getStoreSettings } from "./storeSettings";
 import {
+  EscPosReceiptConfig,
   buildEscPosReceipt,
   getPrinterState,
   isHardwarePrinterConnected,
@@ -7,12 +9,51 @@ import {
   sendRawBytes,
 } from "./thermalPrinter";
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 export async function printThermalReceipt(bill: SettledBill): Promise<void> {
   const printerState = getPrinterState();
+  const settings = getStoreSettings();
+  const { profile, thermal } = settings;
+
+  const receiptHeaderName = thermal.headerTitle.trim() || profile.businessName.trim() || "Madhu Creations";
+  const addressLine = formatBusinessAddressLine(profile);
+
+  const escConfig: EscPosReceiptConfig = {
+    businessName: receiptHeaderName,
+    tagline: profile.tagline,
+    address: addressLine,
+    mobile: profile.mobile,
+    email: profile.email,
+    gstNumber: profile.gstNumber,
+    showTagline: thermal.showTagline,
+    showAddress: thermal.showAddress,
+    showMobile: thermal.showMobile,
+    showEmail: thermal.showEmail,
+    showGstNumber: thermal.showGstNumber,
+    showCustomerDetails: thermal.showCustomerDetails,
+    showItemBarcode: thermal.showItemBarcode,
+    showStaffName: thermal.showStaffName,
+    showTaxBreakdown: thermal.showTaxBreakdown,
+    showPaymentMode: thermal.showPaymentMode,
+    footerGreeting: thermal.footerGreeting,
+    returnPolicy: thermal.returnPolicy,
+    terminalTag: thermal.terminalTag,
+  };
+
+  const paperWidth = thermal.paperWidth || printerState.paperWidth;
+  const autoCutter = thermal.autoCutter || printerState.autoCutter;
 
   if (isHardwarePrinterConnected()) {
     try {
-      const escPosBytes = buildEscPosReceipt(bill, printerState.paperWidth, printerState.autoCutter);
+      const escPosBytes = buildEscPosReceipt(bill, paperWidth, autoCutter, escConfig);
       await sendRawBytes(escPosBytes);
       notifyPrintStatus({
         type: "success",
@@ -30,7 +71,7 @@ export async function printThermalReceipt(bill: SettledBill): Promise<void> {
     }
   }
 
-  const is58mm = printerState.paperWidth === "58mm";
+  const is58mm = paperWidth === "58mm";
   const printWindow = window.open("", "_blank", "width=420,height=650");
   if (!printWindow) {
     alert("Please allow popups to print receipt");
@@ -38,21 +79,29 @@ export async function printThermalReceipt(bill: SettledBill): Promise<void> {
   }
 
   const itemsHtml = bill.items
-    .map(
-      (item) => `
+    .map((item) => {
+      const metaParts: string[] = [];
+      if (thermal.showItemBarcode && item.barcode) metaParts.push(`BC: ${escapeHtml(item.barcode)}`);
+      if (thermal.showStaffName) {
+        metaParts.push(`Staff: ${escapeHtml(item.employeeName || "General")} (${escapeHtml(item.employeeId || "—")})`);
+      }
+
+      return `
       <tr style="border-bottom: 1px dashed #e2e8f0;">
         <td style="padding: 4px 0; font-weight: 600; font-size: 11px;">
-          ${item.title}
-          <div style="font-size: 9px; color: #64748b; font-weight: 400;">
-            ${item.barcode ? `BC: ${item.barcode}` : ""} • Staff: ${item.employeeName || "General"} (${item.employeeId || "—"})
-          </div>
+          ${escapeHtml(item.title)}
+          ${
+            metaParts.length > 0
+              ? `<div style="font-size: 9px; color: #64748b; font-weight: 400;">${metaParts.join(" • ")}</div>`
+              : ""
+          }
         </td>
         <td style="padding: 4px 0; text-align: center; font-size: 11px;">${item.quantity}</td>
         <td style="padding: 4px 0; text-align: right; font-size: 11px;">₹${item.price.toFixed(2)}</td>
         <td style="padding: 4px 0; text-align: right; font-size: 11px; font-weight: 600;">₹${item.total.toFixed(2)}</td>
       </tr>
-    `
-    )
+    `;
+    })
     .join("");
 
   const paymentBreakdown =
@@ -66,11 +115,15 @@ export async function printThermalReceipt(bill: SettledBill): Promise<void> {
     `
       : "";
 
+  const contactParts: string[] = [];
+  if (thermal.showMobile && profile.mobile) contactParts.push(`Ph: ${escapeHtml(profile.mobile)}`);
+  if (thermal.showGstNumber && profile.gstNumber) contactParts.push(`GSTIN: ${escapeHtml(profile.gstNumber)}`);
+
   const html = `
     <!DOCTYPE html>
     <html>
       <head>
-        <title>Receipt - ${bill.billNo}</title>
+        <title>Receipt - ${escapeHtml(bill.billNo)}</title>
         <meta charset="utf-8" />
         <style>
           @page {
@@ -106,16 +159,35 @@ export async function printThermalReceipt(bill: SettledBill): Promise<void> {
       </head>
       <body>
         <div class="text-center">
-          <div style="font-size: 16px; font-weight: 800; letter-spacing: 0.5px;">SRK RETAIL STORE</div>
-          <div style="font-size: 10px; color: #475569;">FASHION & APPAREL SUPERSTORE</div>
-          <div style="font-size: 9px; margin-top: 2px;">Main Road, Retail Outlet, Secunderabad - 500003</div>
-          <div style="font-size: 9px;">Ph: +91 9618123450 • GSTIN: 36ABCDE1234F1Z5</div>
+          <div style="font-size: 16px; font-weight: 800; letter-spacing: 0.5px;">${escapeHtml(
+            receiptHeaderName.toUpperCase()
+          )}</div>
+          ${
+            thermal.showTagline && profile.tagline
+              ? `<div style="font-size: 10px; color: #475569;">${escapeHtml(profile.tagline.toUpperCase())}</div>`
+              : ""
+          }
+          ${
+            thermal.showAddress && addressLine
+              ? `<div style="font-size: 9px; margin-top: 2px;">${escapeHtml(addressLine)}</div>`
+              : ""
+          }
+          ${
+            contactParts.length > 0
+              ? `<div style="font-size: 9px;">${contactParts.join(" • ")}</div>`
+              : ""
+          }
+          ${
+            thermal.showEmail && profile.email
+              ? `<div style="font-size: 9px;">Email: ${escapeHtml(profile.email)}</div>`
+              : ""
+          }
         </div>
 
         <div class="dashed-line"></div>
 
         <div style="display: flex; justify-content: space-between; font-size: 10px;">
-          <span><strong>Bill No:</strong> ${bill.billNo}</span>
+          <span><strong>Bill No:</strong> ${escapeHtml(bill.billNo)}</span>
           <span><strong>Date:</strong> ${new Date(bill.timestamp || Date.now()).toLocaleDateString("en-IN")}</span>
         </div>
         <div style="display: flex; justify-content: space-between; font-size: 10px; margin-top: 2px;">
@@ -124,13 +196,15 @@ export async function printThermalReceipt(bill: SettledBill): Promise<void> {
         </div>
 
         ${
-          bill.customer
-            ? `
+          thermal.showCustomerDetails
+            ? bill.customer
+              ? `
           <div style="margin-top: 4px; padding: 4px; background: #f8fafc; border-radius: 4px; font-size: 10px;">
-            <strong>Customer:</strong> ${bill.customer.customerName} (${bill.customer.mobile})
+            <strong>Customer:</strong> ${escapeHtml(bill.customer.customerName)} (${escapeHtml(bill.customer.mobile)})
           </div>
         `
-            : `<div style="font-size: 10px; color: #64748b; margin-top: 2px;">Customer: Walk-in Retail Buyer</div>`
+              : `<div style="font-size: 10px; color: #64748b; margin-top: 2px;">Customer: Walk-in Retail Buyer</div>`
+            : ""
         }
 
         <div class="dashed-line"></div>
@@ -164,16 +238,21 @@ export async function printThermalReceipt(bill: SettledBill): Promise<void> {
             bill.discountAmount > 0
               ? `
             <tr style="color: #15803d;">
-              <td>Discount (${bill.couponCode || "Applied"}):</td>
+              <td>Discount (${escapeHtml(bill.couponCode || "Applied")}):</td>
               <td class="text-right">-₹${bill.discountAmount.toFixed(2)}</td>
             </tr>
           `
               : ""
           }
+          ${
+            thermal.showTaxBreakdown
+              ? `
           <tr>
             <td>GST (Included):</td>
             <td class="text-right">₹${bill.taxAmount.toFixed(2)}</td>
-          </tr>
+          </tr>`
+              : ""
+          }
         </table>
 
         <div class="double-line"></div>
@@ -183,19 +262,23 @@ export async function printThermalReceipt(bill: SettledBill): Promise<void> {
           <span>₹${bill.totalAmount.toFixed(2)}</span>
         </div>
 
+        ${
+          thermal.showPaymentMode
+            ? `
         <div class="dashed-line"></div>
-
         <div style="font-size: 10px;">
-          <div><strong>Payment Mode:</strong> <span style="text-transform: uppercase; font-weight: 700;">${bill.paymentMethod}</span></div>
+          <div><strong>Payment Mode:</strong> <span style="text-transform: uppercase; font-weight: 700;">${escapeHtml(bill.paymentMethod)}</span></div>
           ${paymentBreakdown}
-        </div>
+        </div>`
+            : ""
+        }
 
         <div class="dashed-line"></div>
 
         <div class="text-center" style="font-size: 9px; color: #475569; margin-top: 8px;">
-          <div class="bold" style="font-size: 10px; color: #0f172a;">THANK YOU FOR YOUR VISIT!</div>
-          <div>Goods once sold can be exchanged within 7 days with original receipt.</div>
-          <div style="margin-top: 4px; font-family: monospace;">*** SRK POS TERMINAL ***</div>
+          <div class="bold" style="font-size: 10px; color: #0f172a;">${escapeHtml(thermal.footerGreeting)}</div>
+          <div>${escapeHtml(thermal.returnPolicy)}</div>
+          <div style="margin-top: 4px; font-family: monospace;">${escapeHtml(thermal.terminalTag)}</div>
         </div>
 
         <script>
@@ -213,6 +296,11 @@ export async function printThermalReceipt(bill: SettledBill): Promise<void> {
 }
 
 export function printA4Invoice(bill: SettledBill) {
+  const settings = getStoreSettings();
+  const { profile, invoice } = settings;
+  const businessName = profile.businessName.trim() || "Madhu Creations";
+  const addressLine = formatBusinessAddressLine(profile);
+
   const printWindow = window.open("", "_blank", "width=850,height=900");
   if (!printWindow) {
     alert("Please allow popups to print invoice");
@@ -220,30 +308,71 @@ export function printA4Invoice(bill: SettledBill) {
   }
 
   const itemsRows = bill.items
-    .map(
-      (item, idx) => `
+    .map((item, idx) => {
+      const detailParts: string[] = [];
+      if (invoice.showBarcodeAndSku) {
+        detailParts.push(`Barcode: ${escapeHtml(item.barcode || "—")}`);
+        detailParts.push(`SKU: ${escapeHtml(item.sku || "—")}`);
+      }
+      if (invoice.showStaffAttribution) {
+        detailParts.push(
+          `Attributed Staff: ${escapeHtml(item.employeeName || "General")} (${escapeHtml(item.employeeId || "—")})`
+        );
+      }
+
+      return `
       <tr style="border-bottom: 1px solid #e2e8f0;">
         <td style="padding: 8px; text-align: center;">${idx + 1}</td>
         <td style="padding: 8px;">
-          <div style="font-weight: 600; color: #0f172a;">${item.title}</div>
-          <div style="font-size: 11px; color: #64748b;">
-            Barcode: ${item.barcode || "—"} | SKU: ${item.sku || "—"} | Attributed Staff: ${item.employeeName || "General"} (${item.employeeId || "—"})
-          </div>
+          <div style="font-weight: 600; color: #0f172a;">${escapeHtml(item.title)}</div>
+          ${
+            detailParts.length > 0
+              ? `<div style="font-size: 11px; color: #64748b;">${detailParts.join(" | ")}</div>`
+              : ""
+          }
         </td>
         <td style="padding: 8px; text-align: center;">${item.quantity}</td>
         <td style="padding: 8px; text-align: right;">₹${item.price.toFixed(2)}</td>
-        <td style="padding: 8px; text-align: right;">${item.discount > 0 ? `₹${item.discount.toFixed(2)}` : "—"}</td>
+        ${
+          invoice.showDiscountColumn
+            ? `<td style="padding: 8px; text-align: right;">${item.discount > 0 ? `₹${item.discount.toFixed(2)}` : "—"}</td>`
+            : ""
+        }
         <td style="padding: 8px; text-align: right; font-weight: 600;">₹${item.total.toFixed(2)}</td>
       </tr>
-    `
-    )
+    `;
+    })
     .join("");
+
+  const termsLines = (invoice.termsAndConditions || "")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((l) => `${escapeHtml(l)}<br />`)
+    .join("");
+
+  const bankBlock =
+    invoice.showBankDetails && (invoice.bankName || invoice.accountNumber || invoice.ifscCode || invoice.upiId)
+      ? `
+        <div style="margin-top: 14px; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; background: #f8fafc; font-size: 11px;">
+          <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 4px;">
+            Bank & Payment Details
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 16px; color: #334155;">
+            ${invoice.bankName ? `<span><strong>Bank:</strong> ${escapeHtml(invoice.bankName)}</span>` : ""}
+            ${invoice.accountNumber ? `<span><strong>A/C No:</strong> ${escapeHtml(invoice.accountNumber)}</span>` : ""}
+            ${invoice.ifscCode ? `<span><strong>IFSC:</strong> ${escapeHtml(invoice.ifscCode)}</span>` : ""}
+            ${invoice.upiId ? `<span><strong>UPI ID:</strong> ${escapeHtml(invoice.upiId)}</span>` : ""}
+          </div>
+        </div>
+      `
+      : "";
 
   const html = `
     <!DOCTYPE html>
     <html>
       <head>
-        <title>Tax Invoice - ${bill.billNo}</title>
+        <title>${escapeHtml(invoice.invoiceHeading || "Tax Invoice")} - ${escapeHtml(bill.billNo)}</title>
         <meta charset="utf-8" />
         <style>
           @page {
@@ -309,17 +438,37 @@ export function printA4Invoice(bill: SettledBill) {
         <div class="container">
           <div class="header-box">
             <div>
-              <div class="company-title">SRK RETAIL SOFTWARE</div>
-              <div style="font-weight: 600; font-size: 13px;">Premium Retail Solutions & Fashion Hub</div>
+              <div class="company-title">${escapeHtml(businessName.toUpperCase())}</div>
+              ${
+                invoice.subtitle || profile.tagline
+                  ? `<div style="font-weight: 600; font-size: 13px;">${escapeHtml(
+                      invoice.subtitle || profile.tagline
+                    )}</div>`
+                  : ""
+              }
               <div style="color: #64748b; font-size: 11px; margin-top: 2px;">
-                Main Retail Outlet, Secunderabad, Telangana - 500003<br />
-                Email: support@srkretail.com • Contact: +91 9618123450<br />
-                <strong>GSTIN:</strong> 36ABCDE1234F1Z5 • <strong>State:</strong> Telangana (36)
+                ${invoice.showAddress && addressLine ? `${escapeHtml(addressLine)}<br />` : ""}
+                ${
+                  invoice.showEmailAndPhone
+                    ? `${profile.email ? `Email: ${escapeHtml(profile.email)}` : ""}${
+                        profile.email && profile.mobile ? " • " : ""
+                      }${profile.mobile ? `Contact: ${escapeHtml(profile.mobile)}` : ""}<br />`
+                    : ""
+                }
+                ${
+                  invoice.showGstNumber && profile.gstNumber
+                    ? `<strong>GSTIN:</strong> ${escapeHtml(profile.gstNumber)} • <strong>State:</strong> ${escapeHtml(
+                        profile.state || "Telangana"
+                      )}${profile.stateCode ? ` (${escapeHtml(profile.stateCode)})` : ""}`
+                    : ""
+                }
               </div>
             </div>
             <div style="text-align: right;">
-              <div class="tax-badge">TAX INVOICE</div>
-              <div style="font-size: 18px; font-weight: 800; margin-top: 6px; font-family: monospace;">${bill.billNo}</div>
+              <div class="tax-badge">${escapeHtml(invoice.invoiceHeading || "TAX INVOICE")}</div>
+              <div style="font-size: 18px; font-weight: 800; margin-top: 6px; font-family: monospace;">${escapeHtml(
+                bill.billNo
+              )}</div>
               <div style="font-size: 11px; color: #64748b;">
                 <strong>Date:</strong> ${new Date(bill.timestamp || Date.now()).toLocaleDateString("en-IN")}<br />
                 <strong>Time:</strong> ${new Date(bill.timestamp || Date.now()).toLocaleTimeString("en-IN")}<br />
@@ -330,6 +479,9 @@ export function printA4Invoice(bill: SettledBill) {
 
           <!-- Bill To Details -->
           <div style="display: flex; gap: 24px; margin-bottom: 16px;">
+            ${
+              invoice.showCustomerDetails
+                ? `
             <div style="flex: 1; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; background: #fafafa;">
               <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 4px;">
                 Billed To (Customer Details)
@@ -337,12 +489,12 @@ export function printA4Invoice(bill: SettledBill) {
               ${
                 bill.customer
                   ? `
-                <div style="font-size: 14px; font-weight: 700; color: #0f172a;">${bill.customer.customerName}</div>
+                <div style="font-size: 14px; font-weight: 700; color: #0f172a;">${escapeHtml(bill.customer.customerName)}</div>
                 <div style="color: #475569; font-size: 12px; margin-top: 2px;">
-                  Mobile: <strong>${bill.customer.mobile}</strong><br />
-                  ${bill.customer.customerCode ? `Code: ${bill.customer.customerCode}<br />` : ""}
-                  ${bill.customer.address ? `Address: ${bill.customer.address}, ${bill.customer.city || ""}<br />` : ""}
-                  ${bill.customer.email ? `Email: ${bill.customer.email}<br />` : ""}
+                  Mobile: <strong>${escapeHtml(bill.customer.mobile)}</strong><br />
+                  ${bill.customer.customerCode ? `Code: ${escapeHtml(bill.customer.customerCode)}<br />` : ""}
+                  ${bill.customer.address ? `Address: ${escapeHtml(bill.customer.address)}${bill.customer.city ? `, ${escapeHtml(bill.customer.city)}` : ""}<br />` : ""}
+                  ${bill.customer.email ? `Email: ${escapeHtml(bill.customer.email)}<br />` : ""}
                 </div>
               `
                   : `
@@ -350,7 +502,9 @@ export function printA4Invoice(bill: SettledBill) {
                 <div style="font-size: 11px; color: #94a3b8;">Standard Counter Retail Sale</div>
               `
               }
-            </div>
+            </div>`
+                : ""
+            }
 
             <div style="flex: 1; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; background: #fafafa;">
               <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 4px;">
@@ -358,12 +512,20 @@ export function printA4Invoice(bill: SettledBill) {
               </div>
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 11px;">
                 <div>Payment Method:</div>
-                <div style="font-weight: 700; text-transform: uppercase; color: #059669;">${bill.paymentMethod}</div>
+                <div style="font-weight: 700; text-transform: uppercase; color: #059669;">${escapeHtml(
+                  bill.paymentMethod
+                )}</div>
                 <div>Store Location:</div>
-                <div style="font-weight: 600;">${bill.store || "Main Branch"}</div>
+                <div style="font-weight: 600;">${escapeHtml(bill.store || invoice.defaultStoreLabel || "Main Branch")}</div>
                 <div>Terminal:</div>
-                <div style="font-weight: 600;">Counter #01</div>
-                ${bill.couponCode ? `<div>Coupon Applied:</div><div style="font-weight: 700; color: #15803d;">${bill.couponCode}</div>` : ""}
+                <div style="font-weight: 600;">${escapeHtml(invoice.terminalName || "Counter #01")}</div>
+                ${
+                  bill.couponCode
+                    ? `<div>Coupon Applied:</div><div style="font-weight: 700; color: #15803d;">${escapeHtml(
+                        bill.couponCode
+                      )}</div>`
+                    : ""
+                }
               </div>
             </div>
           </div>
@@ -376,7 +538,7 @@ export function printA4Invoice(bill: SettledBill) {
                 <th style="text-align: left;">Product Description</th>
                 <th style="width: 60px; text-align: center;">Qty</th>
                 <th style="width: 90px; text-align: right;">Unit Price</th>
-                <th style="width: 80px; text-align: right;">Discount</th>
+                ${invoice.showDiscountColumn ? `<th style="width: 80px; text-align: right;">Discount</th>` : ""}
                 <th style="width: 100px; text-align: right;">Total Amount</th>
               </tr>
             </thead>
@@ -396,14 +558,14 @@ export function printA4Invoice(bill: SettledBill) {
                 bill.discountAmount > 0
                   ? `
                 <div style="display: flex; justify-content: space-between; padding: 4px 0; color: #15803d;">
-                  <span>Discount (${bill.couponCode || "Coupon"}):</span>
+                  <span>Discount (${escapeHtml(bill.couponCode || "Coupon")}):</span>
                   <span style="font-weight: 600;">-₹${bill.discountAmount.toFixed(2)}</span>
                 </div>
               `
                   : ""
               }
               <div style="display: flex; justify-content: space-between; padding: 4px 0;">
-                <span style="color: #64748b;">GST (CGST 9% + SGST 9%):</span>
+                <span style="color: #64748b;">${escapeHtml(invoice.gstLabel || "GST (CGST 9% + SGST 9%)")}:</span>
                 <span>₹${bill.taxAmount.toFixed(2)}</span>
               </div>
               <div style="border-top: 2px solid #cbd5e1; margin-top: 6px; padding-top: 6px; display: flex; justify-content: space-between; font-size: 16px; font-weight: 800; color: #059669;">
@@ -413,20 +575,28 @@ export function printA4Invoice(bill: SettledBill) {
             </div>
           </div>
 
+          ${bankBlock}
+
           <!-- Terms & Footer -->
-          <div style="margin-top: 32px; border-top: 1px solid #e2e8f0; padding-top: 12px; display: flex; justify-content: space-between; align-items: flex-end;">
+          <div style="margin-top: 28px; border-top: 1px solid #e2e8f0; padding-top: 12px; display: flex; justify-content: space-between; align-items: flex-end;">
             <div style="font-size: 10px; color: #64748b; max-width: 450px;">
-              <strong>Terms & Conditions:</strong><br />
-              1. Goods once sold can be exchanged within 7 days in original condition.<br />
-              2. Please preserve this tax invoice for warranty and exchange purposes.<br />
-              3. All disputes subject to Secunderabad / Hyderabad jurisdiction.
+              ${
+                termsLines
+                  ? `<strong>Terms & Conditions:</strong><br />${termsLines}`
+                  : ""
+              }
             </div>
+            ${
+              invoice.showSignatory
+                ? `
             <div style="text-align: center;">
               <div style="height: 40px;"></div>
               <div style="border-top: 1px solid #94a3b8; width: 160px; font-size: 11px; font-weight: 700; padding-top: 4px;">
-                Authorized Signatory
+                ${escapeHtml(invoice.signatoryLabel || "Authorized Signatory")}
               </div>
-            </div>
+            </div>`
+                : ""
+            }
           </div>
         </div>
 

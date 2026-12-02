@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import InventoryStockView from "@/components/InventoryStockView";
 
 export const metadata = {
-  title: "Multi-Location Inventory Stock Matrix | SRK Retail Software",
+  title: "Multi-Location Inventory Stock Matrix | Madhu Creations",
   description: "Stock ledger matrix with columns for each warehouse and store, variant breakdowns, and live adjustments",
 };
 

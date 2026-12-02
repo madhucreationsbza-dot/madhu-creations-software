@@ -295,7 +295,7 @@ export default function EmployeeBulkUploadModal({
       const ws = XLSX.utils.json_to_sheet(SAMPLE_EMPLOYEES_DATA);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Employees");
-      XLSX.writeFile(wb, "SRK_Employees_Bulk_Upload_Template.xlsx");
+      XLSX.writeFile(wb, "Madhu_Creations_Employees_Bulk_Upload_Template.xlsx");
     } catch (err) {
       console.error("Failed to download sample excel:", err);
     } finally {

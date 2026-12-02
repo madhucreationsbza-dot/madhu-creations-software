@@ -579,7 +579,7 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
     const worksheet = XLSX.utils.json_to_sheet(exportRows);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "Discounts");
-    XLSX.writeFile(workbook, `SRK-Discounts-${new Date().toISOString().split("T")[0]}.xlsx`);
+    XLSX.writeFile(workbook, `Madhu-Creations-Discounts-${new Date().toISOString().split("T")[0]}.xlsx`);
     setToast({ type: "success", message: "Exported discounts to Excel successfully." });
   };
 

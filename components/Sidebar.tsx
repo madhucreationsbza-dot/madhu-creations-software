@@ -741,7 +741,7 @@ export default function Sidebar() {
           }`}
         >
           <Settings className="h-4 w-4 text-zinc-500" />
-          <span>Project Settings</span>
+          <span>Settings</span>
         </Link>
       </div>
     </aside>

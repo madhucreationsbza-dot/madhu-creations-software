@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { 
   Zap, 
   ChevronDown, 
@@ -23,9 +24,17 @@ interface HeaderProps {
   onOpenPrinterModal: () => void;
   connectedPrinter?: string;
   printerMethod?: "webusb" | "bluetooth" | null;
+  businessName?: string;
+  businessEmail?: string;
 }
 
-export default function Header({ onOpenPrinterModal, connectedPrinter = "", printerMethod = null }: HeaderProps) {
+export default function Header({
+  onOpenPrinterModal,
+  connectedPrinter = "",
+  printerMethod = null,
+  businessName = "Madhu Creations",
+  businessEmail = "support@madhucreations.com",
+}: HeaderProps) {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isProjectDropdownOpen, setIsProjectDropdownOpen] = useState(false);
   const [isBranchDropdownOpen, setIsBranchDropdownOpen] = useState(false);
@@ -55,7 +64,7 @@ export default function Header({ onOpenPrinterModal, connectedPrinter = "", prin
         {/* Organization / Brand with Badge */}
         <div className="flex items-center gap-1.5 shrink-0">
           <span className="text-xs font-semibold text-zinc-900 tracking-tight hover:text-zinc-700 cursor-pointer transition-colors">
-            SRK Retail
+            {businessName}
           </span>
           <span className="rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 text-[10px] font-mono font-medium text-zinc-500 uppercase tracking-wider">
             POS
@@ -233,12 +242,12 @@ export default function Header({ onOpenPrinterModal, connectedPrinter = "", prin
               {/* User summary header */}
               <div className="border-b border-zinc-100 px-3 py-2.5">
                 <div className="flex items-center justify-between">
-                  <p className="font-semibold text-zinc-900">Arumulla SivaKrishna</p>
+                  <p className="font-semibold text-zinc-900">{businessName}</p>
                   <span className="rounded bg-emerald-50 border border-emerald-200/60 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700">
                     Online
                   </span>
                 </div>
-                <p className="text-[11px] text-zinc-500 font-mono mt-0.5">admin@srkretail.com</p>
+                <p className="text-[11px] text-zinc-500 font-mono mt-0.5">{businessEmail}</p>
                 <div className="mt-2 flex items-center gap-1.5 text-[11px] text-zinc-600 bg-zinc-50 p-1.5 rounded-md border border-zinc-100">
                   <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
                   <span>Store Owner / Full Access</span>
@@ -265,10 +274,13 @@ export default function Header({ onOpenPrinterModal, connectedPrinter = "", prin
 
               {/* Menu Actions */}
               <div className="py-1">
-                <button className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-zinc-700 hover:bg-zinc-100 cursor-pointer transition-colors">
+                <Link
+                  href="/settings"
+                  className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-zinc-700 hover:bg-zinc-100 cursor-pointer transition-colors"
+                >
                   <User className="h-3.5 w-3.5 text-zinc-400" />
-                  <span>Account Settings</span>
-                </button>
+                  <span>Settings</span>
+                </Link>
                 <button 
                   onClick={onOpenPrinterModal}
                   className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-zinc-700 hover:bg-zinc-100 cursor-pointer transition-colors"

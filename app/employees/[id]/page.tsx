@@ -4,7 +4,7 @@ import EmployeeDetailView from "@/components/EmployeeDetailView";
 export const instant = false;
 
 export const metadata = {
-  title: "Employee Profile & Advances | SRK Retail Software",
+  title: "Employee Profile & Advances | Madhu Creations",
   description: "Employee details, ImageKit documents, salary advances, and installment records",
 };
 

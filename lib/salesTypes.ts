@@ -1,5 +1,6 @@
 import type { CustomerItem } from "@/components/CustomersView";
 import type { DiscountItem } from "@/components/DiscountManagerView";
+import { getStoreSettings } from "./storeSettings";
 
 export interface PosCartItem {
   id: string; // unique item line id
@@ -72,13 +73,15 @@ export interface SettledBill {
   createdAt?: string;
 }
 
-// Generate sequential or timestamped Bill Number
+// Generate sequential or timestamped Bill Number using saved Invoice Prefix
 export function generateBillNumber(): string {
   const now = new Date();
   const year = now.getFullYear().toString().slice(-2);
   const month = (now.getMonth() + 1).toString().padStart(2, "0");
   const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-  return `BILL-${year}${month}-${randomSuffix}`;
+  const rawPrefix = getStoreSettings().invoice.invoicePrefix?.trim() || "MC-";
+  const prefix = rawPrefix.endsWith("-") || rawPrefix.endsWith("/") ? rawPrefix : `${rawPrefix}-`;
+  return `${prefix}${year}${month}-${randomSuffix}`;
 }
 
 // Format currency

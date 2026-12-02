@@ -735,10 +735,33 @@ function formatEscAmount(amount: number): string {
   return `Rs.${(Number(amount) || 0).toFixed(2)}`;
 }
 
+export interface EscPosReceiptConfig {
+  businessName: string;
+  tagline?: string;
+  address?: string;
+  mobile?: string;
+  email?: string;
+  gstNumber?: string;
+  showTagline?: boolean;
+  showAddress?: boolean;
+  showMobile?: boolean;
+  showEmail?: boolean;
+  showGstNumber?: boolean;
+  showCustomerDetails?: boolean;
+  showItemBarcode?: boolean;
+  showStaffName?: boolean;
+  showTaxBreakdown?: boolean;
+  showPaymentMode?: boolean;
+  footerGreeting?: string;
+  returnPolicy?: string;
+  terminalTag?: string;
+}
+
 export function buildEscPosReceipt(
   bill: SettledBill,
   paperWidth: PaperWidth = state.paperWidth,
-  autoCutter: AutoCutterAction = state.autoCutter
+  autoCutter: AutoCutterAction = state.autoCutter,
+  config?: EscPosReceiptConfig
 ): Uint8Array {
   const b = new EscPosBuilder(paperWidth);
   const cols = paperWidth === "58mm" ? 32 : 48;
@@ -746,26 +769,63 @@ export function buildEscPosReceipt(
   const dateStr = dateObj.toLocaleDateString("en-IN");
   const timeStr = dateObj.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
 
+  const cfg: Required<EscPosReceiptConfig> = {
+    businessName: config?.businessName?.trim() || "Madhu Creations",
+    tagline: config?.tagline?.trim() || "Fashion & Apparel Superstore",
+    address: config?.address?.trim() || "Main Road, Secunderabad - 500003",
+    mobile: config?.mobile?.trim() || "+91 9618123450",
+    email: config?.email?.trim() || "",
+    gstNumber: config?.gstNumber?.trim() || "36ABCDE1234F1Z5",
+    showTagline: config?.showTagline ?? true,
+    showAddress: config?.showAddress ?? true,
+    showMobile: config?.showMobile ?? true,
+    showEmail: config?.showEmail ?? false,
+    showGstNumber: config?.showGstNumber ?? true,
+    showCustomerDetails: config?.showCustomerDetails ?? true,
+    showItemBarcode: config?.showItemBarcode ?? true,
+    showStaffName: config?.showStaffName ?? true,
+    showTaxBreakdown: config?.showTaxBreakdown ?? true,
+    showPaymentMode: config?.showPaymentMode ?? true,
+    footerGreeting: config?.footerGreeting?.trim() || "THANK YOU FOR YOUR VISIT!",
+    returnPolicy:
+      config?.returnPolicy?.trim() || "Goods once sold can be exchanged within 7 days with original receipt.",
+    terminalTag: config?.terminalTag?.trim() || "*** MADHU CREATIONS POS ***",
+  };
+
   b.align("center")
     .bold(true)
     .size("double-height")
-    .line("SRK RETAIL STORE")
+    .wrapText(cfg.businessName.toUpperCase())
     .size("normal")
-    .bold(false)
-    .line("FASHION & APPAREL SUPERSTORE")
-    .line("Main Road, Secunderabad - 500003")
-    .line("Ph: +91 9618123450")
-    .line("GSTIN: 36ABCDE1234F1Z5")
-    .divider("-");
+    .bold(false);
+
+  if (cfg.showTagline && cfg.tagline) {
+    b.wrapText(cfg.tagline.toUpperCase());
+  }
+  if (cfg.showAddress && cfg.address) {
+    b.wrapText(cfg.address);
+  }
+  if (cfg.showMobile && cfg.mobile) {
+    b.line(`Ph: ${cfg.mobile}`);
+  }
+  if (cfg.showEmail && cfg.email) {
+    b.wrapText(`Email: ${cfg.email}`);
+  }
+  if (cfg.showGstNumber && cfg.gstNumber) {
+    b.line(`GSTIN: ${cfg.gstNumber}`);
+  }
+  b.divider("-");
 
   b.align("left")
     .pair(`Bill: ${bill.billNo}`, `Date: ${dateStr}`)
     .pair(`Time: ${timeStr}`, `Lane: POS-01`);
 
-  if (bill.customer) {
-    b.wrapText(`Cust: ${bill.customer.customerName} (${bill.customer.mobile})`);
-  } else {
-    b.line("Cust: Walk-in Retail Buyer");
+  if (cfg.showCustomerDetails) {
+    if (bill.customer) {
+      b.wrapText(`Cust: ${bill.customer.customerName} (${bill.customer.mobile})`);
+    } else {
+      b.line("Cust: Walk-in Retail Buyer");
+    }
   }
 
   b.divider("-");
@@ -806,10 +866,11 @@ export function buildEscPosReceipt(
             amtStr.padStart(10, " ")
         );
       }
-      if (item.barcode || item.employeeName) {
-        b.wrapText(
-          `  ${item.barcode ? `BC:${item.barcode} ` : ""}Staff:${item.employeeName || "General"}`
-        );
+      const metaParts: string[] = [];
+      if (cfg.showItemBarcode && item.barcode) metaParts.push(`BC:${item.barcode}`);
+      if (cfg.showStaffName) metaParts.push(`Staff:${item.employeeName || "General"}`);
+      if (metaParts.length > 0) {
+        b.wrapText(`  ${metaParts.join(" ")}`);
       }
     } else {
       b.wrapText(item.title || "Item");
@@ -825,8 +886,11 @@ export function buildEscPosReceipt(
     b.pair(`Discount (${bill.couponCode || "Applied"}):`, `-${formatEscAmount(bill.discountAmount)}`);
   }
 
-  b.pair("GST (Included):", formatEscAmount(bill.taxAmount))
-    .divider("=")
+  if (cfg.showTaxBreakdown) {
+    b.pair("GST (Included):", formatEscAmount(bill.taxAmount));
+  }
+
+  b.divider("=")
     .bold(true)
     .size("double-height")
     .pair("NET PAYABLE:", formatEscAmount(bill.totalAmount))
@@ -834,34 +898,36 @@ export function buildEscPosReceipt(
     .bold(false)
     .divider("-");
 
-  b.pair("Payment Mode:", String(bill.paymentMethod || "cash").toUpperCase());
-  if (bill.paymentMethod === "split" && bill.paymentSplit) {
-    b.pair("  Cash:", formatEscAmount(bill.paymentSplit.cash || 0))
-      .pair("  UPI:", formatEscAmount(bill.paymentSplit.upi || 0))
-      .pair("  Card:", formatEscAmount(bill.paymentSplit.card || 0));
+  if (cfg.showPaymentMode) {
+    b.pair("Payment Mode:", String(bill.paymentMethod || "cash").toUpperCase());
+    if (bill.paymentMethod === "split" && bill.paymentSplit) {
+      b.pair("  Cash:", formatEscAmount(bill.paymentSplit.cash || 0))
+        .pair("  UPI:", formatEscAmount(bill.paymentSplit.upi || 0))
+        .pair("  Card:", formatEscAmount(bill.paymentSplit.card || 0));
+    }
+    b.divider("-");
   }
 
-  b.divider("-")
-    .align("center")
+  b.align("center")
     .bold(true)
-    .line("THANK YOU FOR YOUR VISIT!")
+    .wrapText(cfg.footerGreeting)
     .bold(false)
-    .wrapText("Exchange within 7 days with original receipt.")
-    .line("*** SRK POS TERMINAL ***")
+    .wrapText(cfg.returnPolicy)
+    .wrapText(cfg.terminalTag)
     .feed(4)
     .cut(autoCutter);
 
   return b.build();
 }
 
-export async function printTestTicket(): Promise<void> {
+export async function printTestTicket(businessName = "MADHU CREATIONS"): Promise<void> {
   const b = new EscPosBuilder(state.paperWidth);
   const now = new Date();
 
   b.align("center")
     .bold(true)
     .size("double-height")
-    .line("SRK RETAIL POS")
+    .wrapText(businessName.toUpperCase())
     .size("normal")
     .bold(false)
     .line("HARDWARE PRINTER TEST TICKET")

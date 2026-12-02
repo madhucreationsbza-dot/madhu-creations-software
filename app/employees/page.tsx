@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import EmployeesView from "@/components/EmployeesView";
 
 export const metadata = {
-  title: "Employee Manager | SRK Retail Software",
+  title: "Employee Manager | Madhu Creations",
   description: "Retail staff directory, ImageKit KYC documents, compensation, and emergency contacts",
 };
 

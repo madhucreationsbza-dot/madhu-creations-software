@@ -697,7 +697,7 @@ export default function PosBillingView() {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-sm font-bold tracking-tight text-zinc-900">
-                  SRK POS Terminal
+                  Madhu Creations POS Terminal
                 </h1>
                 <span className="rounded bg-emerald-100 border border-emerald-200 px-1.5 py-0.2 text-[10px] font-mono font-bold text-emerald-800">
                   LANE #01

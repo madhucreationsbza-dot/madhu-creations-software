@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SRK Retail Software | POS & Inventory Studio",
-  description: "Supabase-styled retail management software with hardware receipt printer integration",
+  title: "Madhu Creations | POS & Inventory Studio",
+  description: "Madhu Creations retail management software with hardware receipt printer integration",
 };
 
 export default function RootLayout({

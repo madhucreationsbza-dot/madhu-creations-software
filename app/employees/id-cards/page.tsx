@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import EmployeeIdCardsView from "@/components/EmployeeIdCardsView";
 
 export const metadata = {
-  title: "Employee ID Cards | SRK Retail Software",
+  title: "Employee ID Cards | Madhu Creations",
   description: "Printable smart employee identification badges with 8-digit unique ID and scannable QR code",
 };
 

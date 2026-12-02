@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import DiscountManagerView from "@/components/DiscountManagerView";
 
 export const metadata = {
-  title: "Product Discounts | SRK Retail Software",
+  title: "Product Discounts | Madhu Creations",
   description: "Manage product-level and category promotional discounts",
 };
 

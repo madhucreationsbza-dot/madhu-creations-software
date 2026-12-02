@@ -11,6 +11,10 @@ import {
   subscribePrinterState,
   tryAutoReconnectUsb,
 } from "@/lib/thermalPrinter";
+import {
+  loadStoreSettingsFromFirestore,
+  subscribeStoreSettings,
+} from "@/lib/storeSettings";
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -20,6 +24,8 @@ export default function AppShell({ children }: AppShellProps) {
   const [isPrinterModalOpen, setIsPrinterModalOpen] = useState(false);
   const [connectedPrinter, setConnectedPrinter] = useState("");
   const [printerMethod, setPrinterMethod] = useState<PrinterConnectionMethod>(null);
+  const [businessName, setBusinessName] = useState("Madhu Creations");
+  const [businessEmail, setBusinessEmail] = useState("support@madhucreations.com");
   const [printToast, setPrintToast] = useState<ToastMessage | null>(null);
 
   useEffect(() => {
@@ -27,12 +33,22 @@ export default function AppShell({ children }: AppShellProps) {
       setConnectedPrinter(next.isConnected ? next.deviceName : "");
       setPrinterMethod(next.isConnected ? next.method : null);
     });
+    const unsubSettings = subscribeStoreSettings((settings) => {
+      if (settings.profile.businessName?.trim()) {
+        setBusinessName(settings.profile.businessName.trim());
+      }
+      if (settings.profile.email?.trim()) {
+        setBusinessEmail(settings.profile.email.trim());
+      }
+    });
     const unsubNotifications = subscribePrintNotifications((notif) => {
       setPrintToast({ id: String(Date.now()), ...notif });
     });
     void tryAutoReconnectUsb();
+    void loadStoreSettingsFromFirestore();
     return () => {
       unsubState();
+      unsubSettings();
       unsubNotifications();
     };
   }, []);
@@ -62,6 +78,8 @@ export default function AppShell({ children }: AppShellProps) {
         onOpenPrinterModal={() => setIsPrinterModalOpen(true)}
         connectedPrinter={connectedPrinter}
         printerMethod={printerMethod}
+        businessName={businessName}
+        businessEmail={businessEmail}
       />
 
       {/* Main Layout: Sidebar + Page Content */}

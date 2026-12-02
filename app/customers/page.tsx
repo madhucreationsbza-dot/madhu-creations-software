@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import CustomersView from "@/components/CustomersView";
 
 export const metadata = {
-  title: "Customers & Loyalty CRM | SRK Retail Software",
+  title: "Customers & Loyalty CRM | Madhu Creations",
   description: "Customer accounts, loyalty cards, khata credit balances, and billing profiles",
 };
 

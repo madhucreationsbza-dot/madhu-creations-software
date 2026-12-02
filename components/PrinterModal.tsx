@@ -30,6 +30,7 @@ import {
   setPaperWidth,
   subscribePrinterState,
 } from "@/lib/thermalPrinter";
+import { getStoreSettings } from "@/lib/storeSettings";
 
 interface PrinterModalProps {
   isOpen: boolean;
@@ -115,7 +116,7 @@ export default function PrinterModal({ isOpen, onClose, onConnected }: PrinterMo
     setIsTesting(true);
     setTestSuccess(false);
     try {
-      await printTestTicket();
+      await printTestTicket(getStoreSettings().profile.businessName);
       setTestSuccess(true);
       setTimeout(() => setTestSuccess(false), 3500);
     } catch (err) {

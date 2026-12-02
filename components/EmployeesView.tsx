@@ -517,7 +517,7 @@ export default function EmployeesView() {
     const ws = XLSX.utils.json_to_sheet(exportRows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Employees");
-    XLSX.writeFile(wb, `SRK-Employees-${new Date().toISOString().split("T")[0]}.xlsx`);
+    XLSX.writeFile(wb, `Madhu-Creations-Employees-${new Date().toISOString().split("T")[0]}.xlsx`);
     setToast({ type: "success", message: "Exported employees to Excel successfully." });
   };
 

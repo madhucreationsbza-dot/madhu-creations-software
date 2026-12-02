@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import EmployeeAttendanceView from "@/components/EmployeeAttendanceView";
 
 export const metadata = {
-  title: "Employee Attendance | SRK Retail Software",
+  title: "Employee Attendance | Madhu Creations",
   description: "Daily staff attendance sheet with Present, Absent, and Half-Day states (24 per page limit)",
 };
 

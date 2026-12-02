@@ -27,7 +27,7 @@ import {
 
 export default function DashboardView() {
   const [copied, setCopied] = useState(false);
-  const storeEndpoint = "srk-pos-hyderabad.retail.cloud";
+  const storeEndpoint = "madhu-creations-pos.retail.cloud";
 
   const handleCopy = () => {
     navigator.clipboard.writeText(storeEndpoint);
@@ -57,7 +57,7 @@ export default function DashboardView() {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white/80 backdrop-blur-xs p-6 rounded-2xl border border-zinc-200/80 shadow-2xs">
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-xl font-bold text-zinc-900 tracking-tight">SRK Retail Main Branch</h1>
+                <h1 className="text-xl font-bold text-zinc-900 tracking-tight">Madhu Creations Main Branch</h1>
                 <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
                   ONLINE
                 </span>

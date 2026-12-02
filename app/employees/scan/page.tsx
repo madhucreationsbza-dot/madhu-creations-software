@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import EmployeeScanAttendanceView from "@/components/EmployeeScanAttendanceView";
 
 export const metadata = {
-  title: "Scan Attendance QR | SRK Retail Software",
+  title: "Scan Attendance QR | Madhu Creations",
   description: "Optical QR code camera scanner for automated employee attendance",
 };
 

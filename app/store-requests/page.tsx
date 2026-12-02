@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import StoreRequestsView from "@/components/StoreRequestsView";
 
 export const metadata = {
-  title: "Store Requisitions & Replenishment Requests | SRK Retail Software",
+  title: "Store Requisitions & Replenishment Requests | Madhu Creations",
   description: "Inter-store and warehouse stock request workflows with dispatch tracking",
 };
 

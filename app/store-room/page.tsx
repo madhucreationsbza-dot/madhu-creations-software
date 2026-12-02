@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import StoreRoomView from "@/components/StoreRoomView";
 
 export const metadata = {
-  title: "Store Room & Shelf Locations | SRK Retail Software",
+  title: "Store Room & Shelf Locations | Madhu Creations",
   description: "Internal store room inventory, rack locations, and floor display replenishment",
 };
 

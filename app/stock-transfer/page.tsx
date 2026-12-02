@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import StockTransferView from "@/components/StockTransferView";
 
 export const metadata = {
-  title: "Stock Transfers & Delivery Challans | SRK Retail Software",
+  title: "Stock Transfers & Delivery Challans | Madhu Creations",
   description: "Inter-location stock transfers, dispatch notes, vehicle waybills, and transit tracking",
 };
 
