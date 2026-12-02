@@ -17,6 +17,8 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import Toast, { type ToastMessage } from "@/components/Toast";
+import SearchableDropdown from "@/components/SearchableDropdown";
+import CustomDateTimePicker from "@/components/CustomDateTimePicker";
 import * as XLSX from "xlsx";
 import { 
   Tag, 
@@ -814,38 +816,50 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
             </div>
 
             {/* Status Filter */}
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as "all" | "active" | "inactive")}
-              className="rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 focus:border-emerald-500 focus:outline-hidden cursor-pointer"
-            >
-              <option value="all">All Status</option>
-              <option value="active">Active Only</option>
-              <option value="inactive">Inactive</option>
-            </select>
+            <div className="w-36">
+              <SearchableDropdown
+                size="sm"
+                value={statusFilter}
+                onChange={(val) => setStatusFilter(val as "all" | "active" | "inactive")}
+                searchPlaceholder="Filter status..."
+                options={[
+                  { value: "all", label: "All Status" },
+                  { value: "active", label: "Active Only" },
+                  { value: "inactive", label: "Inactive" },
+                ]}
+              />
+            </div>
 
             {/* Method Filter */}
-            <select
-              value={methodFilter}
-              onChange={(e) => setMethodFilter(e.target.value as "all" | "percentage" | "fixed")}
-              className="rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 focus:border-emerald-500 focus:outline-hidden cursor-pointer"
-            >
-              <option value="all">All Methods</option>
-              <option value="percentage">Percentage (%)</option>
-              <option value="fixed">Fixed (₹)</option>
-            </select>
+            <div className="w-40">
+              <SearchableDropdown
+                size="sm"
+                value={methodFilter}
+                onChange={(val) => setMethodFilter(val as "all" | "percentage" | "fixed")}
+                searchPlaceholder="Filter method..."
+                options={[
+                  { value: "all", label: "All Methods" },
+                  { value: "percentage", label: "Percentage (%)" },
+                  { value: "fixed", label: "Fixed (₹)" },
+                ]}
+              />
+            </div>
 
             {/* Store Filter */}
-            <select
-              value={storeFilter}
-              onChange={(e) => setStoreFilter(e.target.value)}
-              className="rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 focus:border-emerald-500 focus:outline-hidden cursor-pointer"
-            >
-              <option value="all">All Stores</option>
-              {storeOptions.filter((s) => s !== "All Stores").map((st) => (
-                <option key={st} value={st}>{st}</option>
-              ))}
-            </select>
+            <div className="w-40">
+              <SearchableDropdown
+                size="sm"
+                value={storeFilter}
+                onChange={(val) => setStoreFilter(val)}
+                searchPlaceholder="Filter store..."
+                options={[
+                  { value: "all", label: "All Stores" },
+                  ...storeOptions
+                    .filter((s) => s !== "All Stores")
+                    .map((st) => ({ value: st, label: st })),
+                ]}
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -1439,23 +1453,22 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                         <label className="block text-xs text-zinc-600 mb-1">
                           Select Category
                         </label>
-                        <select
+                        <SearchableDropdown
+                          size="sm"
+                          allowClear
+                          placeholder="-- Choose Category --"
+                          searchPlaceholder="Search category..."
                           value={formData.targetCategoryId || ""}
-                          onChange={(e) => {
-                            const selectedCat = categoryOptions.find((c) => c.id === e.target.value);
+                          onChange={(val) => {
+                            const selectedCat = categoryOptions.find((c) => c.id === val);
                             setFormData({
                               ...formData,
-                              targetCategoryId: e.target.value,
+                              targetCategoryId: val,
                               targetCategoryName: selectedCat ? selectedCat.name : "",
                             });
                           }}
-                          className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden cursor-pointer"
-                        >
-                          <option value="">-- Choose Category --</option>
-                          {categoryOptions.map((c) => (
-                            <option key={c.id} value={c.id}>{c.name}</option>
-                          ))}
-                        </select>
+                          options={categoryOptions.map((c) => ({ value: c.id, label: c.name }))}
+                        />
                       </div>
                     )}
 
@@ -1464,26 +1477,27 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                         <label className="block text-xs text-zinc-600 mb-1">
                           Select Product
                         </label>
-                        <select
+                        <SearchableDropdown
+                          size="sm"
+                          allowClear
+                          placeholder="-- Choose Product --"
+                          searchPlaceholder="Search product or barcode..."
                           value={formData.targetProductId || ""}
-                          onChange={(e) => {
-                            const selectedProd = productOptions.find((p) => p.id === e.target.value);
+                          onChange={(val) => {
+                            const selectedProd = productOptions.find((p) => p.id === val);
                             setFormData({
                               ...formData,
-                              targetProductId: e.target.value,
+                              targetProductId: val,
                               targetProductName: selectedProd ? selectedProd.name : "",
                               targetBarcode: selectedProd?.barcode || "",
                             });
                           }}
-                          className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden cursor-pointer"
-                        >
-                          <option value="">-- Choose Product --</option>
-                          {productOptions.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.name} {p.barcode ? `(${p.barcode})` : ""}
-                            </option>
-                          ))}
-                        </select>
+                          options={productOptions.map((p) => ({
+                            value: p.id,
+                            label: p.name,
+                            sublabel: p.barcode ? `BC: ${p.barcode}` : undefined,
+                          }))}
+                        />
                       </div>
                     )}
 
@@ -1537,15 +1551,13 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                         <label className="block text-xs text-zinc-600 mb-1">
                           Select Customer Group
                         </label>
-                        <select
+                        <SearchableDropdown
+                          size="sm"
                           value={formData.targetCustomerGroup || "Privilege / VIP"}
-                          onChange={(e) => setFormData({ ...formData, targetCustomerGroup: e.target.value })}
-                          className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden cursor-pointer"
-                        >
-                          {CUSTOMER_GROUPS.map((g) => (
-                            <option key={g} value={g}>{g}</option>
-                          ))}
-                        </select>
+                          onChange={(val) => setFormData({ ...formData, targetCustomerGroup: val })}
+                          searchPlaceholder="Search customer group..."
+                          options={CUSTOMER_GROUPS.map((g) => ({ value: g, label: g }))}
+                        />
                       </div>
                     )}
 
@@ -1554,15 +1566,13 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                         <label className="block text-xs text-zinc-600 mb-1">
                           Select Classification / Loyalty Tier
                         </label>
-                        <select
+                        <SearchableDropdown
+                          size="sm"
                           value={formData.targetCustomerTier || "Gold Tier"}
-                          onChange={(e) => setFormData({ ...formData, targetCustomerTier: e.target.value })}
-                          className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden cursor-pointer"
-                        >
-                          {CUSTOMER_TIERS.map((t) => (
-                            <option key={t} value={t}>{t}</option>
-                          ))}
-                        </select>
+                          onChange={(val) => setFormData({ ...formData, targetCustomerTier: val })}
+                          searchPlaceholder="Search tier..."
+                          options={CUSTOMER_TIERS.map((t) => ({ value: t, label: t }))}
+                        />
                       </div>
                     )}
 
@@ -1618,15 +1628,13 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                   <label className="block text-xs font-medium text-zinc-700 mb-1">
                     Applicable Store
                   </label>
-                  <select
+                  <SearchableDropdown
+                    size="sm"
                     value={formData.store}
-                    onChange={(e) => setFormData({ ...formData, store: e.target.value })}
-                    className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden cursor-pointer"
-                  >
-                    {storeOptions.map((st) => (
-                      <option key={st} value={st}>{st}</option>
-                    ))}
-                  </select>
+                    onChange={(val) => setFormData({ ...formData, store: val })}
+                    searchPlaceholder="Search store..."
+                    options={storeOptions.map((st) => ({ value: st, label: st }))}
+                  />
                 </div>
 
                 {/* Start Date */}
@@ -1634,11 +1642,13 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                   <label className="block text-xs font-medium text-zinc-700 mb-1">
                     Valid From Date
                   </label>
-                  <input
-                    type="date"
+                  <CustomDateTimePicker
+                    mode="date"
+                    size="sm"
+                    allowClear={false}
                     value={formData.startDate}
-                    onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
-                    className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                    onChange={(val) => setFormData({ ...formData, startDate: val })}
+                    placeholder="Select start date..."
                   />
                 </div>
 
@@ -1647,11 +1657,13 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                   <label className="block text-xs font-medium text-zinc-700 mb-1">
                     Valid Until Date
                   </label>
-                  <input
-                    type="date"
+                  <CustomDateTimePicker
+                    mode="date"
+                    size="sm"
+                    allowClear={false}
                     value={formData.endDate}
-                    onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
-                    className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                    onChange={(val) => setFormData({ ...formData, endDate: val })}
+                    placeholder="Select end date..."
                   />
                 </div>
               </div>
@@ -1675,14 +1687,16 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                   <label className="block text-xs font-medium text-zinc-700 mb-1">
                     Discount Status
                   </label>
-                  <select
+                  <SearchableDropdown
+                    size="sm"
                     value={formData.status}
-                    onChange={(e) => setFormData({ ...formData, status: e.target.value as "active" | "inactive" })}
-                    className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden cursor-pointer"
-                  >
-                    <option value="active">Active (Available for POS)</option>
-                    <option value="inactive">Inactive / Paused</option>
-                  </select>
+                    onChange={(val) => setFormData({ ...formData, status: val as "active" | "inactive" })}
+                    searchPlaceholder="Search status..."
+                    options={[
+                      { value: "active", label: "Active (Available for POS)" },
+                      { value: "inactive", label: "Inactive / Paused" },
+                    ]}
+                  />
                 </div>
               </div>
 

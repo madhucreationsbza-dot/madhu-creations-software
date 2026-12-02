@@ -18,6 +18,8 @@ import { db } from "@/lib/firebase";
 import Toast, { type ToastMessage } from "@/components/Toast";
 import { formatINR } from "@/lib/employeeUtils";
 import type { EmployeeItem, EmergencyContact } from "@/components/EmployeesView";
+import SearchableDropdown from "@/components/SearchableDropdown";
+import CustomDateTimePicker from "@/components/CustomDateTimePicker";
 import QRCode from "qrcode";
 import { 
   User, 
@@ -1099,12 +1101,13 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
                   <label className="block text-xs font-medium text-zinc-700 mb-1">
                     Advance Date *
                   </label>
-                  <input
-                    type="date"
-                    required
+                  <CustomDateTimePicker
+                    mode="date"
+                    size="sm"
+                    allowClear={false}
                     value={advanceForm.date}
-                    onChange={(e) => setAdvanceForm({ ...advanceForm, date: e.target.value })}
-                    className="w-full rounded-md border border-zinc-300 px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                    onChange={(val) => setAdvanceForm({ ...advanceForm, date: val })}
+                    placeholder="Select advance date..."
                   />
                 </div>
 
@@ -1186,12 +1189,13 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
                   <label className="block text-xs font-medium text-zinc-700 mb-1">
                     Payment Date *
                   </label>
-                  <input
-                    type="date"
-                    required
+                  <CustomDateTimePicker
+                    mode="date"
+                    size="sm"
+                    allowClear={false}
                     value={installmentForm.paidDate}
-                    onChange={(e) => setInstallmentForm({ ...installmentForm, paidDate: e.target.value })}
-                    className="w-full rounded-md border border-zinc-300 px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                    onChange={(val) => setInstallmentForm({ ...installmentForm, paidDate: val })}
+                    placeholder="Select payment date..."
                   />
                 </div>
 
@@ -1199,16 +1203,23 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
                   <label className="block text-xs font-medium text-zinc-700 mb-1">
                     Payment Method *
                   </label>
-                  <select
+                  <SearchableDropdown
+                    size="sm"
                     value={installmentForm.paymentMethod}
-                    onChange={(e) => setInstallmentForm({ ...installmentForm, paymentMethod: e.target.value as any })}
-                    className="w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-800"
-                  >
-                    <option value="salary_deduction">Salary Deduction</option>
-                    <option value="cash">Cash</option>
-                    <option value="upi">UPI</option>
-                    <option value="bank_transfer">Bank Transfer</option>
-                  </select>
+                    onChange={(val) =>
+                      setInstallmentForm({
+                        ...installmentForm,
+                        paymentMethod: val as "salary_deduction" | "cash" | "upi" | "bank_transfer",
+                      })
+                    }
+                    searchPlaceholder="Search method..."
+                    options={[
+                      { value: "salary_deduction", label: "Salary Deduction" },
+                      { value: "cash", label: "Cash" },
+                      { value: "upi", label: "UPI" },
+                      { value: "bank_transfer", label: "Bank Transfer" },
+                    ]}
+                  />
                 </div>
               </div>
 

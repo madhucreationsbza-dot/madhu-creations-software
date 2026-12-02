@@ -19,6 +19,8 @@ import {
 import { db } from "@/lib/firebase";
 import Toast, { type ToastMessage } from "@/components/Toast";
 import EmployeeBulkUploadModal from "@/components/EmployeeBulkUploadModal";
+import SearchableDropdown from "@/components/SearchableDropdown";
+import CustomDateTimePicker from "@/components/CustomDateTimePicker";
 import { 
   generate8DigitEmpId, 
   uploadFileToImageKit, 
@@ -711,38 +713,48 @@ export default function EmployeesView() {
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Role Filter */}
-            <select
-              value={roleFilter}
-              onChange={(e) => setRoleFilter(e.target.value)}
-              className="rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 focus:border-emerald-500 focus:outline-hidden cursor-pointer"
-            >
-              <option value="all">All Roles</option>
-              {EMPLOYEE_ROLES.map((r) => (
-                <option key={r} value={r}>{r}</option>
-              ))}
-            </select>
+            <div className="w-40">
+              <SearchableDropdown
+                size="sm"
+                value={roleFilter}
+                onChange={(val) => setRoleFilter(val)}
+                searchPlaceholder="Filter role..."
+                options={[
+                  { value: "all", label: "All Roles" },
+                  ...EMPLOYEE_ROLES.map((r) => ({ value: r, label: r })),
+                ]}
+              />
+            </div>
 
             {/* Wage Filter */}
-            <select
-              value={wageFilter}
-              onChange={(e) => setWageFilter(e.target.value)}
-              className="rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 focus:border-emerald-500 focus:outline-hidden cursor-pointer"
-            >
-              <option value="all">All Wage Types</option>
-              <option value="monthly">Monthly Salary</option>
-              <option value="daily">Daily Wages</option>
-            </select>
+            <div className="w-40">
+              <SearchableDropdown
+                size="sm"
+                value={wageFilter}
+                onChange={(val) => setWageFilter(val)}
+                searchPlaceholder="Filter wage type..."
+                options={[
+                  { value: "all", label: "All Wage Types" },
+                  { value: "monthly", label: "Monthly Salary" },
+                  { value: "daily", label: "Daily Wages" },
+                ]}
+              />
+            </div>
 
             {/* Status Filter */}
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 focus:border-emerald-500 focus:outline-hidden cursor-pointer"
-            >
-              <option value="all">All Status</option>
-              <option value="active">Active Only</option>
-              <option value="inactive">Inactive</option>
-            </select>
+            <div className="w-36">
+              <SearchableDropdown
+                size="sm"
+                value={statusFilter}
+                onChange={(val) => setStatusFilter(val)}
+                searchPlaceholder="Filter status..."
+                options={[
+                  { value: "all", label: "All Status" },
+                  { value: "active", label: "Active Only" },
+                  { value: "inactive", label: "Inactive" },
+                ]}
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -1208,30 +1220,26 @@ export default function EmployeesView() {
                   <label className="block text-xs font-medium text-zinc-700 mb-1">
                     Employee Role *
                   </label>
-                  <select
+                  <SearchableDropdown
+                    size="sm"
                     value={formData.role}
-                    onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-                    className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden cursor-pointer"
-                  >
-                    {EMPLOYEE_ROLES.map((r) => (
-                      <option key={r} value={r}>{r}</option>
-                    ))}
-                  </select>
+                    onChange={(val) => setFormData({ ...formData, role: val })}
+                    searchPlaceholder="Search role..."
+                    options={EMPLOYEE_ROLES.map((r) => ({ value: r, label: r }))}
+                  />
                 </div>
 
                 <div>
                   <label className="block text-xs font-medium text-zinc-700 mb-1">
                     Store Branch *
                   </label>
-                  <select
+                  <SearchableDropdown
+                    size="sm"
                     value={formData.store}
-                    onChange={(e) => setFormData({ ...formData, store: e.target.value })}
-                    className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden cursor-pointer"
-                  >
-                    {storeOptions.map((st) => (
-                      <option key={st} value={st}>{st}</option>
-                    ))}
-                  </select>
+                    onChange={(val) => setFormData({ ...formData, store: val })}
+                    searchPlaceholder="Search branch..."
+                    options={storeOptions.map((st) => ({ value: st, label: st }))}
+                  />
                 </div>
 
                 <div>
@@ -1441,19 +1449,17 @@ export default function EmployeesView() {
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div>
                       <label className="block text-[10px] text-zinc-500 mb-0.5">Relation</label>
-                      <select
+                      <SearchableDropdown
+                        size="sm"
                         value={formData.emergencyContacts[0]?.relation || "Father"}
-                        onChange={(e) => {
+                        onChange={(val) => {
                           const updated = [...formData.emergencyContacts] as [EmergencyContact, EmergencyContact];
-                          updated[0] = { ...updated[0], relation: e.target.value };
+                          updated[0] = { ...updated[0], relation: val };
                           setFormData({ ...formData, emergencyContacts: updated });
                         }}
-                        className="w-full rounded border border-zinc-300 py-1 px-2 text-xs text-zinc-800"
-                      >
-                        {RELATIONS.map((r) => (
-                          <option key={r} value={r}>{r}</option>
-                        ))}
-                      </select>
+                        searchPlaceholder="Search relation..."
+                        options={RELATIONS.map((r) => ({ value: r, label: r }))}
+                      />
                     </div>
 
                     <div>
@@ -1496,19 +1502,17 @@ export default function EmployeesView() {
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div>
                       <label className="block text-[10px] text-zinc-500 mb-0.5">Relation</label>
-                      <select
+                      <SearchableDropdown
+                        size="sm"
                         value={formData.emergencyContacts[1]?.relation || "Spouse"}
-                        onChange={(e) => {
+                        onChange={(val) => {
                           const updated = [...formData.emergencyContacts] as [EmergencyContact, EmergencyContact];
-                          updated[1] = { ...updated[1], relation: e.target.value };
+                          updated[1] = { ...updated[1], relation: val };
                           setFormData({ ...formData, emergencyContacts: updated });
                         }}
-                        className="w-full rounded border border-zinc-300 py-1 px-2 text-xs text-zinc-800"
-                      >
-                        {RELATIONS.map((r) => (
-                          <option key={r} value={r}>{r}</option>
-                        ))}
-                      </select>
+                        searchPlaceholder="Search relation..."
+                        options={RELATIONS.map((r) => ({ value: r, label: r }))}
+                      />
                     </div>
 
                     <div>
@@ -1550,11 +1554,12 @@ export default function EmployeesView() {
                   <label className="block text-xs font-medium text-zinc-700 mb-1">
                     Joining Date
                   </label>
-                  <input
-                    type="date"
+                  <CustomDateTimePicker
+                    mode="date"
+                    size="sm"
                     value={formData.joiningDate}
-                    onChange={(e) => setFormData({ ...formData, joiningDate: e.target.value })}
-                    className="w-full rounded-md border border-zinc-300 px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                    onChange={(val) => setFormData({ ...formData, joiningDate: val })}
+                    placeholder="Select joining date..."
                   />
                 </div>
 
@@ -1562,14 +1567,16 @@ export default function EmployeesView() {
                   <label className="block text-xs font-medium text-zinc-700 mb-1">
                     Employment Status
                   </label>
-                  <select
+                  <SearchableDropdown
+                    size="sm"
                     value={formData.status}
-                    onChange={(e) => setFormData({ ...formData, status: e.target.value as "active" | "inactive" })}
-                    className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden cursor-pointer"
-                  >
-                    <option value="active">Active (Full Access & Attendance)</option>
-                    <option value="inactive">Inactive / On Leave</option>
-                  </select>
+                    onChange={(val) => setFormData({ ...formData, status: val as "active" | "inactive" })}
+                    searchPlaceholder="Search status..."
+                    options={[
+                      { value: "active", label: "Active (Full Access & Attendance)" },
+                      { value: "inactive", label: "Inactive / On Leave" },
+                    ]}
+                  />
                 </div>
               </div>
 

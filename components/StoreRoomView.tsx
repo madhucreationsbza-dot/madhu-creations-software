@@ -13,6 +13,7 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import Toast, { type ToastMessage } from "@/components/Toast";
+import SearchableDropdown from "@/components/SearchableDropdown";
 import { 
   Building2, 
   Store, 
@@ -270,17 +271,19 @@ export default function StoreRoomView() {
 
         {/* Store Selector & Actions */}
         <div className="flex items-center gap-2">
-          <select
-            value={selectedStoreId}
-            onChange={(e) => setSelectedStoreId(e.target.value)}
-            className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 shadow-2xs focus:border-emerald-500 focus:outline-hidden cursor-pointer"
-          >
-            {storeOptions.map((s) => (
-              <option key={s.id} value={s.id}>
-                🏪 {s.name}
-              </option>
-            ))}
-          </select>
+          <div className="w-52">
+            <SearchableDropdown
+              size="sm"
+              value={selectedStoreId}
+              onChange={(val) => setSelectedStoreId(val)}
+              placeholder="Select store..."
+              searchPlaceholder="Search store..."
+              options={storeOptions.map((s) => ({
+                value: s.id,
+                label: `🏪 ${s.name}`,
+              }))}
+            />
+          </div>
 
           <button
             onClick={() => {

@@ -13,6 +13,7 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import Toast, { type ToastMessage } from "@/components/Toast";
+import SearchableDropdown from "@/components/SearchableDropdown";
 import { 
   Truck, 
   Plus, 
@@ -585,34 +586,28 @@ export default function StockTransferView() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="block text-xs font-semibold text-zinc-700">Source Location</label>
-                  <select
+                  <SearchableDropdown
                     value={sourceName}
-                    onChange={(e) => setSourceName(e.target.value)}
-                    className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
-                  >
-                    {allLocations.map((l) => (
-                      <option key={l.name} value={l.name}>
-                        {l.type === "warehouse" ? "🏢 WH: " : "🏪 Store: "}
-                        {l.name}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setSourceName(val)}
+                    searchPlaceholder="Search source..."
+                    options={allLocations.map((l) => ({
+                      value: l.name,
+                      label: `${l.type === "warehouse" ? "🏢 WH: " : "🏪 Store: "}${l.name}`,
+                    }))}
+                  />
                 </div>
 
                 <div className="space-y-1">
                   <label className="block text-xs font-semibold text-zinc-700">Destination Location</label>
-                  <select
+                  <SearchableDropdown
                     value={destinationName}
-                    onChange={(e) => setDestinationName(e.target.value)}
-                    className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
-                  >
-                    {allLocations.map((l) => (
-                      <option key={l.name} value={l.name}>
-                        {l.type === "warehouse" ? "🏢 WH: " : "🏪 Store: "}
-                        {l.name}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setDestinationName(val)}
+                    searchPlaceholder="Search destination..."
+                    options={allLocations.map((l) => ({
+                      value: l.name,
+                      label: `${l.type === "warehouse" ? "🏢 WH: " : "🏪 Store: "}${l.name}`,
+                    }))}
+                  />
                 </div>
               </div>
 
@@ -647,10 +642,12 @@ export default function StockTransferView() {
                   <div className="space-y-2 border border-zinc-200 rounded-lg p-3 bg-zinc-50/50">
                     {lineItems.map((item, idx) => (
                       <div key={idx} className="flex items-center gap-2">
-                        <select
+                        <SearchableDropdown
+                          size="sm"
+                          className="flex-1"
                           value={item.productId}
-                          onChange={(e) => {
-                            const selectedProd = catalogProducts.find((p) => p.id === e.target.value);
+                          onChange={(val) => {
+                            const selectedProd = catalogProducts.find((p) => p.id === val);
                             if (selectedProd) {
                               const updated = [...lineItems];
                               updated[idx] = {
@@ -662,14 +659,13 @@ export default function StockTransferView() {
                               setLineItems(updated);
                             }
                           }}
-                          className="flex-1 rounded-md border border-zinc-300 bg-white px-2 py-1.5 text-xs text-zinc-800"
-                        >
-                          {catalogProducts.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.title} {p.barcode ? `(${p.barcode})` : ""}
-                            </option>
-                          ))}
-                        </select>
+                          searchPlaceholder="Search product or barcode..."
+                          options={catalogProducts.map((p) => ({
+                            value: p.id,
+                            label: p.title,
+                            sublabel: p.barcode ? `BC: ${p.barcode}` : undefined,
+                          }))}
+                        />
                         <input
                           type="number"
                           min="1"

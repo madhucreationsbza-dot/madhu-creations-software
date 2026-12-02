@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { addDoc, collection, doc, getDocs, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import type { CustomerItem } from "./CustomersView";
+import SearchableDropdown from "./SearchableDropdown";
+import CustomDateTimePicker from "./CustomDateTimePicker";
 import {
   AlertCircle,
   Building2,
@@ -467,12 +469,13 @@ function CustomerFormModalInner({
                       </label>
                       <Calendar className="h-3.5 w-3.5 text-zinc-400" />
                     </div>
-                    <input
-                      type="date"
+                    <CustomDateTimePicker
+                      mode="date"
+                      size="sm"
                       value={formData.birthDate || ""}
-                      onChange={(e) => setFormData({ ...formData, birthDate: e.target.value })}
+                      onChange={(val) => setFormData({ ...formData, birthDate: val })}
                       disabled={!formData.hasBirthDate}
-                      className="w-full rounded border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-800 disabled:opacity-40 disabled:bg-zinc-100"
+                      placeholder="Select birth date..."
                     />
                   </div>
 
@@ -489,12 +492,13 @@ function CustomerFormModalInner({
                       </label>
                       <Calendar className="h-3.5 w-3.5 text-zinc-400" />
                     </div>
-                    <input
-                      type="date"
+                    <CustomDateTimePicker
+                      mode="date"
+                      size="sm"
                       value={formData.anniversary || ""}
-                      onChange={(e) => setFormData({ ...formData, anniversary: e.target.value })}
+                      onChange={(val) => setFormData({ ...formData, anniversary: val })}
                       disabled={!formData.hasAnniversary}
-                      className="w-full rounded border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-800 disabled:opacity-40 disabled:bg-zinc-100"
+                      placeholder="Select anniversary..."
                     />
                   </div>
                 </div>
@@ -505,19 +509,16 @@ function CustomerFormModalInner({
                     <label className="text-xs font-medium text-zinc-700">City</label>
                     <span className="text-[10px] text-zinc-400">Select or enter custom</span>
                   </div>
-                  <input
-                    list="modal-city-suggestions"
-                    type="text"
-                    placeholder="e.g. VIJAYAWADA"
+                  <SearchableDropdown
+                    size="sm"
+                    allowCustom
+                    allowClear
                     value={formData.city}
-                    onChange={(e) => setFormData({ ...formData, city: e.target.value.toUpperCase() })}
-                    className="w-full rounded-lg border border-zinc-200 px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500 uppercase"
+                    onChange={(val) => setFormData({ ...formData, city: val.toUpperCase() })}
+                    placeholder="e.g. VIJAYAWADA"
+                    searchPlaceholder="Search or type custom city..."
+                    options={COMMON_CITIES.map((c) => ({ value: c, label: c }))}
                   />
-                  <datalist id="modal-city-suggestions">
-                    {COMMON_CITIES.map((c) => (
-                      <option key={c} value={c} />
-                    ))}
-                  </datalist>
                 </div>
 
                 {/* CardNo & Validity */}
@@ -534,11 +535,13 @@ function CustomerFormModalInner({
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-zinc-700 mb-1">Validity</label>
-                    <input
-                      type="date"
+                    <CustomDateTimePicker
+                      mode="date"
+                      size="sm"
+                      allowClear={false}
                       value={formData.validity || "2500-01-01"}
-                      onChange={(e) => setFormData({ ...formData, validity: e.target.value })}
-                      className="w-full rounded-lg border border-zinc-200 px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                      onChange={(val) => setFormData({ ...formData, validity: val })}
+                      placeholder="Select validity date..."
                     />
                   </div>
                 </div>
@@ -574,11 +577,12 @@ function CustomerFormModalInner({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-medium text-zinc-700 mb-1">EntryDate</label>
-                    <input
-                      type="date"
+                    <CustomDateTimePicker
+                      mode="date"
+                      size="sm"
                       value={formData.entryDate || ""}
-                      onChange={(e) => setFormData({ ...formData, entryDate: e.target.value })}
-                      className="w-full rounded-lg border border-zinc-200 px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                      onChange={(val) => setFormData({ ...formData, entryDate: val })}
+                      placeholder="Select entry date..."
                     />
                   </div>
                   <div>
@@ -622,17 +626,13 @@ function CustomerFormModalInner({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-medium text-zinc-700 mb-1">Branch</label>
-                    <select
+                    <SearchableDropdown
+                      size="sm"
                       value={formData.branch}
-                      onChange={(e) => setFormData({ ...formData, branch: e.target.value })}
-                      className="w-full rounded-lg border border-zinc-200 px-3 py-1.5 text-xs text-zinc-900 bg-white focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500 cursor-pointer"
-                    >
-                      {storeOptions.map((store) => (
-                        <option key={store} value={store}>
-                          {store}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(val) => setFormData({ ...formData, branch: val })}
+                      searchPlaceholder="Search branch..."
+                      options={storeOptions.map((store) => ({ value: store, label: store }))}
+                    />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-zinc-700 mb-1">Ledger</label>
@@ -778,36 +778,30 @@ function CustomerFormModalInner({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-medium text-zinc-700 mb-1">Group</label>
-                    <input
-                      list="modal-customer-groups"
-                      type="text"
+                    <SearchableDropdown
+                      size="sm"
+                      allowCustom
+                      allowClear
+                      value={formData.group || ""}
+                      onChange={(val) => setFormData({ ...formData, group: val })}
                       placeholder="e.g. General Retail"
-                      value={formData.group}
-                      onChange={(e) => setFormData({ ...formData, group: e.target.value })}
-                      className="w-full rounded-lg border border-zinc-200 px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                      searchPlaceholder="Search or type group..."
+                      options={CUSTOMER_GROUPS.map((g) => ({ value: g, label: g }))}
                     />
-                    <datalist id="modal-customer-groups">
-                      {CUSTOMER_GROUPS.map((g) => (
-                        <option key={g} value={g} />
-                      ))}
-                    </datalist>
                   </div>
 
                   <div>
                     <label className="block text-xs font-medium text-zinc-700 mb-1">Classification</label>
-                    <input
-                      list="modal-customer-classifications"
-                      type="text"
+                    <SearchableDropdown
+                      size="sm"
+                      allowCustom
+                      allowClear
+                      value={formData.classification || ""}
+                      onChange={(val) => setFormData({ ...formData, classification: val })}
                       placeholder="e.g. Regular"
-                      value={formData.classification}
-                      onChange={(e) => setFormData({ ...formData, classification: e.target.value })}
-                      className="w-full rounded-lg border border-zinc-200 px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                      searchPlaceholder="Search or type classification..."
+                      options={CUSTOMER_CLASSIFICATIONS.map((cl) => ({ value: cl, label: cl }))}
                     />
-                    <datalist id="modal-customer-classifications">
-                      {CUSTOMER_CLASSIFICATIONS.map((cl) => (
-                        <option key={cl} value={cl} />
-                      ))}
-                    </datalist>
                   </div>
                 </div>
 
@@ -880,17 +874,16 @@ function CustomerFormModalInner({
                     <label className="block text-xs font-medium text-zinc-700 mb-1">
                       Pl Of Supp (Place of Supply)
                     </label>
-                    <select
-                      value={formData.placeOfSupply}
-                      onChange={(e) => setFormData({ ...formData, placeOfSupply: e.target.value })}
-                      className="w-full rounded-lg border border-zinc-200 px-3 py-1.5 text-xs text-zinc-900 bg-white focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500 cursor-pointer"
-                    >
-                      {PLACE_OF_SUPPLY_OPTIONS.map((state) => (
-                        <option key={state.code} value={state.name}>
-                          {state.name}
-                        </option>
-                      ))}
-                    </select>
+                    <SearchableDropdown
+                      size="sm"
+                      value={formData.placeOfSupply || ""}
+                      onChange={(val) => setFormData({ ...formData, placeOfSupply: val })}
+                      searchPlaceholder="Search state or code..."
+                      options={PLACE_OF_SUPPLY_OPTIONS.map((state) => ({
+                        value: state.name,
+                        label: state.name,
+                      }))}
+                    />
                   </div>
                 </div>
 

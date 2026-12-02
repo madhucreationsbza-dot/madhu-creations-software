@@ -33,6 +33,7 @@ import {
 } from "@/lib/salesTypes";
 import { printThermalReceipt, printA4Invoice } from "@/lib/printReceipt";
 import { getPrinterState, isHardwarePrinterConnected } from "@/lib/thermalPrinter";
+import SearchableDropdown from "@/components/SearchableDropdown";
 import { 
   Scan, 
   Barcode, 
@@ -869,18 +870,22 @@ export default function PosBillingView() {
                       >
                         <User className={`h-3.5 w-3.5 shrink-0 ${item.employeeDocId ? "text-emerald-700" : "text-zinc-400"}`} />
                         <span className="text-[10px] font-medium text-zinc-600">Staff:</span>
-                        <select
+                        <SearchableDropdown
+                          size="sm"
+                          allowClear
+                          className="w-48 sm:w-56!"
+                          minMenuWidth={250}
+                          placeholder="-- Select Staff --"
+                          searchPlaceholder="Search staff name or ID..."
                           value={item.employeeDocId}
-                          onChange={(e) => handleItemEmployeeChange(item.id, e.target.value)}
-                          className="rounded border border-zinc-200 bg-white px-2 py-0.5 text-[11px] font-medium text-zinc-800 focus:border-emerald-500 focus:outline-hidden cursor-pointer"
-                        >
-                          <option value="">-- Select Staff --</option>
-                          {employees.map((emp) => (
-                            <option key={emp.id} value={emp.id}>
-                              {emp.employeeId} - {emp.name} ({emp.role || "Staff"})
-                            </option>
-                          ))}
-                        </select>
+                          onChange={(val) => handleItemEmployeeChange(item.id, val)}
+                          options={employees.map((emp) => ({
+                            value: emp.id,
+                            label: `${emp.employeeId} - ${emp.name}`,
+                            sublabel: emp.role || "Staff",
+                          }))}
+                          triggerClassName="py-1! text-[11px]!"
+                        />
                       </div>
                     </div>
 

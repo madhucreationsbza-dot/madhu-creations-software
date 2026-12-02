@@ -13,6 +13,7 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import Toast, { type ToastMessage } from "@/components/Toast";
+import SearchableDropdown from "@/components/SearchableDropdown";
 import {
   PageAccessLevel,
   PagePermissionsMap,
@@ -613,14 +614,15 @@ export default function StaffManagementView() {
 
                 <div>
                   <label className="block font-semibold text-zinc-700 mb-1">Account Status</label>
-                  <select
+                  <SearchableDropdown
                     value={status}
-                    onChange={(e) => setStatus(e.target.value as "active" | "inactive")}
-                    className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
-                  >
-                    <option value="active">Active</option>
-                    <option value="inactive">Inactive</option>
-                  </select>
+                    onChange={(val) => setStatus(val as "active" | "inactive")}
+                    searchPlaceholder="Search status..."
+                    options={[
+                      { value: "active", label: "Active" },
+                      { value: "inactive", label: "Inactive" },
+                    ]}
+                  />
                 </div>
               </div>
 

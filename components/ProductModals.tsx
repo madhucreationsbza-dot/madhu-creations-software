@@ -6,6 +6,7 @@ import { db } from "@/lib/firebase";
 import { compressImageTo60KB } from "@/lib/imageCompressor";
 import { generate8DigitBarcode } from "./AddProductView";
 import type { ProductItem } from "./ProductsView";
+import SearchableDropdown from "./SearchableDropdown";
 import {
   Boxes,
   Check,
@@ -491,35 +492,33 @@ function EditProductModalInner({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block font-semibold text-zinc-700 mb-1">Category</label>
-                <select
+                <SearchableDropdown
                   value={categoryId}
-                  onChange={(e) => {
-                    const id = e.target.value;
+                  onChange={(id) => {
                     setCategoryId(id);
                     const found = categories.find((c) => c.id === id);
                     if (found) setCategoryName(found.name);
                   }}
-                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
-                >
-                  <option value="">{categoryName || "General"}</option>
-                  {categories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.name}
-                    </option>
-                  ))}
-                </select>
+                  placeholder={categoryName || "General"}
+                  searchPlaceholder="Search categories..."
+                  options={[
+                    { value: "", label: categoryName || "General" },
+                    ...categories.map((cat) => ({ value: cat.id, label: cat.name })),
+                  ]}
+                />
               </div>
 
               <div>
                 <label className="block font-semibold text-zinc-700 mb-1">Status</label>
-                <select
+                <SearchableDropdown
                   value={status}
-                  onChange={(e) => setStatus(e.target.value)}
-                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
-                >
-                  <option value="Active">Active</option>
-                  <option value="Inactive">Inactive</option>
-                </select>
+                  onChange={(val) => setStatus(val)}
+                  searchPlaceholder="Search status..."
+                  options={[
+                    { value: "Active", label: "Active" },
+                    { value: "Inactive", label: "Inactive" },
+                  ]}
+                />
               </div>
             </div>
 
@@ -609,28 +608,29 @@ function EditProductModalInner({
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-zinc-700 mb-1">GST %</label>
-                <select
+                <SearchableDropdown
+                  size="sm"
                   value={gstRate}
-                  onChange={(e) => setGstRate(e.target.value)}
-                  className="w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs"
-                >
-                  {["0", "3", "5", "12", "18", "28"].map((g) => (
-                    <option key={g} value={g}>
-                      {g}% GST
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setGstRate(val)}
+                  searchPlaceholder="Search GST rate..."
+                  options={["0", "3", "5", "12", "18", "28"].map((g) => ({
+                    value: g,
+                    label: `${g}% GST`,
+                  }))}
+                />
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-zinc-700 mb-1">Tax Type</label>
-                <select
+                <SearchableDropdown
+                  size="sm"
                   value={taxType}
-                  onChange={(e) => setTaxType(e.target.value)}
-                  className="w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs"
-                >
-                  <option value="inclusive">Inclusive</option>
-                  <option value="exclusive">Exclusive</option>
-                </select>
+                  onChange={(val) => setTaxType(val)}
+                  searchPlaceholder="Search tax type..."
+                  options={[
+                    { value: "inclusive", label: "Inclusive" },
+                    { value: "exclusive", label: "Exclusive" },
+                  ]}
+                />
               </div>
             </div>
           ) : (

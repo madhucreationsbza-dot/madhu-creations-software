@@ -16,6 +16,8 @@ import Toast, { type ToastMessage } from "@/components/Toast";
 import { SettledBill, formatCurrency } from "@/lib/salesTypes";
 import { printThermalReceipt, printA4Invoice } from "@/lib/printReceipt";
 import { useAuth } from "@/components/AuthContext";
+import SearchableDropdown from "@/components/SearchableDropdown";
+import CustomDateTimePicker from "@/components/CustomDateTimePicker";
 import { 
   Receipt, 
   FileText, 
@@ -25,7 +27,6 @@ import {
   Trash2, 
   Search, 
   Filter, 
-  Calendar, 
   TrendingUp, 
   ShoppingBag, 
   CreditCard, 
@@ -242,33 +243,32 @@ export default function SalesManagerView() {
             </div>
 
             {/* Payment Method Filter */}
-            <select
-              value={paymentFilter}
-              onChange={(e) => setPaymentFilter(e.target.value)}
-              className="rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-zinc-700 focus:border-emerald-500 focus:outline-hidden cursor-pointer"
-            >
-              <option value="all">All Payment Methods</option>
-              <option value="cash">Cash Only</option>
-              <option value="upi">UPI Only</option>
-              <option value="card">Card Only</option>
-              <option value="split">Split Tender</option>
-            </select>
+            <div className="w-44">
+              <SearchableDropdown
+                size="sm"
+                value={paymentFilter}
+                onChange={(val) => setPaymentFilter(val)}
+                searchPlaceholder="Filter method..."
+                options={[
+                  { value: "all", label: "All Payment Methods" },
+                  { value: "cash", label: "Cash Only" },
+                  { value: "upi", label: "UPI Only" },
+                  { value: "card", label: "Card Only" },
+                  { value: "split", label: "Split Tender" },
+                ]}
+              />
+            </div>
 
             {/* Date Filter */}
-            <input
-              type="date"
-              value={dateFilter}
-              onChange={(e) => setDateFilter(e.target.value)}
-              className="rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-xs text-zinc-700 focus:border-emerald-500 focus:outline-hidden cursor-pointer"
-            />
-            {dateFilter && (
-              <button
-                onClick={() => setDateFilter("")}
-                className="text-[11px] text-zinc-500 hover:text-zinc-800 underline cursor-pointer"
-              >
-                Clear Date
-              </button>
-            )}
+            <div className="w-44">
+              <CustomDateTimePicker
+                mode="date"
+                size="sm"
+                value={dateFilter}
+                onChange={(val) => setDateFilter(val)}
+                placeholder="Filter by date..."
+              />
+            </div>
           </div>
 
           <span className="text-xs text-zinc-500 font-mono">
@@ -639,16 +639,17 @@ export default function SalesManagerView() {
             <form onSubmit={handleSaveEdit} className="p-5 space-y-4 text-xs">
               <div>
                 <label className="block text-zinc-700 font-semibold mb-1">Payment Method</label>
-                <select
+                <SearchableDropdown
                   value={editPaymentMethod}
-                  onChange={(e) => setEditPaymentMethod(e.target.value as any)}
-                  className="w-full rounded-lg border border-zinc-300 p-2 text-zinc-900 focus:border-emerald-500 focus:outline-hidden cursor-pointer"
-                >
-                  <option value="cash">Cash</option>
-                  <option value="upi">UPI</option>
-                  <option value="card">Card</option>
-                  <option value="split">Split Tender</option>
-                </select>
+                  onChange={(val) => setEditPaymentMethod(val as "cash" | "upi" | "card" | "split")}
+                  searchPlaceholder="Search payment method..."
+                  options={[
+                    { value: "cash", label: "Cash" },
+                    { value: "upi", label: "UPI" },
+                    { value: "card", label: "Card" },
+                    { value: "split", label: "Split Tender" },
+                  ]}
+                />
               </div>
 
               <div>

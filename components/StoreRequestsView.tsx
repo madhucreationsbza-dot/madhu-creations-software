@@ -14,6 +14,7 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import Toast, { type ToastMessage } from "@/components/Toast";
+import SearchableDropdown from "@/components/SearchableDropdown";
 import { 
   Inbox, 
   Plus, 
@@ -585,32 +586,22 @@ export default function StoreRequestsView() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="block text-xs font-semibold text-zinc-700">Requesting Store</label>
-                  <select
+                  <SearchableDropdown
                     value={requestingStore}
-                    onChange={(e) => setRequestingStore(e.target.value)}
-                    className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
-                  >
-                    {stores.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setRequestingStore(val)}
+                    searchPlaceholder="Search store..."
+                    options={stores.map((s) => ({ value: s, label: s }))}
+                  />
                 </div>
 
                 <div className="space-y-1">
                   <label className="block text-xs font-semibold text-zinc-700">Fulfilling Location</label>
-                  <select
+                  <SearchableDropdown
                     value={sourceLocation}
-                    onChange={(e) => setSourceLocation(e.target.value)}
-                    className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
-                  >
-                    {sources.map((w) => (
-                      <option key={w} value={w}>
-                        {w}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setSourceLocation(val)}
+                    searchPlaceholder="Search location..."
+                    options={sources.map((w) => ({ value: w, label: w }))}
+                  />
                 </div>
               </div>
 
@@ -642,10 +633,12 @@ export default function StoreRequestsView() {
                   <div className="space-y-2 border border-zinc-200 rounded-lg p-3 bg-zinc-50/50">
                     {requestItems.map((item, idx) => (
                       <div key={idx} className="flex items-center gap-2">
-                        <select
+                        <SearchableDropdown
+                          size="sm"
+                          className="flex-1"
                           value={item.productId}
-                          onChange={(e) => {
-                            const selectedProd = catalogProducts.find((p) => p.id === e.target.value);
+                          onChange={(val) => {
+                            const selectedProd = catalogProducts.find((p) => p.id === val);
                             if (selectedProd) {
                               const updated = [...requestItems];
                               updated[idx] = {
@@ -657,14 +650,13 @@ export default function StoreRequestsView() {
                               setRequestItems(updated);
                             }
                           }}
-                          className="flex-1 rounded-md border border-zinc-300 bg-white px-2 py-1.5 text-xs text-zinc-800"
-                        >
-                          {catalogProducts.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.title} {p.barcode ? `(${p.barcode})` : ""}
-                            </option>
-                          ))}
-                        </select>
+                          searchPlaceholder="Search product or barcode..."
+                          options={catalogProducts.map((p) => ({
+                            value: p.id,
+                            label: p.title,
+                            sublabel: p.barcode ? `BC: ${p.barcode}` : undefined,
+                          }))}
+                        />
                         <input
                           type="number"
                           min="1"

@@ -18,6 +18,7 @@ import {
 import { db } from "@/lib/firebase";
 import Toast, { type ToastMessage } from "@/components/Toast";
 import type { EmployeeItem } from "@/components/EmployeesView";
+import CustomDateTimePicker from "@/components/CustomDateTimePicker";
 import { 
   Calendar, 
   CheckCircle2, 
@@ -427,15 +428,20 @@ export default function EmployeeAttendanceView() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             {/* Date Selector */}
-            <div className="flex items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs">
-              <Calendar className="h-3.5 w-3.5 text-zinc-500" />
-              <span className="font-semibold text-zinc-700">Date:</span>
-              <input
-                type="date"
-                value={selectedDate}
-                onChange={(e) => setSelectedDate(e.target.value)}
-                className="bg-transparent font-mono font-bold text-zinc-900 focus:outline-hidden cursor-pointer"
-              />
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-semibold text-zinc-700">Date:</span>
+              <div className="w-44">
+                <CustomDateTimePicker
+                  mode="date"
+                  size="sm"
+                  allowClear={false}
+                  value={selectedDate}
+                  onChange={(val) => {
+                    if (val) setSelectedDate(val);
+                  }}
+                  placeholder="Select date..."
+                />
+              </div>
             </div>
 
             <button

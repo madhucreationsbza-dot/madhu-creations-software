@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import Toast, { ToastMessage } from "./Toast";
 import { useAuth } from "./AuthContext";
+import SearchableDropdown from "./SearchableDropdown";
 import {
   DEFAULT_STORE_SETTINGS,
   InvoiceSettings,
@@ -472,17 +473,18 @@ export default function SettingsView() {
 
                     <div>
                       <label className="block font-semibold text-zinc-700 mb-1.5">Auto-Cutter Action</label>
-                      <select
+                      <SearchableDropdown
                         value={thermal.autoCutter}
-                        onChange={(e) =>
-                          setThermal({ ...thermal, autoCutter: e.target.value as AutoCutterAction })
+                        onChange={(val) =>
+                          setThermal({ ...thermal, autoCutter: val as AutoCutterAction })
                         }
-                        className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
-                      >
-                        <option value="full">Full Cut After Bill</option>
-                        <option value="partial">Partial Cut</option>
-                        <option value="none">Do Not Cut</option>
-                      </select>
+                        searchPlaceholder="Search cutter option..."
+                        options={[
+                          { value: "full", label: "Full Cut After Bill" },
+                          { value: "partial", label: "Partial Cut" },
+                          { value: "none", label: "Do Not Cut" },
+                        ]}
+                      />
                     </div>
                   </div>
 

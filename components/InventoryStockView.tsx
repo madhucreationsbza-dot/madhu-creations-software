@@ -13,6 +13,7 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import Toast, { type ToastMessage } from "@/components/Toast";
+import SearchableDropdown from "@/components/SearchableDropdown";
 import { 
   Warehouse, 
   Store, 
@@ -550,18 +551,18 @@ export default function InventoryStockView() {
         <div className="flex items-center gap-3">
           {/* Category Filter */}
           {categoriesList.length > 0 && (
-            <select
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              className="rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs text-zinc-700 focus:border-emerald-500 focus:bg-white focus:outline-hidden cursor-pointer"
-            >
-              <option value="all">All Categories ({categoriesList.length})</option>
-              {categoriesList.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
+            <div className="w-48">
+              <SearchableDropdown
+                size="sm"
+                value={selectedCategory}
+                onChange={(val) => setSelectedCategory(val)}
+                searchPlaceholder="Search categories..."
+                options={[
+                  { value: "all", label: `All Categories (${categoriesList.length})` },
+                  ...categoriesList.map((cat) => ({ value: cat, label: cat })),
+                ]}
+              />
+            </div>
           )}
 
           <div className="flex items-center gap-2 text-xs text-zinc-500 font-mono">
@@ -953,11 +954,11 @@ export default function InventoryStockView() {
                 <label className="block text-xs font-semibold text-zinc-700">
                   Target Location (Warehouse / Store)
                 </label>
-                <select
+                <SearchableDropdown
                   value={adjustLocationId}
-                  onChange={(e) => {
-                    setAdjustLocationId(e.target.value);
-                    const targetLoc = locations.find((l) => l.id === e.target.value);
+                  onChange={(val) => {
+                    setAdjustLocationId(val);
+                    const targetLoc = locations.find((l) => l.id === val);
                     if (targetLoc) {
                       const cur = getLocationStock(
                         adjustingVariant ? adjustingVariant.inventory : adjustingProduct.inventory,
@@ -966,15 +967,12 @@ export default function InventoryStockView() {
                       setAdjustQtyInput(cur.toString());
                     }
                   }}
-                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
-                >
-                  {locations.map((loc) => (
-                    <option key={loc.id} value={loc.id}>
-                      {loc.type === "warehouse" ? "🏢 Warehouse: " : "🏪 Store: "}
-                      {loc.name}
-                    </option>
-                  ))}
-                </select>
+                  searchPlaceholder="Search warehouse or store..."
+                  options={locations.map((loc) => ({
+                    value: loc.id,
+                    label: `${loc.type === "warehouse" ? "🏢 Warehouse: " : "🏪 Store: "}${loc.name}`,
+                  }))}
+                />
               </div>
 
               {/* Adjust Mode */}
