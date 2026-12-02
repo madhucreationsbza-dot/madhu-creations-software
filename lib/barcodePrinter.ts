@@ -2,6 +2,7 @@
 
 export type BarcodeConnectionMethod = "webusb" | "webserial" | "bluetooth" | null;
 export type BarcodeCommandLanguage =
+  | "ezpl"
   | "tspl-native"
   | "tspl-bitmap"
   | "escpos"
@@ -130,7 +131,8 @@ type NavigatorBarcodeHardware = Navigator & {
   bluetooth?: BluetoothManagerLike;
 };
 
-const STORAGE_KEY = "srk_barcode_printer_prefs_v1";
+const STORAGE_KEY = "srk_barcode_printer_prefs_v2";
+const LEGACY_STORAGE_KEY_V1 = "srk_barcode_printer_prefs_v1";
 
 const COMMON_BLE_LABEL_SERVICES = [
   "000018f0-0000-1000-8000-00805f9b34fb",
@@ -163,28 +165,33 @@ interface BarcodeStoredPrefs {
 }
 
 const DEFAULT_PREFS: BarcodeStoredPrefs = {
-  commandLanguage: "tspl-native",
+  commandLanguage: "ezpl",
   serialBaudRate: 9600,
   stickerWidthMm: 50,
   stickerHeightMm: 25,
-  gapMm: 2,
+  gapMm: 3,
 };
 
 function loadPrefs(): BarcodeStoredPrefs {
   if (typeof window === "undefined") return { ...DEFAULT_PREFS };
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw =
+      localStorage.getItem(STORAGE_KEY) ||
+      localStorage.getItem(LEGACY_STORAGE_KEY_V1);
+    const isV2 = Boolean(localStorage.getItem(STORAGE_KEY));
     if (!raw) return { ...DEFAULT_PREFS };
     const parsed = JSON.parse(raw) as Partial<BarcodeStoredPrefs>;
     const lang = parsed.commandLanguage;
     const validLang: BarcodeCommandLanguage =
-      lang === "tspl-bitmap" ||
-      lang === "escpos" ||
-      lang === "zpl" ||
-      lang === "cpcl" ||
-      lang === "tspl-native"
+      isV2 &&
+      (lang === "ezpl" ||
+        lang === "tspl-native" ||
+        lang === "tspl-bitmap" ||
+        lang === "escpos" ||
+        lang === "zpl" ||
+        lang === "cpcl")
         ? lang
-        : "tspl-native";
+        : "ezpl";
 
     return {
       commandLanguage: validLang,
@@ -201,7 +208,7 @@ function loadPrefs(): BarcodeStoredPrefs {
           ? Math.max(15, Math.min(100, parsed.stickerHeightMm))
           : 25,
       gapMm:
-        typeof parsed.gapMm === "number" ? Math.max(1, Math.min(15, parsed.gapMm)) : 2,
+        typeof parsed.gapMm === "number" ? Math.max(1, Math.min(15, parsed.gapMm)) : 3,
       lastUsbVendorId:
         typeof parsed.lastUsbVendorId === "number" ? parsed.lastUsbVendorId : undefined,
       lastUsbProductId:

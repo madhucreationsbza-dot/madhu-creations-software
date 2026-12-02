@@ -539,11 +539,123 @@ export function buildEscPosBitmapStickers(cfg: StickerPrintConfig): Uint8Array {
   return new Uint8Array(bytes);
 }
 
+/**
+ * Builds native GoDEX EZPL commands (^Q, ^W, ^H, ^S, ^P, ^L, AA/AB/AC, BQ/BA, E)
+ * documented for GoDEX G500 / G530 / EZ-120 / EZ-130 (203 DPI = 8 dots/mm).
+ */
+export function buildGoDexEzplStickers(cfg: StickerPrintConfig): Uint8Array {
+  const cols = Math.max(1, Math.min(10, Math.round(cfg.columns) || 1));
+  const copies = Math.max(1, Math.min(1000, Math.round(cfg.copies) || 1));
+  const labelW = Math.max(20, Math.round(cfg.stickerWidthMm) || 50);
+  const labelH = Math.max(15, Math.round(cfg.stickerHeightMm) || 25);
+  const gap = Math.max(1, Math.min(15, Math.round(cfg.gapMm) || 3));
+
+  const totalRollWidthMm = labelW * cols + gap * Math.max(0, cols - 1);
+  const slotDotsW = labelW * DOTS_PER_MM;
+  const slotDotsH = labelH * DOTS_PER_MM;
+  const gapDots = gap * DOTS_PER_MM;
+
+  const fullRows = Math.floor(copies / cols);
+  const remainder = copies % cols;
+  const showMrpLine = cfg.showMrp && cfg.mrpPrice > 0 && cfg.mrpPrice >= cfg.salePrice;
+  const bytes: number[] = [];
+
+  const appendEzplJob = (countInRow: number, printCopies: number) => {
+    const lines: string[] = [
+      `^Q${labelH},${gap}`,
+      `^W${totalRollWidthMm}`,
+      `^H10`,
+      `^S3`,
+      `^P${printCopies}`,
+      `^L`,
+    ];
+
+    for (let c = 0; c < countInRow; c++) {
+      const originX = c * (slotDotsW + gapDots);
+      const padX = 14;
+      const innerW = Math.max(100, slotDotsW - padX * 2);
+      let curY = 10;
+
+      if (cfg.showBusinessName && cfg.businessName) {
+        const txt = truncateToDots(cfg.businessName.toUpperCase(), innerW, 9);
+        lines.push(`AB,${originX + padX},${curY},1,1,0,0,${txt}`);
+        curY += 16;
+      }
+
+      if (cfg.showProductName && cfg.productTitle) {
+        const txt = truncateToDots(cfg.productTitle, innerW, 11);
+        lines.push(`AC,${originX + padX},${curY},1,1,0,0,${txt}`);
+        curY += 20;
+      }
+
+      const subParts: string[] = [];
+      if (cfg.showVariant && cfg.variantName) subParts.push(cfg.variantName);
+      if (cfg.showCategory && cfg.categoryName) subParts.push(cfg.categoryName);
+      if (subParts.length > 0) {
+        const txt = truncateToDots(subParts.join(" | "), innerW, 8);
+        lines.push(`AA,${originX + padX},${curY},1,1,0,0,${txt}`);
+        curY += 14;
+      }
+
+      const hasFooterMeta =
+        (cfg.showShortCode && Boolean(cfg.shortcode)) || cfg.showSalePrice || showMrpLine;
+      const footerReserve = hasFooterMeta ? 26 : 6;
+      const digitReserve = cfg.showBarcodeDigits ? 22 : 6;
+      const barH = Math.max(
+        28,
+        Math.min(
+          Math.round(cfg.barcodeHeightPx * 1.35),
+          slotDotsH - curY - footerReserve - digitReserve
+        )
+      );
+
+      // BQ = Code 128 Auto, BA = Code 39 Standard (narrow: 1..10, wide: 2..30)
+      const ezplBarType = cfg.symbology === "code39" ? "BA" : "BQ";
+      const encoded = encodeBarcode(cfg.barcode, cfg.symbology);
+      const barUnits = Math.max(40, encoded.totalWidth);
+      const narrow = Math.max(1, Math.min(2, Math.floor((innerW - 24) / barUnits)));
+      const wide = Math.max(2, narrow * 2);
+      const estBarW = barUnits * narrow;
+      const barX = originX + padX + Math.max(0, Math.floor((innerW - estBarW) / 2));
+      const cleanCode = sanitizeTsplText(cfg.barcode);
+      const readableFlag = cfg.showBarcodeDigits ? 1 : 0;
+
+      lines.push(
+        `${ezplBarType},${barX},${curY},${narrow},${wide},${barH},0,${readableFlag},${cleanCode}`
+      );
+
+      if (hasFooterMeta) {
+        const footerY = Math.max(curY + barH + digitReserve, slotDotsH - 24);
+        const footerParts: string[] = [];
+        if (cfg.showShortCode && cfg.shortcode) footerParts.push(`SC:${cfg.shortcode}`);
+        if (showMrpLine) footerParts.push(`MRP:${cfg.mrpPrice.toFixed(0)}`);
+        if (cfg.showSalePrice) footerParts.push(`Rs.${cfg.salePrice.toFixed(2)}`);
+        const footerText = truncateToDots(footerParts.join("  "), innerW, 9);
+        lines.push(`AB,${originX + padX},${footerY},1,1,0,0,${footerText}`);
+      }
+    }
+
+    lines.push(`E`);
+    pushAscii(bytes, lines.join("\r\n") + "\r\n");
+  };
+
+  if (fullRows > 0) {
+    appendEzplJob(cols, fullRows);
+  }
+  if (remainder > 0) {
+    appendEzplJob(remainder, 1);
+  }
+
+  return new Uint8Array(bytes);
+}
+
 export function buildBarcodePrinterPayload(
   cfg: StickerPrintConfig,
   language: BarcodeCommandLanguage
 ): Uint8Array {
   switch (language) {
+    case "ezpl":
+      return buildGoDexEzplStickers(cfg);
     case "tspl-bitmap":
       return buildTsplBitmapStickers(cfg);
     case "escpos":

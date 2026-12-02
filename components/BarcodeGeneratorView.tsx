@@ -463,6 +463,7 @@ export default function BarcodeGeneratorView() {
     }
 
     if (
+      val === "ezpl" ||
       val === "tspl-native" ||
       val === "tspl-bitmap" ||
       val === "escpos" ||
@@ -895,9 +896,19 @@ export default function BarcodeGeneratorView() {
               searchPlaceholder="Select barcode command set..."
               options={[
                 {
+                  value: "ezpl",
+                  label: "GoDEX EZPL (G500 / G530 / EZ-120)",
+                  sublabel: "Default for GoDEX 203 DPI 1-col sticker printer",
+                },
+                {
+                  value: "zpl",
+                  label: "ZPL II / GZPL Label (GoDEX GZPL / Zebra)",
+                  sublabel: "^XA / ^BCN barcode command language",
+                },
+                {
                   value: "tspl-native",
                   label: "TSPL Native (TSC / TVS / Xprinter XP)",
-                  sublabel: "Standard 1-col barcode label command set",
+                  sublabel: "Standard 1-col TSPL barcode label command set",
                 },
                 {
                   value: "tspl-bitmap",
@@ -908,11 +919,6 @@ export default function BarcodeGeneratorView() {
                   value: "escpos",
                   label: "ESC/POS Thermal Bitmap",
                   sublabel: "ESC/POS sticker & mini USB printers",
-                },
-                {
-                  value: "zpl",
-                  label: "ZPL II Label (Zebra / ZPL)",
-                  sublabel: "^XA / ^BCN barcode command language",
                 },
                 {
                   value: "cpcl",

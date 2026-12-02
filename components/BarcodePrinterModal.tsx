@@ -45,9 +45,19 @@ const COMMAND_LANGUAGE_OPTIONS: Array<{
   sublabel: string;
 }> = [
   {
+    value: "ezpl",
+    label: "GoDEX EZPL (G500 / G530 / EZ-120 / EZ-130)",
+    sublabel: "Recommended for GoDEX 203 DPI 1-column barcode printers",
+  },
+  {
+    value: "zpl",
+    label: "ZPL II / GZPL Label (GoDEX GZPL / Zebra)",
+    sublabel: "^XA / ^BCN barcode command language",
+  },
+  {
     value: "tspl-native",
     label: "TSPL Native (TSC / TVS / Xprinter XP / Rongta)",
-    sublabel: "Standard barcode label command set (Recommended)",
+    sublabel: "Standard TSPL2 label command set",
   },
   {
     value: "tspl-bitmap",
@@ -58,11 +68,6 @@ const COMMAND_LANGUAGE_OPTIONS: Array<{
     value: "escpos",
     label: "ESC/POS Thermal Bitmap (Mini USB / Receipt Roll)",
     sublabel: "For ESC/POS sticker/thermal printers",
-  },
-  {
-    value: "zpl",
-    label: "ZPL II Label (Zebra / ZPL Emulation)",
-    sublabel: "^XA / ^BCN barcode command language",
   },
   {
     value: "cpcl",
