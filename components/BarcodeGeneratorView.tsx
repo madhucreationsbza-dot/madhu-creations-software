@@ -19,13 +19,32 @@ import type { ProductItem } from "@/components/ProductsView";
 import SearchableDropdown from "@/components/SearchableDropdown";
 import Toast, { type ToastMessage } from "@/components/Toast";
 import {
+  connectWebUSB,
+  getPrinterState,
+  isHardwarePrinterConnected,
+  isWebUsbSupported,
+  notifyPrintStatus,
+  sendRawBytes,
+  subscribePrinterState,
+  type PrinterState,
+} from "@/lib/thermalPrinter";
+import {
+  buildEscPosBitmapStickers,
+  buildTsplBitmapStickers,
+  buildTsplNativeStickers,
+  type BarcodePrintDriverMode,
+  type StickerPrintConfig,
+} from "@/lib/barcodePrint";
+import {
   Barcode,
+  Bluetooth,
   Check,
   Columns3,
   Package,
   Printer,
   RefreshCw,
   Search,
+  Usb,
   X,
 } from "lucide-react";
 
@@ -50,16 +69,60 @@ type PaperPresetId =
   | "letter"
   | "roll-100x50"
   | "roll-50x25"
-  | "roll-50x30";
+  | "roll-50x30"
+  | "roll-40x30"
+  | "roll-38x25";
 
 interface PaperConfig {
   id: PaperPresetId;
   label: string;
   cssPageSize: string;
   isRoll: boolean;
+  widthMm?: number;
+  heightMm?: number;
 }
 
 const PAPER_CONFIGS: Record<PaperPresetId, PaperConfig> = {
+  "roll-50x25": {
+    id: "roll-50x25",
+    label: "Thermal Sticker Roll (50 × 25 mm)",
+    cssPageSize: "50mm 25mm",
+    isRoll: true,
+    widthMm: 50,
+    heightMm: 25,
+  },
+  "roll-50x30": {
+    id: "roll-50x30",
+    label: "Thermal Sticker Roll (50 × 30 mm)",
+    cssPageSize: "50mm 30mm",
+    isRoll: true,
+    widthMm: 50,
+    heightMm: 30,
+  },
+  "roll-40x30": {
+    id: "roll-40x30",
+    label: "Thermal Sticker Roll (40 × 30 mm)",
+    cssPageSize: "40mm 30mm",
+    isRoll: true,
+    widthMm: 40,
+    heightMm: 30,
+  },
+  "roll-38x25": {
+    id: "roll-38x25",
+    label: "Thermal Sticker Roll (38 × 25 mm)",
+    cssPageSize: "38mm 25mm",
+    isRoll: true,
+    widthMm: 38,
+    heightMm: 25,
+  },
+  "roll-100x50": {
+    id: "roll-100x50",
+    label: "Thermal Roll Wide (100 × 50 mm)",
+    cssPageSize: "100mm 50mm",
+    isRoll: true,
+    widthMm: 100,
+    heightMm: 50,
+  },
   "a4-portrait": {
     id: "a4-portrait",
     label: "A4 Sheet Portrait (210 × 297 mm)",
@@ -78,25 +141,9 @@ const PAPER_CONFIGS: Record<PaperPresetId, PaperConfig> = {
     cssPageSize: "letter portrait",
     isRoll: false,
   },
-  "roll-100x50": {
-    id: "roll-100x50",
-    label: "Thermal Roll (100 × 50 mm)",
-    cssPageSize: "100mm 50mm",
-    isRoll: true,
-  },
-  "roll-50x25": {
-    id: "roll-50x25",
-    label: "Thermal Roll Single (50 × 25 mm)",
-    cssPageSize: "50mm 25mm",
-    isRoll: true,
-  },
-  "roll-50x30": {
-    id: "roll-50x30",
-    label: "Thermal Roll Single (50 × 30 mm)",
-    cssPageSize: "50mm 30mm",
-    isRoll: true,
-  },
 };
+
+const PRINT_DRIVER_STORAGE_KEY = "srk_barcode_print_driver_v1";
 
 function flattenProducts(docs: ProductItem[]): SelectableCatalogItem[] {
   const list: SelectableCatalogItem[] = [];
@@ -210,25 +257,56 @@ export default function BarcodeGeneratorView() {
   const [symbology, setSymbology] = useState<BarcodeSymbology>("code128");
 
   // Grid & Copy Layout (Columns + Total Stickers only; Rows computed automatically)
-  const [paperPreset, setPaperPreset] = useState<PaperPresetId>("a4-portrait");
-  const [columns, setColumns] = useState<number>(4);
-  const [copiesCount, setCopiesCount] = useState<number>(40);
-  const [barcodeHeightPx, setBarcodeHeightPx] = useState<number>(44);
-  const [gapMm, setGapMm] = useState<number>(3);
+  const [paperPreset, setPaperPreset] = useState<PaperPresetId>("roll-50x25");
+  const [stickerWidthMm, setStickerWidthMm] = useState<number>(50);
+  const [stickerHeightMm, setStickerHeightMm] = useState<number>(25);
+  const [columns, setColumns] = useState<number>(2);
+  const [copiesCount, setCopiesCount] = useState<number>(10);
+  const [barcodeHeightPx, setBarcodeHeightPx] = useState<number>(40);
+  const [gapMm, setGapMm] = useState<number>(2);
 
-  // Subscribe only to business settings on mount (NO product reads!)
+  // Direct USB / Bluetooth Hardware Printer State
+  const [printerState, setPrinterState] = useState<PrinterState>(() => getPrinterState());
+  const [usbSupported, setUsbSupported] = useState<boolean>(false);
+  const [printDriverMode, setPrintDriverMode] = useState<BarcodePrintDriverMode>("auto");
+  const [printingUsb, setPrintingUsb] = useState<boolean>(false);
+  const [connectingUsb, setConnectingUsb] = useState<boolean>(false);
+
+  // Subscribe to business settings, live USB/BT printer state & persisted print driver (NO product reads!)
   useEffect(() => {
     const currentSettings = getStoreSettings();
     if (currentSettings.profile.businessName) {
       queueMicrotask(() => setBusinessName(currentSettings.profile.businessName));
     }
+    queueMicrotask(() => setUsbSupported(isWebUsbSupported()));
+    try {
+      const savedDriver = localStorage.getItem(PRINT_DRIVER_STORAGE_KEY);
+      if (
+        savedDriver === "auto" ||
+        savedDriver === "tspl-native" ||
+        savedDriver === "tspl-bitmap" ||
+        savedDriver === "escpos" ||
+        savedDriver === "browser"
+      ) {
+        queueMicrotask(() => setPrintDriverMode(savedDriver));
+      }
+    } catch {
+      // Ignore storage errors
+    }
+
     const unsubSettings = subscribeStoreSettings((s) => {
       if (s.profile.businessName?.trim()) {
         setBusinessName(s.profile.businessName.trim());
       }
     });
+    const unsubPrinter = subscribePrinterState((next) => {
+      setPrinterState(next);
+    });
     void loadStoreSettingsFromFirestore();
-    return () => unsubSettings();
+    return () => {
+      unsubSettings();
+      unsubPrinter();
+    };
   }, []);
 
   // Run search against Firestore only when user actually searches
@@ -358,7 +436,119 @@ export default function BarcodeGeneratorView() {
   const mrpPriceNum = selectedItem?.listPrice || 0;
   const showMrpLine = showMrp && mrpPriceNum > 0 && mrpPriceNum >= salePriceNum;
 
-  const handlePrintStickers = () => {
+  const handleChangeDriverMode = (mode: BarcodePrintDriverMode) => {
+    setPrintDriverMode(mode);
+    try {
+      localStorage.setItem(PRINT_DRIVER_STORAGE_KEY, mode);
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const handlePaperPresetChange = (nextPreset: PaperPresetId) => {
+    setPaperPreset(nextPreset);
+    const cfg = PAPER_CONFIGS[nextPreset];
+    if (cfg?.widthMm && cfg?.heightMm) {
+      setStickerWidthMm(cfg.widthMm);
+      setStickerHeightMm(cfg.heightMm);
+    }
+  };
+
+  const handleConnectUsbDirect = async () => {
+    setConnectingUsb(true);
+    try {
+      const next = await connectWebUSB();
+      setToast({
+        type: "success",
+        message: `USB printer "${next.deviceName}" connected! Prints will route directly to USB.`,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to connect USB printer";
+      setToast({ type: "error", message: msg });
+    } finally {
+      setConnectingUsb(false);
+    }
+  };
+
+  const buildCurrentStickerConfig = (overrideCopies?: number, overrideBarcode?: string): StickerPrintConfig => ({
+    barcode: overrideBarcode || activeBarcodeValue,
+    symbology,
+    businessName: businessName || "Madhu Creations",
+    productTitle: selectedItem?.productTitle || "Test Label Sticker",
+    variantName: selectedItem?.variantName || "M / Black",
+    categoryName: selectedItem?.categoryName || "General",
+    shortcode: selectedItem?.shortcode || "MC-TEST",
+    salePrice: salePriceNum || 499,
+    mrpPrice: mrpPriceNum || 599,
+    showBusinessName,
+    showProductName,
+    showVariant,
+    showCategory,
+    showBarcodeDigits,
+    showShortCode,
+    showSalePrice,
+    showMrp,
+    showCutBorder,
+    stickerWidthMm: Math.max(20, Number(stickerWidthMm) || 50),
+    stickerHeightMm: Math.max(15, Number(stickerHeightMm) || 25),
+    gapMm: Math.max(1, Number(gapMm) || 2),
+    columns: safeCols,
+    copies: overrideCopies ?? safeCopies,
+    barcodeHeightPx,
+  });
+
+  const sendStickersToHardware = async (
+    cfg: StickerPrintConfig,
+    driver: "tspl-native" | "tspl-bitmap" | "escpos"
+  ) => {
+    setPrintingUsb(true);
+    try {
+      let bytes: Uint8Array;
+      let driverLabel = "TSPL Label";
+      if (driver === "escpos") {
+        bytes = buildEscPosBitmapStickers(cfg, printerState.paperWidth, printerState.autoCutter);
+        driverLabel = "ESC/POS Bitmap";
+      } else if (driver === "tspl-bitmap") {
+        bytes = buildTsplBitmapStickers(cfg);
+        driverLabel = "TSPL Graphic Bitmap";
+      } else {
+        bytes = buildTsplNativeStickers(cfg);
+        driverLabel = "TSPL Native";
+      }
+
+      await sendRawBytes(bytes);
+      const msg = `Sent ${cfg.copies} barcode sticker${cfg.copies > 1 ? "s" : ""} directly to ${printerState.deviceName || "USB Printer"} (${driverLabel}).`;
+      notifyPrintStatus({ type: "success", message: msg });
+      setToast({ type: "success", message: msg });
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "USB sticker print failed. Check cable or try switching Printer Language.";
+      notifyPrintStatus({ type: "error", message: msg });
+      setToast({ type: "error", message: msg });
+    } finally {
+      setPrintingUsb(false);
+    }
+  };
+
+  const handleTestUsbLabel = async () => {
+    if (!isHardwarePrinterConnected()) {
+      setToast({
+        type: "error",
+        message: "Connect a USB or Bluetooth printer first to test direct label printing.",
+      });
+      return;
+    }
+    const targetDriver: "tspl-native" | "tspl-bitmap" | "escpos" =
+      printDriverMode === "escpos" || printDriverMode === "tspl-bitmap"
+        ? printDriverMode
+        : "tspl-native";
+    const cfg = buildCurrentStickerConfig(1, activeBarcodeValue || "12345678");
+    await sendStickersToHardware(cfg, targetDriver);
+  };
+
+  const openBrowserStickerPrintWindow = () => {
     if (!selectedItem || !activeBarcodeValue) {
       setToast({
         type: "error",
@@ -558,6 +748,51 @@ export default function BarcodeGeneratorView() {
     });
   };
 
+  const handlePrintStickers = async () => {
+    if (!selectedItem || !activeBarcodeValue) {
+      setToast({
+        type: "error",
+        message: "Search and select a product with a barcode before printing.",
+      });
+      return;
+    }
+
+    const hardwareConnected = isHardwarePrinterConnected();
+
+    if (printDriverMode === "browser") {
+      openBrowserStickerPrintWindow();
+      return;
+    }
+
+    if (
+      printDriverMode === "tspl-native" ||
+      printDriverMode === "tspl-bitmap" ||
+      printDriverMode === "escpos"
+    ) {
+      if (!hardwareConnected) {
+        setToast({
+          type: "error",
+          message:
+            "USB / Bluetooth printer is not connected. Click 'Connect USB Printer' above or switch Print Mode to Browser Print Dialog.",
+        });
+        return;
+      }
+      await sendStickersToHardware(buildCurrentStickerConfig(), printDriverMode);
+      return;
+    }
+
+    // Auto mode: route directly to connected USB / Bluetooth printer (no browser print dialog)
+    if (hardwareConnected) {
+      await sendStickersToHardware(buildCurrentStickerConfig(), "tspl-native");
+      return;
+    }
+
+    openBrowserStickerPrintWindow();
+  };
+
+  const isDirectHardwareActive =
+    printDriverMode !== "browser" && printerState.isConnected;
+
   return (
     <div className="flex flex-col h-full bg-zinc-50/40 font-sans">
       <Toast toast={toast} onClose={() => setToast(null)} />
@@ -588,16 +823,120 @@ export default function BarcodeGeneratorView() {
             </Link>
             <button
               type="button"
-              disabled={!selectedItem || !activeBarcodeValue}
-              onClick={handlePrintStickers}
+              disabled={!selectedItem || !activeBarcodeValue || printingUsb}
+              onClick={() => void handlePrintStickers()}
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0d603a] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
             >
-              <Printer className="h-3.5 w-3.5" />
+              {printingUsb ? (
+                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Printer className="h-3.5 w-3.5" />
+              )}
               <span>
-                Print {safeCopies} {safeCopies === 1 ? "Sticker" : "Stickers"}
+                {printingUsb
+                  ? "Sending to Printer..."
+                  : isDirectHardwareActive
+                  ? `Print USB (${safeCopies})`
+                  : `Print ${safeCopies} ${safeCopies === 1 ? "Sticker" : "Stickers"}`}
               </span>
             </button>
           </div>
+        </div>
+      </div>
+
+      {/* Hardware USB / Bluetooth Barcode Sticker Printer Bar */}
+      <div className="border-b border-zinc-200 bg-zinc-50/80 px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          {printerState.isConnected ? (
+            <div className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs">
+              {printerState.method === "bluetooth" ? (
+                <Bluetooth className="h-3.5 w-3.5 text-[#107548]" />
+              ) : (
+                <Usb className="h-3.5 w-3.5 text-[#107548]" />
+              )}
+              <span className="font-semibold text-emerald-950">
+                {printerState.deviceName}
+              </span>
+              <span className="rounded-full bg-[#107548] px-2 py-0.2 text-[10px] font-semibold text-white">
+                Direct Print Ready
+              </span>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs text-zinc-600">
+                <span className="h-2 w-2 rounded-full bg-amber-400" />
+                <span>No hardware USB sticker printer connected</span>
+              </div>
+              {usbSupported && (
+                <button
+                  type="button"
+                  disabled={connectingUsb}
+                  onClick={() => void handleConnectUsbDirect()}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 text-xs font-semibold text-[#107548] transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {connectingUsb ? (
+                    <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Usb className="h-3.5 w-3.5" />
+                  )}
+                  <span>{connectingUsb ? "Connecting USB..." : "Connect USB Printer"}</span>
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="w-72">
+            <SearchableDropdown
+              size="sm"
+              value={printDriverMode}
+              onChange={(val) =>
+                handleChangeDriverMode(val as BarcodePrintDriverMode)
+              }
+              searchPlaceholder="Search printer driver..."
+              options={[
+                {
+                  value: "auto",
+                  label: "Auto (Direct USB when connected)",
+                  sublabel: "Sends TSPL bytes to USB, else browser dialog",
+                },
+                {
+                  value: "tspl-native",
+                  label: "Direct USB — TSPL Native (Barcode + Text)",
+                  sublabel: "TSC, TVS, Xprinter XP-365B/420B, Godex",
+                },
+                {
+                  value: "tspl-bitmap",
+                  label: "Direct USB — TSPL Graphic Bitmap",
+                  sublabel: "Exact ₹ & multi-font raster for TSPL",
+                },
+                {
+                  value: "escpos",
+                  label: "Direct USB — ESC/POS Thermal Bitmap",
+                  sublabel: "58mm / 80mm ESC/POS thermal printers",
+                },
+                {
+                  value: "browser",
+                  label: "Browser Print Dialog (A4 / PDF / OS Driver)",
+                  sublabel: "Always open browser print preview",
+                },
+              ]}
+            />
+          </div>
+
+          {printerState.isConnected && (
+            <button
+              type="button"
+              disabled={printingUsb}
+              onClick={() => void handleTestUsbLabel()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700 cursor-pointer disabled:opacity-50"
+              title="Send 1 test barcode sticker directly to USB printer"
+            >
+              <Printer className="h-3.5 w-3.5 text-[#107548]" />
+              <span>Test 1 Label</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -961,7 +1300,7 @@ export default function BarcodeGeneratorView() {
                     <SearchableDropdown
                       size="sm"
                       value={paperPreset}
-                      onChange={(val) => setPaperPreset(val as PaperPresetId)}
+                      onChange={(val) => handlePaperPresetChange(val as PaperPresetId)}
                       searchPlaceholder="Search paper size..."
                       options={Object.values(PAPER_CONFIGS).map((p) => ({
                         value: p.id,
@@ -976,11 +1315,49 @@ export default function BarcodeGeneratorView() {
                     </label>
                     <input
                       type="number"
-                      min={0}
+                      min={1}
                       max={15}
                       value={gapMm}
                       onChange={(e) =>
-                        setGapMm(Math.max(0, Math.min(15, parseInt(e.target.value, 10) || 0)))
+                        setGapMm(Math.max(1, Math.min(15, parseInt(e.target.value, 10) || 2)))
+                      }
+                      className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono text-zinc-900 focus:border-[#107548] focus:outline-hidden"
+                    />
+                  </div>
+                </div>
+
+                {/* Single Sticker Dimensions in mm (used for USB TSPL / ESC-POS direct printing) */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                      Sticker Width (mm)
+                    </label>
+                    <input
+                      type="number"
+                      min={20}
+                      max={120}
+                      value={stickerWidthMm}
+                      onChange={(e) =>
+                        setStickerWidthMm(
+                          Math.max(20, Math.min(120, parseInt(e.target.value, 10) || 50))
+                        )
+                      }
+                      className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono text-zinc-900 focus:border-[#107548] focus:outline-hidden"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                      Sticker Height (mm)
+                    </label>
+                    <input
+                      type="number"
+                      min={15}
+                      max={100}
+                      value={stickerHeightMm}
+                      onChange={(e) =>
+                        setStickerHeightMm(
+                          Math.max(15, Math.min(100, parseInt(e.target.value, 10) || 25))
+                        )
                       }
                       className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono text-zinc-900 focus:border-[#107548] focus:outline-hidden"
                     />
@@ -999,14 +1376,21 @@ export default function BarcodeGeneratorView() {
 
                 <button
                   type="button"
-                  disabled={!selectedItem || !activeBarcodeValue}
-                  onClick={handlePrintStickers}
+                  disabled={!selectedItem || !activeBarcodeValue || printingUsb}
+                  onClick={() => void handlePrintStickers()}
                   className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#107548] hover:bg-[#0d603a] py-2.5 text-xs font-bold text-white shadow-xs transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                 >
-                  <Printer className="h-4 w-4" />
+                  {printingUsb ? (
+                    <RefreshCw className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Printer className="h-4 w-4" />
+                  )}
                   <span>
-                    Print {safeCopies} {safeCopies === 1 ? "Sticker" : "Stickers"} ({safeCols} Cols ×{" "}
-                    {autoRows} Auto Rows)
+                    {printingUsb
+                      ? "Sending Stickers to USB Printer..."
+                      : isDirectHardwareActive
+                      ? `Direct Print ${safeCopies} ${safeCopies === 1 ? "Sticker" : "Stickers"} to USB (${safeCols} Cols × ${autoRows} Rows)`
+                      : `Print ${safeCopies} ${safeCopies === 1 ? "Sticker" : "Stickers"} (${safeCols} Cols × ${autoRows} Auto Rows)`}
                   </span>
                 </button>
               </div>

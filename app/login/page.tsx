@@ -435,9 +435,9 @@ function LoginFormContent() {
           )}
         </div>
 
-        <div className="border-t border-zinc-100 bg-zinc-50/70 px-6 py-3 text-center text-[11px] text-zinc-500">
+        {/* <div className="border-t border-zinc-100 bg-zinc-50/70 px-6 py-3 text-center text-[11px] text-zinc-500">
           Protected by Firebase Auth &amp; Role-Based URL Access Control
-        </div>
+        </div> */}
       </div>
     </div>
   );

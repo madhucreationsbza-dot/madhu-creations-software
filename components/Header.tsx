@@ -16,7 +16,8 @@ import {
   User, 
   ShieldCheck, 
   Store, 
-  Check
+  Check,
+  RefreshCw,
 } from "lucide-react";
 
 interface HeaderProps {
@@ -36,10 +37,37 @@ export default function Header({
 }: HeaderProps) {
   const { user, canView, canEdit, logout } = useAuth();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const [isProjectDropdownOpen, setIsProjectDropdownOpen] = useState(false);
-  const [isBranchDropdownOpen, setIsBranchDropdownOpen] = useState(false);
-  const [selectedBranch, setSelectedBranch] = useState("Main Branch (Hyderabad)");
-  const [selectedEnv, setSelectedEnv] = useState("main");
+  const [isReloading, setIsReloading] = useState(false);
+
+  const handleHardReload = async () => {
+    if (isReloading) return;
+    setIsReloading(true);
+    try {
+      if (typeof window !== "undefined") {
+        if ("caches" in window) {
+          const keys = await window.caches.keys();
+          await Promise.all(keys.map((key) => window.caches.delete(key)));
+        }
+        if ("serviceWorker" in navigator) {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg) {
+            await reg.update();
+          }
+        }
+        try {
+          await fetch(window.location.href, { cache: "reload" });
+        } catch {
+          // Ignore network errors if offline; fallback to reload
+        }
+      }
+    } catch {
+      // Ignore cache clear issues and proceed with hard reload
+    } finally {
+      if (typeof window !== "undefined") {
+        window.location.reload();
+      }
+    }
+  };
 
   const displayName = user?.name || "User";
   const initials = displayName
@@ -205,8 +233,24 @@ export default function Header({
         )}
       </div>
 
-      {/* Right side: Feedback, Search, Help, Notifications, Layout, Login Details Profile */}
+      {/* Right side: Hard Reload, Login Details Profile */}
       <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        {/* Hard Reload Button */}
+        <button
+          type="button"
+          onClick={() => void handleHardReload()}
+          disabled={isReloading}
+          title="Hard reload page (clear cache & refresh)"
+          aria-label="Hard reload page"
+          className="flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white hover:bg-zinc-50 hover:border-zinc-300 px-2.5 py-1 text-xs font-medium text-zinc-700 shadow-2xs transition-all active:scale-95 cursor-pointer disabled:opacity-60"
+        >
+          <RefreshCw
+            className={`h-3.5 w-3.5 text-[#107548] ${isReloading ? "animate-spin" : ""}`}
+          />
+          <span className="hidden sm:inline">
+            {isReloading ? "Reloading..." : "Reload"}
+          </span>
+        </button>
         {/* Feedback Link */}
         {/* <button className="hidden md:inline-flex items-center rounded-md px-2 py-1 text-xs font-normal text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 cursor-pointer transition-colors">
           Feedback
