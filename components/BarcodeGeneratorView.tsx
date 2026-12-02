@@ -494,12 +494,12 @@ export default function BarcodeGeneratorView() {
     barcode: overrideBarcode || activeBarcodeValue,
     symbology,
     businessName: businessName || "Madhu Creations",
-    productTitle: selectedItem?.productTitle || "Test Label Sticker",
-    variantName: selectedItem?.variantName || "M / Black",
-    categoryName: selectedItem?.categoryName || "General",
-    shortcode: selectedItem?.shortcode || "MC-TEST",
-    salePrice: salePriceNum || 499,
-    mrpPrice: mrpPriceNum || 599,
+    productTitle: selectedItem ? selectedItem.productTitle : "Test Label Sticker",
+    variantName: selectedItem ? selectedItem.variantName || "" : "M / Black",
+    categoryName: selectedItem ? selectedItem.categoryName || "" : "General",
+    shortcode: selectedItem ? selectedItem.shortcode || "" : "MC-TEST",
+    salePrice: selectedItem ? salePriceNum : 499,
+    mrpPrice: selectedItem ? mrpPriceNum : 599,
     showBusinessName,
     showProductName,
     showVariant,
@@ -572,9 +572,13 @@ export default function BarcodeGeneratorView() {
       return;
     }
 
+    const effectiveSvgHeight = paperConfig.isRoll
+      ? Math.min(barcodeHeightPx, Math.max(22, Math.round(stickerHeightMm * 1.15)))
+      : barcodeHeightPx;
+
     const svgMarkup = buildBarcodeSvgMarkup(activeBarcodeValue, {
       symbology,
-      height: barcodeHeightPx,
+      height: effectiveSvgHeight,
       color: "#09090b",
     });
 
@@ -586,17 +590,15 @@ export default function BarcodeGeneratorView() {
         ${showCategory && selectedItem.categoryName ? `<div class="cat">${escapeHtml(selectedItem.categoryName)}</div>` : ""}
         <div class="bars-wrap">${svgMarkup}</div>
         ${showBarcodeDigits ? `<div class="bc-num">${escapeHtml(activeBarcodeValue)}</div>` : ""}
-        <div class="meta-row">
-          ${showShortCode && selectedItem.shortcode ? `<span class="sc">SC: ${escapeHtml(selectedItem.shortcode)}</span>` : ""}
-          ${
-            showSalePrice || showMrpLine
-              ? `<span class="price-box">
-                  ${showMrpLine ? `<span class="mrp">MRP ₹${mrpPriceNum.toFixed(2)}</span>` : ""}
-                  ${showSalePrice ? `<span class="sale">₹${salePriceNum.toFixed(2)}</span>` : ""}
-                </span>`
-              : ""
-          }
-        </div>
+        ${
+          (showShortCode && selectedItem.shortcode) || showSalePrice || showMrpLine
+            ? `<div class="meta-row">
+                ${showShortCode && selectedItem.shortcode ? `<span class="sc">SC: ${escapeHtml(selectedItem.shortcode)}</span>` : ""}
+                ${showMrpLine ? `<span class="mrp">MRP ₹${mrpPriceNum.toFixed(2)}</span>` : ""}
+                ${showSalePrice ? `<span class="sale">₹${salePriceNum.toFixed(2)}</span>` : ""}
+              </div>`
+            : ""
+        }
       </div>
     `;
 
@@ -604,8 +606,8 @@ export default function BarcodeGeneratorView() {
       .map(() => singleStickerHtml)
       .join("");
 
-    const pageMarginMm = paperConfig.isRoll ? 2 : 6;
-    const isDenseGrid = safeCols >= 5;
+    const pageMarginMm = paperConfig.isRoll ? 0 : 6;
+    const isDenseGrid = safeCols >= 5 || (paperConfig.isRoll && stickerHeightMm <= 26);
 
     const fullHtml = `<!DOCTYPE html>
 <html>
@@ -615,7 +617,7 @@ export default function BarcodeGeneratorView() {
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     @page {
-      size: ${paperConfig.cssPageSize};
+      size: ${paperConfig.isRoll ? `${stickerWidthMm * safeCols + gapMm * Math.max(0, safeCols - 1)}mm ${stickerHeightMm}mm` : paperConfig.cssPageSize};
       margin: ${pageMarginMm}mm;
     }
     html, body {
@@ -629,16 +631,17 @@ export default function BarcodeGeneratorView() {
       width: 100%;
       display: grid;
       grid-template-columns: repeat(${safeCols}, minmax(0, 1fr));
-      gap: ${gapMm}mm;
+      ${paperConfig.isRoll ? `column-gap: ${gapMm}mm; row-gap: 0;` : `gap: ${gapMm}mm;`}
       align-items: stretch;
     }
     .sticker {
+      ${paperConfig.isRoll ? `height: ${stickerHeightMm}mm;` : ""}
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: ${isDenseGrid ? "2mm 2mm" : "2.5mm 3mm"};
+      padding: ${paperConfig.isRoll ? "1.2mm 2mm" : isDenseGrid ? "2mm 2mm" : "2.5mm 3mm"};
       overflow: hidden;
       background: #ffffff;
       border-radius: 3px;
@@ -649,7 +652,7 @@ export default function BarcodeGeneratorView() {
       border: 0.75px dashed #d4d4d8;
     }
     .biz {
-      font-size: ${isDenseGrid ? "6.5pt" : "7.5pt"};
+      font-size: ${isDenseGrid ? "6pt" : "7.5pt"};
       font-weight: 800;
       letter-spacing: 0.04em;
       text-transform: uppercase;
@@ -661,7 +664,7 @@ export default function BarcodeGeneratorView() {
       text-overflow: ellipsis;
     }
     .title {
-      font-size: ${isDenseGrid ? "7pt" : "8pt"};
+      font-size: ${isDenseGrid ? "6.8pt" : "8pt"};
       font-weight: 700;
       color: #09090b;
       line-height: 1.15;
@@ -672,7 +675,7 @@ export default function BarcodeGeneratorView() {
       text-overflow: ellipsis;
     }
     .variant {
-      font-size: ${isDenseGrid ? "6pt" : "6.8pt"};
+      font-size: ${isDenseGrid ? "5.8pt" : "6.8pt"};
       font-weight: 600;
       color: #52525b;
       line-height: 1.15;
@@ -682,47 +685,49 @@ export default function BarcodeGeneratorView() {
       text-overflow: ellipsis;
     }
     .cat {
-      font-size: 6pt;
+      font-size: 5.5pt;
       color: #71717a;
       line-height: 1.1;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .bars-wrap {
-      width: 92%;
+      width: 88%;
       margin: 2px auto 1px;
     }
     .bc-num {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: ${isDenseGrid ? "6.5pt" : "7.5pt"};
       font-weight: 700;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.12em;
       color: #18181b;
       line-height: 1.1;
     }
     .meta-row {
       display: flex;
-      align-items: center;
+      align-items: baseline;
       justify-content: center;
-      gap: 6px;
+      gap: 5px;
       margin-top: 2px;
-      flex-wrap: wrap;
-      font-size: ${isDenseGrid ? "6.5pt" : "7.5pt"};
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      font-size: ${isDenseGrid ? "6pt" : "7.5pt"};
       line-height: 1.1;
     }
     .sc {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       color: #52525b;
       font-weight: 600;
-      font-size: 6.5pt;
-    }
-    .price-box {
-      display: inline-flex;
-      align-items: baseline;
-      gap: 4px;
+      font-size: ${isDenseGrid ? "5.8pt" : "6.5pt"};
     }
     .mrp {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       text-decoration: line-through;
       color: #71717a;
-      font-size: 6.5pt;
+      font-size: ${isDenseGrid ? "5.8pt" : "6.5pt"};
     }
     .sale {
       font-weight: 800;
