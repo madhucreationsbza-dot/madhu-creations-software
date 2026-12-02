@@ -1,47 +1,36 @@
 "use client";
 
-import { useState, useRef, useTransition } from "react";
-import { 
-  X, 
-  UploadCloud, 
-  FileSpreadsheet, 
-  Download, 
-  CheckCircle2, 
-  AlertCircle, 
-  Loader2, 
-  Package, 
-  Tag, 
-  Layers, 
+import { useState, useRef } from "react";
+import {
+  X,
+  UploadCloud,
+  FileSpreadsheet,
+  Download,
+  AlertCircle,
+  Loader2,
+  Package,
+  Layers,
   FileText,
   Sparkles,
-  ArrowRight
+  Percent,
 } from "lucide-react";
 import * as XLSX from "xlsx";
-import { 
-  collection, 
-  doc, 
-  writeBatch, 
-  getDocs, 
-  addDoc 
+import {
+  collection,
+  doc,
+  writeBatch,
+  getDocs,
+  addDoc,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { download100SampleProductsExcel, SAMPLE_100_PRODUCTS } from "@/lib/sampleProductsData";
-import { generate8DigitBarcode } from "@/components/AddProductView";
+import { download100SampleProductsExcel } from "@/lib/sampleProductsData";
 
 interface ParsedProduct {
-  title: string;
-  category: string;
-  brand: string;
   sku: string;
-  barcode: string;
-  shortcode: string;
-  listPrice: number;
-  salePrice: number;
-  gstRate: number;
-  taxType: string;
-  stock: number;
-  status: string;
-  description: string;
+  name: string;
+  category: string;
+  hsnCode: string;
+  discountable: boolean;
 }
 
 interface BulkUploadModalProps {
@@ -50,13 +39,31 @@ interface BulkUploadModalProps {
   onUploadSuccess: (importedCount: number) => void;
 }
 
-export default function BulkUploadModal({ isOpen, onClose, onUploadSuccess }: BulkUploadModalProps) {
+function parseDiscountableValue(val: unknown): boolean {
+  if (typeof val === "boolean") return val;
+  if (typeof val === "number") return val !== 0;
+  const normalized = String(val ?? "").trim().toLowerCase();
+  if (!normalized) return false;
+  if (["yes", "true", "1", "y", "discountable"].includes(normalized)) return true;
+  if (["no", "false", "0", "n", "not discountable", "non-discountable"].includes(normalized)) return false;
+  return false;
+}
+
+export default function BulkUploadModal({
+  isOpen,
+  onClose,
+  onUploadSuccess,
+}: BulkUploadModalProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [parsedProducts, setParsedProducts] = useState<ParsedProduct[]>([]);
   const [parsingError, setParsingError] = useState<string | null>(null);
   const [isParsing, setIsParsing] = useState<boolean>(false);
   const [isUploading, setIsUploading] = useState<boolean>(false);
-  const [uploadProgress, setUploadProgress] = useState<{ current: number; total: number; stage: string }>({
+  const [uploadProgress, setUploadProgress] = useState<{
+    current: number;
+    total: number;
+    stage: string;
+  }>({
     current: 0,
     total: 0,
     stage: "",
@@ -66,7 +73,6 @@ export default function BulkUploadModal({ isOpen, onClose, onUploadSuccess }: Bu
 
   if (!isOpen) return null;
 
-  // Handle Download Sample Excel
   const handleDownloadSample = async () => {
     try {
       setIsDownloadingSample(true);
@@ -78,7 +84,6 @@ export default function BulkUploadModal({ isOpen, onClose, onUploadSuccess }: Bu
     }
   };
 
-  // Helper to parse any selected Excel or CSV file
   const processFile = async (file: File) => {
     setParsingError(null);
     setIsParsing(true);
@@ -93,13 +98,14 @@ export default function BulkUploadModal({ isOpen, onClose, onUploadSuccess }: Bu
       }
 
       const worksheet = workbook.Sheets[firstSheetName];
-      const rawRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(worksheet, { defval: "" });
+      const rawRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(worksheet, {
+        defval: "",
+      });
 
       if (rawRows.length === 0) {
         throw new Error("The selected file is empty. Please ensure your file has data rows.");
       }
 
-      // Normalization helper: Find value matching case-insensitive key patterns
       const getVal = (row: Record<string, unknown>, keys: string[]): unknown => {
         const rowKeys = Object.keys(row);
         for (const targetKey of keys) {
@@ -113,66 +119,58 @@ export default function BulkUploadModal({ isOpen, onClose, onUploadSuccess }: Bu
         return undefined;
       };
 
-      const normalized: ParsedProduct[] = rawRows.map((row, index) => {
-        const titleVal = getVal(row, ["Product Title", "Title", "Name", "Product Name", "product_title"]);
-        const catVal = getVal(row, ["Category", "Category Name", "category"]);
-        const brandVal = getVal(row, ["Brand", "Brand Name", "brand", "brand_name", "Manufacturer"]);
+      const normalized: ParsedProduct[] = [];
+      rawRows.forEach((row, index) => {
         const skuVal = getVal(row, ["SKU", "sku", "Item Code", "Code"]);
-        const barcodeVal = getVal(row, ["Barcode", "barcode", "Bar Code", "EAN"]);
-        const shortcodeVal = getVal(row, ["Shortcode", "shortcode", "Short Code", "Code"]);
-        const listPriceVal = getVal(row, ["MRP / List Price", "MRP", "List Price", "mrp", "list_price"]);
-        const salePriceVal = getVal(row, ["Sale Price", "Price", "sale_price", "Selling Price"]);
-        const gstVal = getVal(row, ["GST Rate (%)", "GST Rate", "GST", "gst_rate", "Tax %"]);
-        const taxTypeVal = getVal(row, ["Tax Type", "Tax", "tax_type"]);
-        const stockVal = getVal(row, ["Opening Stock", "Stock", "Quantity", "Qty", "opening_stock"]);
-        const statusVal = getVal(row, ["Status", "status", "State"]);
-        const descVal = getVal(row, ["Description", "description", "Details"]);
+        const nameVal = getVal(row, [
+          "Name",
+          "Product Name",
+          "Product Title",
+          "Title",
+          "name",
+          "title",
+          "product_title",
+        ]);
+        const catVal = getVal(row, ["Category", "Category Name", "category"]);
+        const hsnVal = getVal(row, [
+          "HSN Code",
+          "HSN",
+          "HSNCode",
+          "hsn_code",
+          "hsn",
+        ]);
+        const discountableVal = getVal(row, [
+          "Discountable",
+          "Discountable or Not",
+          "Discountableornot",
+          "Is Discountable",
+          "discountable",
+        ]);
 
-        // Safe numbers parsing
-        const listPrice = parseFloat(String(listPriceVal ?? "0").replace(/[^0-9.]/g, "")) || 0;
-        const salePrice = parseFloat(String(salePriceVal ?? "0").replace(/[^0-9.]/g, "")) || listPrice;
-        const gstRate = parseFloat(String(gstVal ?? "0").replace(/[^0-9.]/g, "")) || 0;
-        const stock = parseInt(String(stockVal ?? "0").replace(/[^0-9]/g, ""), 10) || 0;
+        const sku = String(skuVal ?? "").trim();
+        const name = String(nameVal ?? "").trim();
+        const category = String(catVal ?? "").trim() || "General";
+        const hsnCode = String(hsnVal ?? "").trim();
+        const discountable = parseDiscountableValue(discountableVal);
 
-        // Auto-generate barcode if blank or missing
-        let cleanBarcode = String(barcodeVal || "").trim();
-        if (!cleanBarcode || cleanBarcode === "undefined") {
-          cleanBarcode = generate8DigitBarcode();
-        }
+        if (!sku && !name) return;
 
-        const title = String(titleVal || `Product ${index + 1}`).trim();
-        const category = String(catVal || "General").trim();
-        const brand = String(brandVal || "").trim();
-        const sku = String(skuVal || `SKU-${Date.now().toString().slice(-6)}-${index + 1}`).trim();
-        const shortcode = String(shortcodeVal || "").trim();
-        const taxType = String(taxTypeVal || "inclusive").toLowerCase().includes("ex") ? "exclusive" : "inclusive";
-        const status = String(statusVal || "Active").toLowerCase() === "inactive" ? "Inactive" : "Active";
-        const description = String(descVal || "").trim();
-
-        return {
-          title,
+        normalized.push({
+          sku: sku || `SKU-${Date.now().toString().slice(-6)}-${index + 1}`,
+          name: name || sku,
           category,
-          brand,
-          sku,
-          barcode: cleanBarcode,
-          shortcode,
-          listPrice,
-          salePrice,
-          gstRate,
-          taxType,
-          stock,
-          status,
-          description,
-        };
+          hsnCode,
+          discountable,
+        });
       });
 
-      // Filter out completely blank rows
-      const validRows = normalized.filter((p) => p.title.length > 0);
-      if (validRows.length === 0) {
-        throw new Error("No valid product rows could be extracted. Please check the column headings.");
+      if (normalized.length === 0) {
+        throw new Error(
+          "No valid product rows could be extracted. Ensure columns include SKU, Name, Category, HSN Code, and Discountable."
+        );
       }
 
-      setParsedProducts(validRows);
+      setParsedProducts(normalized);
     } catch (err: unknown) {
       console.error("Error parsing Excel:", err);
       const msg = err instanceof Error ? err.message : "Failed to read Excel file";
@@ -194,27 +192,28 @@ export default function BulkUploadModal({ isOpen, onClose, onUploadSuccess }: Bu
     e.preventDefault();
     e.stopPropagation();
     const file = e.dataTransfer.files?.[0];
-    if (file && (file.name.endsWith(".xlsx") || file.name.endsWith(".xls") || file.name.endsWith(".csv"))) {
+    if (
+      file &&
+      (file.name.endsWith(".xlsx") || file.name.endsWith(".xls") || file.name.endsWith(".csv"))
+    ) {
       processFile(file);
     } else if (file) {
       setParsingError("Please drop an Excel (.xlsx, .xls) or CSV file.");
     }
   };
 
-  // Perform bulk upload into Firestore using chunked writeBatch
   const handleBulkUpload = async () => {
     if (parsedProducts.length === 0 || isUploading) return;
 
     try {
       setIsUploading(true);
-      setUploadProgress({ current: 0, total: parsedProducts.length, stage: "Syncing categories & brands..." });
+      setUploadProgress({
+        current: 0,
+        total: parsedProducts.length,
+        stage: "Syncing categories...",
+      });
 
-      // Step 1: Pre-fetch and synchronize categories & brands
-      const [catSnap, brandSnap] = await Promise.all([
-        getDocs(collection(db, "categories")),
-        getDocs(collection(db, "brands")),
-      ]);
-
+      const catSnap = await getDocs(collection(db, "categories"));
       const categoryMap = new Map<string, string>();
       catSnap.forEach((docSnap) => {
         const data = docSnap.data();
@@ -223,36 +222,23 @@ export default function BulkUploadModal({ isOpen, onClose, onUploadSuccess }: Bu
         }
       });
 
-      const brandMap = new Map<string, string>();
-      brandSnap.forEach((docSnap) => {
-        const data = docSnap.data();
-        if (data.name) {
-          brandMap.set(String(data.name).toLowerCase().trim(), docSnap.id);
-        }
-      });
-
-      // Find unique categories & brands in parsedProducts that don't exist yet
       const missingCategories = new Set<string>();
-      const missingBrands = new Set<string>();
       parsedProducts.forEach((p) => {
         const catKey = p.category.toLowerCase().trim();
         if (catKey && !categoryMap.has(catKey)) {
           missingCategories.add(p.category.trim());
         }
-        const brandKey = p.brand.toLowerCase().trim();
-        if (brandKey && !brandMap.has(brandKey)) {
-          missingBrands.add(p.brand.trim());
-        }
       });
 
-      // Insert missing categories & brands so dropdowns stay completely in sync
-      const nowIso = new Date().toISOString();
+      const baseTimestamp = Date.now();
+      const baseIso = new Date(baseTimestamp).toISOString();
+
       for (const newCatName of Array.from(missingCategories)) {
         try {
           const newDoc = await addDoc(collection(db, "categories"), {
             name: newCatName,
             status: "Active",
-            createdAt: nowIso,
+            createdAt: baseIso,
           });
           categoryMap.set(newCatName.toLowerCase().trim(), newDoc.id);
         } catch (e) {
@@ -260,21 +246,6 @@ export default function BulkUploadModal({ isOpen, onClose, onUploadSuccess }: Bu
         }
       }
 
-      for (const newBrandName of Array.from(missingBrands)) {
-        try {
-          const newDoc = await addDoc(collection(db, "brands"), {
-            name: newBrandName,
-            status: "Active",
-            createdAt: nowIso,
-          });
-          brandMap.set(newBrandName.toLowerCase().trim(), newDoc.id);
-        } catch (e) {
-          console.warn("Could not auto-add brand:", newBrandName, e);
-        }
-      }
-
-      // Step 2: Chunked batch uploads to Firestore
-      // Firestore batch size limit is 500 operations
       const BATCH_SIZE = 350;
       const total = parsedProducts.length;
       let uploadedSoFar = 0;
@@ -283,39 +254,23 @@ export default function BulkUploadModal({ isOpen, onClose, onUploadSuccess }: Bu
         const chunk = parsedProducts.slice(i, i + BATCH_SIZE);
         const batch = writeBatch(db);
 
-        for (const item of chunk) {
+        chunk.forEach((item, idx) => {
           const prodRef = doc(collection(db, "products"));
           const matchedCatId = categoryMap.get(item.category.toLowerCase().trim()) || "";
-          const matchedBrandId = item.brand
-            ? brandMap.get(item.brand.toLowerCase().trim()) || ""
-            : "";
+          const itemIso = new Date(baseTimestamp + i + idx).toISOString();
 
-          const productDoc = {
-            title: item.title,
-            description: item.description,
+          batch.set(prodRef, {
+            sku: item.sku,
+            name: item.name,
+            title: item.name,
             categoryId: matchedCatId,
             categoryName: item.category,
-            brandId: matchedBrandId,
-            brandName: item.brand,
-            shortcode: item.shortcode,
-            barcode: item.barcode,
-            sku: item.sku,
-            media: [],
-            hasVariants: false,
-            listPrice: item.listPrice,
-            salePrice: item.salePrice,
-            gstRate: item.gstRate,
-            taxType: item.taxType,
-            totalStock: item.stock,
-            inventory: [],
-            status: item.status,
-            isActive: item.status === "Active",
-            createdAt: nowIso,
-            updatedAt: nowIso,
-          };
-
-          batch.set(prodRef, productDoc);
-        }
+            hsnCode: item.hsnCode,
+            discountable: item.discountable,
+            createdAt: itemIso,
+            updatedAt: itemIso,
+          });
+        });
 
         setUploadProgress({
           current: Math.min(uploadedSoFar + chunk.length, total),
@@ -338,13 +293,12 @@ export default function BulkUploadModal({ isOpen, onClose, onUploadSuccess }: Bu
     }
   };
 
-  // Quick stats
   const uniqueCategories = new Set(parsedProducts.map((p) => p.category)).size;
-  const totalOpeningStock = parsedProducts.reduce((sum, p) => sum + (p.stock || 0), 0);
+  const discountableCount = parsedProducts.filter((p) => p.discountable).length;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-      <div 
+      <div
         className="w-full max-w-4xl max-h-[92vh] flex flex-col bg-white rounded-2xl shadow-2xl border border-zinc-200 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
@@ -356,13 +310,15 @@ export default function BulkUploadModal({ isOpen, onClose, onUploadSuccess }: Bu
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-zinc-900 tracking-tight">Bulk Upload Products</h2>
+                <h2 className="text-base font-bold text-zinc-900 tracking-tight">
+                  Bulk Upload Products
+                </h2>
                 <span className="rounded-full bg-emerald-100 border border-emerald-200 px-2 py-0.2 text-[10px] font-semibold text-emerald-800">
                   Excel & CSV
                 </span>
               </div>
               <p className="text-xs text-zinc-500 mt-0.5">
-                Import complete master catalogs with barcodes, pricing, GST rates, and inventory
+                Import products with SKU, Name, Category, HSN Code, and Discountable status
               </p>
             </div>
           </div>
@@ -386,13 +342,14 @@ export default function BulkUploadModal({ isOpen, onClose, onUploadSuccess }: Bu
               </div>
               <div>
                 <h3 className="text-xs font-bold text-emerald-950 flex items-center gap-1.5">
-                  100 Master Retail Products Excel Template
+                  Sample Products Excel Template
                   <span className="rounded bg-emerald-200/80 text-emerald-900 px-1.5 py-0.2 text-[9px] font-mono font-semibold">
-                    100 ITEMS READY
+                    5 COLUMNS ONLY
                   </span>
                 </h3>
                 <p className="text-xs text-emerald-900/80 mt-1 leading-relaxed max-w-xl">
-                  Download our pre-formatted sample Excel file containing <strong>100 realistic master retail products</strong> across 10 categories (Groceries, Oils, Spices, Beverages, Dairy, Snacks, Apparel & Electronics) with complete barcodes, GST, and pricing.
+                  Download the dummy Excel template containing only{" "}
+                  <strong>SKU, Name, Category, HSN Code, and Discountable</strong> (Yes/No).
                 </p>
               </div>
             </div>
@@ -410,7 +367,7 @@ export default function BulkUploadModal({ isOpen, onClose, onUploadSuccess }: Bu
               ) : (
                 <>
                   <Download className="h-3.5 w-3.5" />
-                  <span>Download 100 Sample Products</span>
+                  <span>Download Dummy Excel</span>
                 </>
               )}
             </button>
@@ -422,12 +379,15 @@ export default function BulkUploadModal({ isOpen, onClose, onUploadSuccess }: Bu
               Select or Drop Excel / CSV File
             </label>
             <div
-              onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }}
               onDrop={handleDrop}
               onClick={() => fileInputRef.current?.click()}
               className={`relative border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-all ${
-                selectedFile 
-                  ? "border-emerald-500 bg-emerald-50/30" 
+                selectedFile
+                  ? "border-emerald-500 bg-emerald-50/30"
                   : "border-zinc-300 hover:border-emerald-500 bg-zinc-50/50 hover:bg-zinc-50"
               }`}
             >
@@ -440,16 +400,22 @@ export default function BulkUploadModal({ isOpen, onClose, onUploadSuccess }: Bu
               />
 
               <div className="flex flex-col items-center justify-center gap-2.5">
-                <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors ${
-                  selectedFile ? "bg-emerald-100 text-emerald-700" : "bg-zinc-100 text-zinc-500"
-                }`}>
+                <div
+                  className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors ${
+                    selectedFile
+                      ? "bg-emerald-100 text-emerald-700"
+                      : "bg-zinc-100 text-zinc-500"
+                  }`}
+                >
                   <UploadCloud className="h-6 w-6" />
                 </div>
 
                 {selectedFile ? (
                   <div>
                     <div className="flex items-center justify-center gap-2">
-                      <span className="text-xs font-bold text-zinc-900">{selectedFile.name}</span>
+                      <span className="text-xs font-bold text-zinc-900">
+                        {selectedFile.name}
+                      </span>
                       <span className="text-[11px] font-mono text-zinc-500">
                         ({(selectedFile.size / 1024).toFixed(1)} KB)
                       </span>
@@ -464,7 +430,9 @@ export default function BulkUploadModal({ isOpen, onClose, onUploadSuccess }: Bu
                       Click to choose Excel file or drag & drop here
                     </p>
                     <p className="text-[11px] text-zinc-500 mt-1">
-                      Supports <span className="font-mono text-zinc-700">.xlsx</span>, <span className="font-mono text-zinc-700">.xls</span>, and <span className="font-mono text-zinc-700">.csv</span> files
+                      Supports <span className="font-mono text-zinc-700">.xlsx</span>,{" "}
+                      <span className="font-mono text-zinc-700">.xls</span>, and{" "}
+                      <span className="font-mono text-zinc-700">.csv</span> files
                     </p>
                   </div>
                 )}
@@ -501,9 +469,14 @@ export default function BulkUploadModal({ isOpen, onClose, onUploadSuccess }: Bu
                     <Package className="h-4 w-4" />
                   </div>
                   <div>
-                    <p className="text-[10px] uppercase font-bold text-zinc-400">Products Detected</p>
+                    <p className="text-[10px] uppercase font-bold text-zinc-400">
+                      Products Detected
+                    </p>
                     <p className="text-base font-bold text-zinc-900 font-mono">
-                      {parsedProducts.length} <span className="text-xs font-normal text-emerald-700">valid items</span>
+                      {parsedProducts.length}{" "}
+                      <span className="text-xs font-normal text-emerald-700">
+                        valid items
+                      </span>
                     </p>
                   </div>
                 </div>
@@ -513,21 +486,29 @@ export default function BulkUploadModal({ isOpen, onClose, onUploadSuccess }: Bu
                     <Layers className="h-4 w-4" />
                   </div>
                   <div>
-                    <p className="text-[10px] uppercase font-bold text-zinc-400">Categories</p>
+                    <p className="text-[10px] uppercase font-bold text-zinc-400">
+                      Categories
+                    </p>
                     <p className="text-base font-bold text-zinc-900 font-mono">
-                      {uniqueCategories} <span className="text-xs font-normal text-zinc-500">groups</span>
+                      {uniqueCategories}{" "}
+                      <span className="text-xs font-normal text-zinc-500">groups</span>
                     </p>
                   </div>
                 </div>
 
                 <div className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-3.5 flex items-center gap-3">
                   <div className="p-2 rounded-lg bg-amber-100 text-amber-700">
-                    <Tag className="h-4 w-4" />
+                    <Percent className="h-4 w-4" />
                   </div>
                   <div>
-                    <p className="text-[10px] uppercase font-bold text-zinc-400">Total Opening Stock</p>
+                    <p className="text-[10px] uppercase font-bold text-zinc-400">
+                      Discountable
+                    </p>
                     <p className="text-base font-bold text-zinc-900 font-mono">
-                      {totalOpeningStock.toLocaleString()} <span className="text-xs font-normal text-zinc-500">units</span>
+                      {discountableCount}{" "}
+                      <span className="text-xs font-normal text-zinc-500">
+                        Yes / {parsedProducts.length - discountableCount} No
+                      </span>
                     </p>
                   </div>
                 </div>
@@ -538,10 +519,12 @@ export default function BulkUploadModal({ isOpen, onClose, onUploadSuccess }: Bu
                 <div className="flex items-center justify-between mb-2">
                   <label className="text-xs font-bold text-zinc-800 uppercase tracking-wider flex items-center gap-1.5">
                     <FileText className="h-3.5 w-3.5 text-zinc-500" />
-                    <span>Catalog Preview (First 8 of {parsedProducts.length} items)</span>
+                    <span>
+                      Catalog Preview (First 8 of {parsedProducts.length} items)
+                    </span>
                   </label>
                   <span className="text-[11px] text-zinc-500">
-                    Scroll down or click upload to import all {parsedProducts.length} items
+                    Click upload to import all {parsedProducts.length} items
                   </span>
                 </div>
 
@@ -550,32 +533,43 @@ export default function BulkUploadModal({ isOpen, onClose, onUploadSuccess }: Bu
                     <thead>
                       <tr className="bg-zinc-100/80 border-b border-zinc-200 text-[11px] font-semibold text-zinc-600">
                         <th className="py-2 px-3">#</th>
-                        <th className="py-2 px-3">Product Title</th>
-                        <th className="py-2 px-3">Category</th>
-                        <th className="py-2 px-3">Brand</th>
-                        <th className="py-2 px-3 font-mono">Barcode</th>
                         <th className="py-2 px-3 font-mono">SKU</th>
-                        <th className="py-2 px-3 text-right">MRP</th>
-                        <th className="py-2 px-3 text-right">Sale Price</th>
-                        <th className="py-2 px-3 text-center">GST %</th>
-                        <th className="py-2 px-3 text-center">Stock</th>
+                        <th className="py-2 px-3">Name</th>
+                        <th className="py-2 px-3">Category</th>
+                        <th className="py-2 px-3 font-mono">HSN Code</th>
+                        <th className="py-2 px-3 text-center">Discountable</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-200">
                       {parsedProducts.slice(0, 8).map((p, idx) => (
                         <tr key={idx} className="hover:bg-zinc-50 transition-colors">
-                          <td className="py-2 px-3 text-zinc-400 font-mono text-[11px]">{idx + 1}</td>
-                          <td className="py-2 px-3 font-medium text-zinc-900 max-w-[200px] truncate" title={p.title}>
-                            {p.title}
+                          <td className="py-2 px-3 text-zinc-400 font-mono text-[11px]">
+                            {idx + 1}
+                          </td>
+                          <td className="py-2 px-3 font-mono text-[11px] text-emerald-700 font-semibold">
+                            {p.sku}
+                          </td>
+                          <td
+                            className="py-2 px-3 font-medium text-zinc-900 max-w-[260px] truncate"
+                            title={p.name}
+                          >
+                            {p.name}
                           </td>
                           <td className="py-2 px-3 text-zinc-600">{p.category}</td>
-                          <td className="py-2 px-3 text-zinc-600">{p.brand || "—"}</td>
-                          <td className="py-2 px-3 font-mono text-[11px] text-emerald-700 font-semibold">{p.barcode}</td>
-                          <td className="py-2 px-3 font-mono text-[11px] text-zinc-500">{p.sku}</td>
-                          <td className="py-2 px-3 text-right font-mono text-zinc-500 line-through">₹{p.listPrice}</td>
-                          <td className="py-2 px-3 text-right font-mono font-bold text-zinc-900">₹{p.salePrice}</td>
-                          <td className="py-2 px-3 text-center font-mono text-zinc-700">{p.gstRate}%</td>
-                          <td className="py-2 px-3 text-center font-mono font-semibold text-emerald-700">{p.stock}</td>
+                          <td className="py-2 px-3 font-mono text-[11px] text-zinc-700">
+                            {p.hsnCode || "—"}
+                          </td>
+                          <td className="py-2 px-3 text-center">
+                            <span
+                              className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                p.discountable
+                                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                  : "bg-zinc-100 text-zinc-600 border border-zinc-200"
+                              }`}
+                            >
+                              {p.discountable ? "Yes" : "No"}
+                            </span>
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -598,10 +592,14 @@ export default function BulkUploadModal({ isOpen, onClose, onUploadSuccess }: Bu
                 </span>
               </div>
               <div className="w-full bg-emerald-200/70 h-2.5 rounded-full overflow-hidden">
-                <div 
+                <div
                   className="bg-emerald-600 h-full transition-all duration-300 rounded-full"
                   style={{
-                    width: `${uploadProgress.total > 0 ? (uploadProgress.current / uploadProgress.total) * 100 : 0}%`,
+                    width: `${
+                      uploadProgress.total > 0
+                        ? (uploadProgress.current / uploadProgress.total) * 100
+                        : 0
+                    }%`,
                   }}
                 />
               </div>
@@ -638,12 +636,17 @@ export default function BulkUploadModal({ isOpen, onClose, onUploadSuccess }: Bu
               {isUploading ? (
                 <>
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  <span>Uploading {uploadProgress.current}/{uploadProgress.total}...</span>
+                  <span>
+                    Uploading {uploadProgress.current}/{uploadProgress.total}...
+                  </span>
                 </>
               ) : (
                 <>
                   <UploadCloud className="h-4 w-4" />
-                  <span>Upload {parsedProducts.length > 0 ? `${parsedProducts.length} Items` : "Items"} to Database</span>
+                  <span>
+                    Upload {parsedProducts.length > 0 ? `${parsedProducts.length} Items` : "Items"}{" "}
+                    to Database
+                  </span>
                 </>
               )}
             </button>

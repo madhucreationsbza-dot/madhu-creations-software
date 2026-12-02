@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
   collection,
@@ -91,13 +91,32 @@ const GRID_COLUMNS = [
 const STANDARD_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "Free"];
 const STANDARD_COLORS = ["Black", "White", "Red", "Blue", "Green", "Yellow", "Pink", "Navy", "Beige", "Maroon"];
 
+function subscribeOnlineStatus(callback: () => void) {
+  window.addEventListener("online", callback);
+  window.addEventListener("offline", callback);
+  return () => {
+    window.removeEventListener("online", callback);
+    window.removeEventListener("offline", callback);
+  };
+}
+
+function getOnlineSnapshot() {
+  return navigator.onLine ?? true;
+}
+
+function getServerOnlineSnapshot() {
+  return true;
+}
+
 export default function PurchasesView() {
   const { canEdit } = useAuth();
   const isEditable = canEdit("/purchases");
 
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
-  const [isOnline, setIsOnline] = useState<boolean>(
-    typeof navigator !== "undefined" ? navigator.onLine : true
+  const isOnline = useSyncExternalStore(
+    subscribeOnlineStatus,
+    getOnlineSnapshot,
+    getServerOnlineSnapshot
   );
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
@@ -325,20 +344,14 @@ export default function PurchasesView() {
     [brands, fetchMasterAndPurchases]
   );
 
-  // Track online/offline state and trigger auto-sync when internet returns
+  // Trigger auto-sync when internet returns
   useEffect(() => {
     const onOnline = () => {
-      setIsOnline(true);
       void handleSyncPending(false);
     };
-    const onOffline = () => {
-      setIsOnline(false);
-    };
     window.addEventListener("online", onOnline);
-    window.addEventListener("offline", onOffline);
     return () => {
       window.removeEventListener("online", onOnline);
-      window.removeEventListener("offline", onOffline);
     };
   }, [handleSyncPending]);
 
