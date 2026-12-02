@@ -22,9 +22,10 @@ import {
 interface HeaderProps {
   onOpenPrinterModal: () => void;
   connectedPrinter?: string;
+  printerMethod?: "webusb" | "bluetooth" | null;
 }
 
-export default function Header({ onOpenPrinterModal, connectedPrinter = "TVS RP-3200 (ESC/POS)" }: HeaderProps) {
+export default function Header({ onOpenPrinterModal, connectedPrinter = "", printerMethod = null }: HeaderProps) {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isProjectDropdownOpen, setIsProjectDropdownOpen] = useState(false);
   const [isBranchDropdownOpen, setIsBranchDropdownOpen] = useState(false);
@@ -145,11 +146,21 @@ export default function Header({ onOpenPrinterModal, connectedPrinter = "TVS RP-
           type="button"
           onClick={onOpenPrinterModal}
           className="group flex items-center gap-1.5 rounded-full bg-[#107548] hover:bg-[#0e633d] px-3 py-1 text-xs font-medium text-white shadow-xs transition-all active:scale-95 shrink-0 ml-1 cursor-pointer"
-          title="Hardware Printer Configuration"
+          title={
+            connectedPrinter
+              ? `Connected: ${connectedPrinter} (${printerMethod === "bluetooth" ? "Web Bluetooth" : "WebUSB"})`
+              : "Connect WebUSB or Web Bluetooth Thermal Printer"
+          }
         >
           <Printer className="h-3.5 w-3.5 transition-transform group-hover:scale-110" />
-          <span>Connect Printer</span>
-          <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-300 animate-pulse" />
+          <span className="max-w-[140px] truncate">
+            {connectedPrinter || "Connect Printer"}
+          </span>
+          {connectedPrinter ? (
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-300 animate-pulse" />
+          ) : (
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-300" />
+          )}
         </button>
       </div>
 
@@ -238,11 +249,17 @@ export default function Header({ onOpenPrinterModal, connectedPrinter = "TVS RP-
               <div className="px-3 py-2 border-b border-zinc-100 text-[11px]">
                 <div className="flex items-center justify-between text-zinc-500 mb-1">
                   <span>Hardware Printer</span>
-                  <span className="text-emerald-600 font-medium">Ready</span>
+                  {connectedPrinter ? (
+                    <span className="text-emerald-600 font-medium">
+                      {printerMethod === "bluetooth" ? "Bluetooth Ready" : "WebUSB Ready"}
+                    </span>
+                  ) : (
+                    <span className="text-amber-600 font-medium">Not Connected</span>
+                  )}
                 </div>
                 <div className="flex items-center gap-1.5 font-mono text-[10px] text-zinc-700">
                   <Printer className="h-3 w-3 text-zinc-400" />
-                  <span className="truncate">{connectedPrinter}</span>
+                  <span className="truncate">{connectedPrinter || "Browser Print Fallback"}</span>
                 </div>
               </div>
 

@@ -1,6 +1,36 @@
-import { SettledBill, formatCurrency } from "./salesTypes";
+import { SettledBill } from "./salesTypes";
+import {
+  buildEscPosReceipt,
+  getPrinterState,
+  isHardwarePrinterConnected,
+  notifyPrintStatus,
+  sendRawBytes,
+} from "./thermalPrinter";
 
-export function printThermalReceipt(bill: SettledBill) {
+export async function printThermalReceipt(bill: SettledBill): Promise<void> {
+  const printerState = getPrinterState();
+
+  if (isHardwarePrinterConnected()) {
+    try {
+      const escPosBytes = buildEscPosReceipt(bill, printerState.paperWidth, printerState.autoCutter);
+      await sendRawBytes(escPosBytes);
+      notifyPrintStatus({
+        type: "success",
+        message: `Printed ${bill.billNo} on ${printerState.deviceName} (${
+          printerState.method === "bluetooth" ? "Web Bluetooth" : "WebUSB"
+        })`,
+      });
+      return;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to print to connected printer";
+      notifyPrintStatus({
+        type: "error",
+        message: `Hardware print failed: ${msg}. Falling back to browser print.`,
+      });
+    }
+  }
+
+  const is58mm = printerState.paperWidth === "58mm";
   const printWindow = window.open("", "_blank", "width=420,height=650");
   if (!printWindow) {
     alert("Please allow popups to print receipt");
@@ -44,12 +74,12 @@ export function printThermalReceipt(bill: SettledBill) {
         <meta charset="utf-8" />
         <style>
           @page {
-            size: 80mm auto;
+            size: ${is58mm ? "58mm" : "80mm"} auto;
             margin: 0;
           }
           body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", monospace;
-            width: 76mm;
+            width: ${is58mm ? "54mm" : "76mm"};
             margin: 0 auto;
             padding: 8px 4px;
             color: #0f172a;

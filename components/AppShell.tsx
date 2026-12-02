@@ -4,6 +4,13 @@ import { useState, useEffect, Suspense } from "react";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
 import PrinterModal from "./PrinterModal";
+import Toast, { ToastMessage } from "./Toast";
+import {
+  PrinterConnectionMethod,
+  subscribePrintNotifications,
+  subscribePrinterState,
+  tryAutoReconnectUsb,
+} from "@/lib/thermalPrinter";
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -12,6 +19,23 @@ interface AppShellProps {
 export default function AppShell({ children }: AppShellProps) {
   const [isPrinterModalOpen, setIsPrinterModalOpen] = useState(false);
   const [connectedPrinter, setConnectedPrinter] = useState("");
+  const [printerMethod, setPrinterMethod] = useState<PrinterConnectionMethod>(null);
+  const [printToast, setPrintToast] = useState<ToastMessage | null>(null);
+
+  useEffect(() => {
+    const unsubState = subscribePrinterState((next) => {
+      setConnectedPrinter(next.isConnected ? next.deviceName : "");
+      setPrinterMethod(next.isConnected ? next.method : null);
+    });
+    const unsubNotifications = subscribePrintNotifications((notif) => {
+      setPrintToast({ id: String(Date.now()), ...notif });
+    });
+    void tryAutoReconnectUsb();
+    return () => {
+      unsubState();
+      unsubNotifications();
+    };
+  }, []);
 
   // Prevent mouse wheel from inadvertently changing values on number inputs
   useEffect(() => {
@@ -34,9 +58,10 @@ export default function AppShell({ children }: AppShellProps) {
   return (
     <div className="flex h-screen flex-col bg-white text-zinc-900 font-sans antialiased selection:bg-emerald-500 selection:text-white overflow-hidden">
       {/* Top Supabase Header */}
-      <Header 
-        onOpenPrinterModal={() => setIsPrinterModalOpen(true)} 
+      <Header
+        onOpenPrinterModal={() => setIsPrinterModalOpen(true)}
         connectedPrinter={connectedPrinter}
+        printerMethod={printerMethod}
       />
 
       {/* Main Layout: Sidebar + Page Content */}
@@ -55,6 +80,8 @@ export default function AppShell({ children }: AppShellProps) {
         onClose={() => setIsPrinterModalOpen(false)}
         onConnected={(name) => setConnectedPrinter(name)}
       />
+
+      <Toast toast={printToast} onClose={() => setPrintToast(null)} />
     </div>
   );
 }

@@ -30,6 +30,7 @@ import {
   sanitizeForFirestore
 } from "@/lib/salesTypes";
 import { printThermalReceipt, printA4Invoice } from "@/lib/printReceipt";
+import { getPrinterState, isHardwarePrinterConnected } from "@/lib/thermalPrinter";
 import { 
   Scan, 
   Barcode, 
@@ -592,6 +593,10 @@ export default function PosBillingView() {
       setSettledBillResult(newBill);
       setShowSettleSuccessModal(true);
       setToast({ type: "success", message: `Bill ${billNo} settled successfully!` });
+
+      if (isHardwarePrinterConnected() && getPrinterState().autoPrintOnSettle) {
+        void printThermalReceipt(newBill);
+      }
     } catch (err) {
       console.error("Error settling bill:", err);
       setToast({ type: "error", message: "Failed to settle bill. Please try again." });
