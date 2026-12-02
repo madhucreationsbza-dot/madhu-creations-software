@@ -67,8 +67,8 @@ export default function SalesManagerView() {
       const coll = collection(db, "sales");
       const snap = await getDocs(query(coll, orderBy("timestamp", "desc")));
       const list: SettledBill[] = snap.docs.map((d) => ({
-        id: d.id,
         ...d.data(),
+        id: d.id,
       } as SettledBill));
       setBills(list);
     } catch (err) {

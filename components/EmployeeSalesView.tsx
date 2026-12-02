@@ -49,7 +49,7 @@ export default function EmployeeSalesView() {
 
         // Fetch settled bills
         const salesSnap = await getDocs(query(collection(db, "sales"), orderBy("timestamp", "desc")));
-        const salesList: SettledBill[] = salesSnap.docs.map((d) => ({ id: d.id, ...d.data() } as SettledBill));
+        const salesList: SettledBill[] = salesSnap.docs.map((d) => ({ ...d.data(), id: d.id } as SettledBill));
         setBills(salesList);
       } catch (err) {
         console.error("Error loading employee sales:", err);

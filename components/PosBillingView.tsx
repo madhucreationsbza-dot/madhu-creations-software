@@ -175,28 +175,8 @@ export default function PosBillingView() {
     }
   }, [showAddCustomerModal, showCouponModal, showDraftsDrawer, showSettleSuccessModal, cartItems.length]);
 
-  // Default employee helper (first employee or fallback)
-  const getDefaultEmployee = (): { docId: string; id: string; name: string; role: string } => {
-    if (employees.length > 0) {
-      const emp = employees[0];
-      return {
-        docId: emp.id,
-        id: emp.employeeId || "00000000",
-        name: emp.name,
-        role: emp.role || "Staff",
-      };
-    }
-    return {
-      docId: "default",
-      id: "83019284",
-      name: "Deepika Narayana",
-      role: "Fashion Consultant",
-    };
-  };
-
-  // Add product to cart by barcode or item match
+  // Add product to cart by barcode or item match (no employee pre-selected by default)
   const handleAddProductToCart = (product: ProductItem, variantId?: string) => {
-    const defaultEmp = getDefaultEmployee();
     const existingIndex = cartItems.findIndex(
       (item) => item.productId === product.id && item.variantId === variantId
     );
@@ -227,7 +207,7 @@ export default function PosBillingView() {
       setCartItems(updated);
       setToast({ type: "success", message: `Increased qty for ${product.title}` });
     } else {
-      // Add new cart item
+      // Add new cart item without default employee
       const newItem: PosCartItem = {
         id: `item_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
         productId: product.id,
@@ -241,10 +221,10 @@ export default function PosBillingView() {
         discount: 0,
         total: unitPrice,
         gstRate: product.gstRate || 5,
-        employeeDocId: defaultEmp.docId,
-        employeeId: defaultEmp.id,
-        employeeName: defaultEmp.name,
-        employeeRole: defaultEmp.role,
+        employeeDocId: "",
+        employeeId: "",
+        employeeName: "",
+        employeeRole: "",
       };
       setCartItems([newItem, ...cartItems]);
       setToast({ type: "success", message: `Added ${newItem.title} to bill!` });
@@ -325,6 +305,23 @@ export default function PosBillingView() {
 
   // Change employee assigned to an item
   const handleItemEmployeeChange = (lineId: string, employeeDocId: string) => {
+    if (!employeeDocId) {
+      setCartItems(
+        cartItems.map((item) =>
+          item.id === lineId
+            ? {
+                ...item,
+                employeeDocId: "",
+                employeeId: "",
+                employeeName: "",
+                employeeRole: "",
+              }
+            : item
+        )
+      );
+      return;
+    }
+
     const selectedEmp = employees.find((emp) => emp.id === employeeDocId);
     if (!selectedEmp) return;
 
@@ -530,7 +527,7 @@ export default function PosBillingView() {
         employeeDocId: item.employeeDocId || "",
         employeeId: item.employeeId || "",
         employeeName: item.employeeName || "",
-        employeeRole: item.employeeRole || "Staff",
+        employeeRole: item.employeeRole || "",
       }));
 
       const newBill: SettledBill = {
@@ -556,9 +553,11 @@ export default function PosBillingView() {
         createdAt: new Date().toISOString(),
       };
 
-      // Fully sanitize payload to guarantee no 'undefined' reaches Firestore addDoc
+      // Fully sanitize payload (without empty id) to guarantee no 'undefined' or empty id reaches Firestore addDoc
+      const { id: _omitId, ...billFields } = newBill;
+      void _omitId;
       const payloadToSave = sanitizeForFirestore({
-        ...newBill,
+        ...billFields,
         serverCreated: serverTimestamp(),
       });
 
@@ -655,63 +654,63 @@ export default function PosBillingView() {
     : [];
 
   return (
-    <div className="flex h-screen flex-col bg-zinc-100 font-sans text-zinc-900 select-none overflow-hidden">
+    <div className="flex flex-1 h-full flex-col bg-white font-sans text-zinc-900 select-none overflow-hidden">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
-      {/* Top Navbar */}
-      <header className="h-13 bg-white border-b border-zinc-200 px-4 flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-emerald-600 flex items-center justify-center text-white shadow-xs">
-              <Barcode className="h-4 w-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-sm font-bold tracking-tight text-zinc-900">
-                  Madhu Creations POS Terminal
-                </h1>
-                <span className="rounded bg-emerald-100 border border-emerald-200 px-1.5 py-0.2 text-[10px] font-mono font-bold text-emerald-800">
-                  LANE #01
-                </span>
-                {activeDraftId && (
-                  <span className="rounded bg-amber-100 border border-amber-300 px-2 py-0.5 text-[10px] font-mono font-bold text-amber-800 animate-pulse">
-                    PARKED BILL: {activeDraftId}
-                  </span>
-                )}
-              </div>
-              <p className="text-[10px] text-zinc-500">Fast Barcode Scanning & Itemized Employee Sales</p>
-            </div>
+      {/* Top Page Header matching Products / Customers / Sales design language */}
+      <div className="border-b border-zinc-200 bg-white px-6 py-3.5 flex flex-wrap items-center justify-between gap-4 shrink-0">
+        <div>
+          <div className="flex items-center gap-2 text-xs text-zinc-500 mb-1">
+            <span>Sales Manager</span>
+            <span className="text-zinc-300">/</span>
+            <span className="font-semibold text-zinc-800">POS Terminal</span>
+            <span className="rounded border border-emerald-500/30 bg-emerald-50 px-1.5 py-0.2 text-[10px] font-mono font-medium text-emerald-700">
+              LANE #01
+            </span>
+            {activeDraftId && (
+              <span className="rounded border border-amber-300 bg-amber-50 px-1.5 py-0.2 text-[10px] font-mono font-semibold text-amber-800">
+                PARKED: {activeDraftId}
+              </span>
+            )}
           </div>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-lg font-bold text-zinc-900 tracking-tight">POS Billing Terminal</h1>
+            <span className="rounded-full bg-zinc-100 border border-zinc-200 px-2 py-0.5 text-[11px] font-mono font-semibold text-zinc-700">
+              {cartItems.length} {cartItems.length === 1 ? "line" : "lines"} • {totalQuantity} pcs
+            </span>
+          </div>
+          <p className="text-xs text-zinc-500 mt-0.5">
+            Fast barcode scanning, itemized staff attribution, and instant thermal or A4 billing
+          </p>
         </div>
 
-        {/* Center / Right Top Controls */}
-        <div className="flex items-center gap-2.5">
-          {/* Drafted Bills Offcanvas Trigger */}
+        {/* Top Action Controls */}
+        <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={() => setShowDraftsDrawer(true)}
-            className="flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 shadow-2xs cursor-pointer transition-colors relative"
+            className="flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 shadow-2xs cursor-pointer transition-colors"
           >
             <Clock className="h-3.5 w-3.5 text-zinc-500" />
             <span>Drafted Bills</span>
             {draftedBills.length > 0 && (
-              <span className="flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-white shadow-xs">
+              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-mono font-bold text-white">
                 {draftedBills.length}
               </span>
             )}
           </button>
 
-          {/* Quick link to Sales Manager */}
           <Link
             href="/sales"
-            className="flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 shadow-2xs cursor-pointer transition-colors"
+            className="flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 shadow-2xs cursor-pointer transition-colors"
           >
             <FileText className="h-3.5 w-3.5 text-zinc-500" />
             <span>Sales Ledger</span>
           </Link>
 
-          {/* Clear Cart */}
-          {cartItems.length > 0 && (
+          {cartItems.length > 0 && isEditable && (
             <button
+              type="button"
               onClick={() => {
                 if (confirm("Are you sure you want to clear current billing items?")) {
                   setCartItems([]);
@@ -719,22 +718,22 @@ export default function PosBillingView() {
                   setActiveDraftId(null);
                 }
               }}
-              className="flex items-center gap-1 rounded-lg border border-red-200 bg-red-50/60 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 cursor-pointer"
+              className="flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50/70 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100 cursor-pointer transition-colors"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Clear</span>
             </button>
           )}
         </div>
-      </header>
+      </div>
 
       {/* Main Content Area (Split Screen) */}
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 flex min-h-0 overflow-hidden">
         {/* ================= LEFT SIDE: BARCODE SCANNER & ITEM CART ================= */}
-        <div className="flex-1 flex flex-col border-r border-zinc-200 bg-zinc-50/50 overflow-hidden">
+        <div className="flex-1 flex flex-col border-r border-zinc-200 bg-zinc-50/40 min-w-0 overflow-hidden">
           {/* Barcode & Product Search Bar */}
-          <div className="p-3 bg-white border-b border-zinc-200 space-y-2">
-            <div className="flex items-center gap-2">
+          <div className="px-4 py-3 bg-white border-b border-zinc-200 space-y-2 shrink-0">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
               {/* Hardware Barcode Scanner Input */}
               <form onSubmit={handleBarcodeSubmit} className="flex-1 relative">
                 <Barcode className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-emerald-600" />
@@ -744,18 +743,18 @@ export default function PosBillingView() {
                   placeholder="Scan barcode or type & press Enter..."
                   value={barcodeInput}
                   onChange={(e) => setBarcodeInput(e.target.value)}
-                  className="w-full h-10 rounded-lg border-2 border-emerald-500/60 bg-emerald-50/20 pl-9 pr-20 text-xs font-mono font-medium text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-600 focus:bg-white focus:outline-hidden transition-all shadow-2xs"
+                  className="w-full h-9 rounded-lg border border-zinc-200 bg-zinc-50/70 pl-9 pr-20 text-xs font-mono text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500 focus:bg-white focus:outline-hidden transition-colors"
                 />
                 <button
                   type="submit"
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700 cursor-pointer"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 rounded-md bg-[#107548] hover:bg-[#0e633d] px-2.5 py-1 text-[11px] font-medium text-white cursor-pointer transition-colors"
                 >
                   Add Item
                 </button>
               </form>
 
               {/* Manual Product Search */}
-              <div className="relative w-64">
+              <div className="relative w-full sm:w-64">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
                 <input
                   type="text"
@@ -766,27 +765,27 @@ export default function PosBillingView() {
                     setShowProductDropdown(true);
                   }}
                   onFocus={() => setShowProductDropdown(true)}
-                  className="w-full h-10 rounded-lg border border-zinc-300 bg-white pl-8 pr-3 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-hidden"
+                  className="w-full h-9 rounded-lg border border-zinc-200 bg-zinc-50/70 pl-8 pr-3 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500 focus:bg-white focus:outline-hidden transition-colors"
                 />
 
                 {/* Dropdown Suggestions */}
                 {showProductDropdown && filteredProducts.length > 0 && (
-                  <div className="absolute left-0 right-0 top-11 z-50 rounded-lg border border-zinc-200 bg-white shadow-xl max-h-60 overflow-y-auto divide-y divide-zinc-100">
+                  <div className="absolute left-0 right-0 top-10 z-50 rounded-lg border border-zinc-200 bg-white shadow-xl max-h-60 overflow-y-auto divide-y divide-zinc-100">
                     {filteredProducts.map((p) => (
                       <div
                         key={p.id}
                         onClick={() => handleAddProductToCart(p)}
                         className="p-2.5 hover:bg-emerald-50/60 cursor-pointer transition-colors flex items-center justify-between"
                       >
-                        <div>
-                          <div className="text-xs font-semibold text-zinc-900">{p.title}</div>
-                          <div className="text-[10px] text-zinc-500 font-mono">
+                        <div className="min-w-0 pr-2">
+                          <div className="text-xs font-semibold text-zinc-900 truncate">{p.title}</div>
+                          <div className="text-[10px] text-zinc-500 font-mono truncate">
                             {p.barcode ? `BC: ${p.barcode}` : p.sku || "No Barcode"} • {p.categoryName || "General"}
                           </div>
                         </div>
-                        <div className="text-right">
-                          <div className="text-xs font-bold text-emerald-700">₹{p.salePrice || p.listPrice || 0}</div>
-                          <div className="text-[9px] text-zinc-400">Stock: {p.totalStock ?? 10}</div>
+                        <div className="text-right shrink-0">
+                          <div className="text-xs font-mono font-bold text-emerald-700">₹{p.salePrice || p.listPrice || 0}</div>
+                          <div className="text-[9px] text-zinc-400 font-mono">Stock: {p.totalStock ?? 10}</div>
                         </div>
                       </div>
                     ))}
@@ -796,76 +795,86 @@ export default function PosBillingView() {
             </div>
 
             {/* Quick Status Bar */}
-            <div className="flex items-center justify-between text-[11px] text-zinc-500 px-1">
-              <span className="flex items-center gap-1.5 font-mono">
-                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                Scanner Ready • Ready for barcode input
+            <div className="flex items-center justify-between text-[11px] text-zinc-500 px-0.5 font-mono">
+              <span className="flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span>Scanner Ready</span>
               </span>
               <span>
-                Total Lines: <strong className="text-zinc-800">{cartItems.length}</strong> | Total Units:{" "}
+                Lines: <strong className="text-zinc-800">{cartItems.length}</strong> | Units:{" "}
                 <strong className="text-zinc-800">{totalQuantity}</strong>
               </span>
             </div>
           </div>
 
           {/* Cart Table List */}
-          <div className="flex-1 overflow-y-auto p-3">
+          <div className="flex-1 overflow-y-auto p-4">
             {cartItems.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-zinc-200 bg-white p-8 text-center">
-                <div className="h-16 w-16 rounded-2xl bg-emerald-50 flex items-center justify-center text-emerald-600 mb-3 border border-emerald-100 shadow-2xs">
-                  <Scan className="h-8 w-8 animate-pulse" />
+              <div className="h-full flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-200 bg-white p-8 text-center">
+                <div className="h-12 w-12 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600 mb-3 border border-emerald-200/60">
+                  <Scan className="h-6 w-6" />
                 </div>
-                <h3 className="text-sm font-bold text-zinc-800">Scan Barcode to Add Items</h3>
+                <h3 className="text-sm font-semibold text-zinc-900">Scan Barcode to Add Items</h3>
                 <p className="text-xs text-zinc-500 max-w-sm mt-1">
-                  Point your physical USB/Bluetooth barcode reader at any clothing or product tag, or type SKU code above.
+                  Point your USB/Bluetooth barcode scanner at a product tag, or search by product name or SKU above.
                 </p>
-                <div className="mt-4 flex flex-wrap justify-center gap-2">
-                  {products.slice(0, 3).map((p) => (
-                    <button
-                      key={p.id}
-                      onClick={() => handleAddProductToCart(p)}
-                      className="rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-800 transition-colors cursor-pointer"
-                    >
-                      + Quick Add {p.title.slice(0, 18)}...
-                    </button>
-                  ))}
-                </div>
+                {products.length > 0 && (
+                  <div className="mt-4 flex flex-wrap justify-center gap-2">
+                    {products.slice(0, 3).map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => handleAddProductToCart(p)}
+                        className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-[11px] font-medium text-zinc-700 hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-800 transition-colors cursor-pointer"
+                      >
+                        + {p.title.slice(0, 22)}{p.title.length > 22 ? "..." : ""}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             ) : (
               <div className="space-y-2.5">
                 {cartItems.map((item, index) => (
                   <div
                     key={item.id}
-                    className="rounded-xl border border-zinc-200 bg-white p-3 shadow-2xs hover:border-zinc-300 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-2xs hover:border-zinc-300 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     {/* Item Details */}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-zinc-100 text-[10px] font-mono font-bold text-zinc-600">
+                        <span className="flex h-5 w-5 items-center justify-center rounded-md bg-zinc-100 border border-zinc-200 text-[10px] font-mono font-semibold text-zinc-600 shrink-0">
                           {index + 1}
                         </span>
-                        <h4 className="text-xs font-bold text-zinc-900 truncate">{item.title}</h4>
+                        <h4 className="text-xs font-semibold text-zinc-900 truncate">{item.title}</h4>
                       </div>
 
-                      <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-zinc-500">
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-zinc-500 font-mono">
                         {item.barcode && (
-                          <span className="font-mono bg-zinc-100 rounded px-1.5 py-0.2 border border-zinc-200 text-zinc-700">
+                          <span className="bg-zinc-100 rounded px-1.5 py-0.2 border border-zinc-200 text-zinc-700">
                             BC: {item.barcode}
                           </span>
                         )}
                         <span>Rate: ₹{item.price.toFixed(2)}</span>
-                        <span>• Category: {item.categoryName}</span>
+                        <span className="font-sans">• {item.categoryName}</span>
                       </div>
 
-                      {/* Employee Dropdown Selection for this Item */}
-                      <div className="mt-2 flex items-center gap-1.5 bg-emerald-50/50 rounded-lg p-1.5 border border-emerald-100 w-fit">
-                        <User className="h-3.5 w-3.5 text-emerald-700 shrink-0" />
-                        <span className="text-[10px] font-semibold text-emerald-900">Sold By (Staff):</span>
+                      {/* Staff Selector (Unselected by default) */}
+                      <div
+                        className={`mt-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 border transition-colors ${
+                          item.employeeDocId
+                            ? "border-emerald-200 bg-emerald-50/50"
+                            : "border-zinc-200 bg-zinc-50/70"
+                        }`}
+                      >
+                        <User className={`h-3.5 w-3.5 shrink-0 ${item.employeeDocId ? "text-emerald-700" : "text-zinc-400"}`} />
+                        <span className="text-[10px] font-medium text-zinc-600">Staff:</span>
                         <select
                           value={item.employeeDocId}
                           onChange={(e) => handleItemEmployeeChange(item.id, e.target.value)}
-                          className="rounded border border-emerald-300 bg-white px-2 py-0.5 text-[11px] font-medium text-zinc-900 focus:border-emerald-600 focus:outline-hidden cursor-pointer"
+                          className="rounded border border-zinc-200 bg-white px-2 py-0.5 text-[11px] font-medium text-zinc-800 focus:border-emerald-500 focus:outline-hidden cursor-pointer"
                         >
+                          <option value="">-- Select Staff --</option>
                           {employees.map((emp) => (
                             <option key={emp.id} value={emp.id}>
                               {emp.employeeId} - {emp.name} ({emp.role || "Staff"})
@@ -877,9 +886,9 @@ export default function PosBillingView() {
 
                     {/* Qty & Price Controls */}
                     <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
-                      {/* Qty +/- */}
                       <div className="flex items-center rounded-lg border border-zinc-200 bg-zinc-50 p-0.5">
                         <button
+                          type="button"
                           onClick={() => handleUpdateQuantity(item.id, item.quantity - 1)}
                           className="h-6 w-6 rounded flex items-center justify-center text-zinc-600 hover:bg-white hover:text-zinc-900 transition-colors cursor-pointer"
                         >
@@ -889,10 +898,11 @@ export default function PosBillingView() {
                           type="number"
                           value={item.quantity}
                           onChange={(e) => handleUpdateQuantity(item.id, parseInt(e.target.value) || 1)}
-                          className="w-10 text-center font-mono font-bold text-xs bg-transparent focus:outline-hidden"
+                          className="w-10 text-center font-mono font-semibold text-xs bg-transparent focus:outline-hidden"
                           min="1"
                         />
                         <button
+                          type="button"
                           onClick={() => handleUpdateQuantity(item.id, item.quantity + 1)}
                           className="h-6 w-6 rounded flex items-center justify-center text-zinc-600 hover:bg-white hover:text-zinc-900 transition-colors cursor-pointer"
                         >
@@ -900,16 +910,15 @@ export default function PosBillingView() {
                         </button>
                       </div>
 
-                      {/* Line Item Total */}
-                      <div className="text-right min-w-[80px]">
+                      <div className="text-right min-w-[80px] font-mono">
                         <div className="text-xs font-bold text-zinc-900">₹{item.total.toFixed(2)}</div>
                         <div className="text-[10px] text-zinc-400">₹{item.price} × {item.quantity}</div>
                       </div>
 
-                      {/* Delete Item */}
                       <button
+                        type="button"
                         onClick={() => handleRemoveItem(item.id)}
-                        className="h-7 w-7 rounded-lg flex items-center justify-center text-zinc-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                        className="h-7 w-7 rounded-lg flex items-center justify-center text-zinc-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
                         title="Remove item"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -923,8 +932,8 @@ export default function PosBillingView() {
         </div>
 
         {/* ================= RIGHT SIDE: CUSTOMER, COUPONS, PAYMENT & SETTLE ================= */}
-        <div className="w-[380px] shrink-0 bg-white flex flex-col justify-between overflow-y-auto shadow-sm">
-          <div className="p-4 space-y-4">
+        <div className="w-[385px] shrink-0 bg-white flex flex-col justify-between min-h-0">
+          <div className="flex-1 overflow-y-auto p-4 space-y-3.5">
             {/* 1. Customer Selection Card */}
             <div className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-3 space-y-2">
               <div className="flex items-center justify-between">
@@ -936,7 +945,7 @@ export default function PosBillingView() {
                   type="button"
                   onClick={() => setShowAddCustomerModal(true)}
                   disabled={!isEditable}
-                  className="flex items-center gap-1 rounded bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-40 transition-colors cursor-pointer"
+                  className="flex items-center gap-1 rounded-md bg-[#107548] hover:bg-[#0e633d] px-2.5 py-1 text-[10px] font-medium text-white disabled:opacity-40 transition-colors cursor-pointer"
                 >
                   <Plus className="h-3 w-3" />
                   <span>Add Customer</span>
@@ -1130,9 +1139,9 @@ export default function PosBillingView() {
                       key={m.id}
                       type="button"
                       onClick={() => setPaymentMethod(m.id as any)}
-                      className={`flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border font-semibold text-xs transition-all cursor-pointer ${
+                      className={`flex flex-col items-center justify-center py-2.5 px-1 rounded-lg border font-medium text-xs transition-all cursor-pointer ${
                         isSelected
-                          ? "border-emerald-600 bg-emerald-600 text-white shadow-xs"
+                          ? "border-[#107548] bg-[#107548] text-white shadow-xs"
                           : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
                       }`}
                     >
@@ -1248,17 +1257,17 @@ export default function PosBillingView() {
           </div>
 
           {/* Bottom Action Buttons: Park Bill & Settle Bill */}
-          <div className="p-4 bg-zinc-50 border-t border-zinc-200 space-y-2">
+          <div className="p-4 bg-zinc-50/70 border-t border-zinc-200 space-y-2 shrink-0">
             <div className="flex gap-2">
               {/* Draft / Park Bill */}
               <button
                 type="button"
                 onClick={handleDraftBill}
                 disabled={cartItems.length === 0 || !isEditable}
-                className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-zinc-300 bg-white py-2.5 text-xs font-bold text-zinc-700 hover:bg-zinc-100 disabled:opacity-40 transition-colors shadow-2xs cursor-pointer active:scale-98"
+                className="flex-1 flex items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white py-2.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-40 transition-colors shadow-2xs cursor-pointer"
               >
                 <Clock className="h-4 w-4 text-zinc-500" />
-                <span>Park / Draft Bill</span>
+                <span>Park / Draft</span>
               </button>
 
               {/* Settle Bill Button */}
@@ -1266,7 +1275,7 @@ export default function PosBillingView() {
                 type="button"
                 onClick={handleSettleBill}
                 disabled={cartItems.length === 0 || settlingBill || !isEditable}
-                className="flex-2 flex items-center justify-center gap-2 rounded-xl bg-emerald-600 py-2.5 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50 transition-all shadow-md cursor-pointer active:scale-98"
+                className="flex-[2] flex items-center justify-center gap-2 rounded-lg bg-[#107548] py-2.5 text-xs font-semibold text-white hover:bg-[#0e633d] disabled:opacity-50 transition-colors shadow-xs cursor-pointer"
               >
                 {settlingBill ? (
                   <span className="flex items-center gap-1.5">
@@ -1580,7 +1589,7 @@ export default function PosBillingView() {
               <button
                 type="button"
                 onClick={() => printThermalReceipt(settledBillResult)}
-                className="flex items-center justify-center gap-2 rounded-xl border-2 border-zinc-200 bg-white py-3 px-3 text-xs font-bold text-zinc-800 hover:bg-zinc-50 hover:border-zinc-400 transition-all cursor-pointer shadow-2xs"
+                className="flex items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white py-2.5 px-3 text-xs font-semibold text-zinc-800 hover:bg-zinc-50 hover:border-zinc-300 transition-colors cursor-pointer shadow-2xs"
               >
                 <Printer className="h-4 w-4 text-zinc-600" />
                 <span>Thermal Print (POS)</span>
@@ -1589,9 +1598,9 @@ export default function PosBillingView() {
               <button
                 type="button"
                 onClick={() => printA4Invoice(settledBillResult)}
-                className="flex items-center justify-center gap-2 rounded-xl border-2 border-emerald-500 bg-emerald-50/50 py-3 px-3 text-xs font-bold text-emerald-900 hover:bg-emerald-100 transition-all cursor-pointer shadow-2xs"
+                className="flex items-center justify-center gap-2 rounded-lg border border-emerald-600/30 bg-emerald-50 py-2.5 px-3 text-xs font-semibold text-[#107548] hover:bg-emerald-100 transition-colors cursor-pointer shadow-2xs"
               >
-                <FileText className="h-4 w-4 text-emerald-700" />
+                <FileText className="h-4 w-4 text-[#107548]" />
                 <span>Print A4 Invoice</span>
               </button>
             </div>
@@ -1601,9 +1610,9 @@ export default function PosBillingView() {
               <button
                 type="button"
                 onClick={handleInitiateNewBill}
-                className="w-full py-2.5 rounded-xl bg-zinc-900 text-white font-bold text-xs hover:bg-black transition-colors cursor-pointer shadow-xs"
+                className="w-full py-2.5 rounded-lg bg-[#107548] hover:bg-[#0e633d] text-white font-semibold text-xs transition-colors cursor-pointer shadow-xs"
               >
-                Close & Initiate New Bill →
+                Close &amp; Initiate New Bill →
               </button>
             </div>
           </div>
