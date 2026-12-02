@@ -1,11 +1,9 @@
 import { encodeBarcode, type BarcodeSymbology } from "./barcodeEncoder";
-import type { AutoCutterAction, PaperWidth } from "./thermalPrinter";
+import type { BarcodeCommandLanguage } from "./barcodePrinter";
 
 export type BarcodePrintDriverMode =
   | "auto"
-  | "tspl-native"
-  | "tspl-bitmap"
-  | "escpos"
+  | "hardware"
   | "browser";
 
 export interface StickerPrintConfig {
@@ -83,15 +81,12 @@ export function buildTsplNativeStickers(cfg: StickerPrintConfig): Uint8Array {
   const showMrpLine = cfg.showMrp && cfg.mrpPrice > 0 && cfg.mrpPrice >= cfg.salePrice;
   const bytes: number[] = [];
 
-  const appendRowCommands = (countInRow: number, printSetCount: number) => {
+  const appendRowCommands = (countInRow: number, copyCount: number) => {
     const cmdLines: string[] = [
-      `SIZE ${totalRollWidthMm} mm, ${labelH} mm`,
-      `GAP ${gap} mm, 0 mm`,
-      `SPEED 4`,
-      `DENSITY 10`,
-      `DIRECTION 1,0`,
-      `REFERENCE 0,0`,
-      `SET TEAR ON`,
+      `SIZE ${totalRollWidthMm} mm,${labelH} mm`,
+      `GAP ${gap} mm,0 mm`,
+      `DENSITY 8`,
+      `DIRECTION 1`,
       `CLS`,
     ];
 
@@ -131,12 +126,12 @@ export function buildTsplNativeStickers(cfg: StickerPrintConfig): Uint8Array {
         Math.min(Math.round(cfg.barcodeHeightPx * 1.35), slotDotsH - curY - footerReserve - digitReserve)
       );
 
-      // Estimate barcode module width so bars always fit inside innerW
+      // Estimate barcode module width so bars always stay comfortably within innerW quiet zones
       const tsplType = cfg.symbology === "code39" ? "39" : "128";
       const encoded = encodeBarcode(cfg.barcode, cfg.symbology);
       const barUnits = Math.max(40, encoded.totalWidth);
-      const narrow = Math.max(1, Math.min(3, Math.floor((innerW - 12) / barUnits)));
-      const wide = tsplType === "39" ? narrow * 2 : narrow * 2;
+      const narrow = Math.max(1, Math.min(2, Math.floor((innerW - 24) / barUnits)));
+      const wide = narrow * 2;
       const estBarW = barUnits * narrow;
       const barX = originX + padX + Math.max(0, Math.floor((innerW - estBarW) / 2));
 
@@ -162,7 +157,7 @@ export function buildTsplNativeStickers(cfg: StickerPrintConfig): Uint8Array {
       }
     }
 
-    cmdLines.push(`PRINT ${printSetCount},1`);
+    cmdLines.push(`PRINT 1,${copyCount}`);
     pushAscii(bytes, cmdLines.join("\r\n") + "\r\n");
   };
 
@@ -360,19 +355,16 @@ export function buildTsplBitmapStickers(cfg: StickerPrintConfig): Uint8Array {
   const remainder = copies % cols;
   const bytes: number[] = [];
 
-  const appendRowBitmap = (countInRow: number, printSetCount: number) => {
+  const appendRowBitmap = (countInRow: number, copyCount: number) => {
     const canvas = renderStickerRowCanvas(cfg, countInRow);
     // In TSPL BITMAP command: bit 0 = printed dot (black), bit 1 = unprinted (white)
     const mono = canvasToMonochromeBytes(canvas, 0);
 
     const header = [
-      `SIZE ${totalRollWidthMm} mm, ${labelH} mm`,
-      `GAP ${gap} mm, 0 mm`,
-      `SPEED 4`,
-      `DENSITY 10`,
-      `DIRECTION 1,0`,
-      `REFERENCE 0,0`,
-      `SET TEAR ON`,
+      `SIZE ${totalRollWidthMm} mm,${labelH} mm`,
+      `GAP ${gap} mm,0 mm`,
+      `DENSITY 8`,
+      `DIRECTION 1`,
       `CLS`,
       `BITMAP 0,0,${mono.widthBytes},${mono.height},0,`,
     ].join("\r\n");
@@ -381,7 +373,7 @@ export function buildTsplBitmapStickers(cfg: StickerPrintConfig): Uint8Array {
     for (let i = 0; i < mono.data.length; i++) {
       bytes.push(mono.data[i]);
     }
-    pushAscii(bytes, `\r\nPRINT ${printSetCount},1\r\n`);
+    pushAscii(bytes, `\r\nPRINT 1,${copyCount}\r\n`);
   };
 
   if (fullRows > 0) {
@@ -395,17 +387,118 @@ export function buildTsplBitmapStickers(cfg: StickerPrintConfig): Uint8Array {
 }
 
 /**
- * Renders sticker rows into crisp ESC/POS `GS v 0` monochrome raster commands
- * for thermal ESC/POS USB / Bluetooth printers (58mm / 80mm).
+ * Builds ZPL II commands (^XA ... ^XZ) for Zebra / ZPL compatible label printers.
  */
-export function buildEscPosBitmapStickers(
-  cfg: StickerPrintConfig,
-  paperWidth: PaperWidth = "80mm",
-  autoCutter: AutoCutterAction = "full"
-): Uint8Array {
+export function buildZplStickers(cfg: StickerPrintConfig): Uint8Array {
+  const labelW = Math.max(20, Math.round(cfg.stickerWidthMm) || 50);
+  const labelH = Math.max(15, Math.round(cfg.stickerHeightMm) || 25);
+  const copies = Math.max(1, Math.min(1000, Math.round(cfg.copies) || 1));
+  const dotsW = labelW * DOTS_PER_MM;
+  const dotsH = labelH * DOTS_PER_MM;
+  const showMrpLine = cfg.showMrp && cfg.mrpPrice > 0 && cfg.mrpPrice >= cfg.salePrice;
+
+  const lines: string[] = ["^XA", `^PW${dotsW}`, `^LL${dotsH}`, "^LH0,0"];
+  let y = 12;
+
+  if (cfg.showBusinessName && cfg.businessName) {
+    lines.push(`^FO12,${y}^A0N,18,18^FD${sanitizeTsplText(cfg.businessName.toUpperCase())}^FS`);
+    y += 20;
+  }
+  if (cfg.showProductName && cfg.productTitle) {
+    lines.push(`^FO12,${y}^A0N,22,20^FD${truncateToDots(cfg.productTitle, dotsW - 24, 11)}^FS`);
+    y += 24;
+  }
+  if ((cfg.showVariant && cfg.variantName) || (cfg.showCategory && cfg.categoryName)) {
+    const sub = [
+      cfg.showVariant ? cfg.variantName : "",
+      cfg.showCategory ? cfg.categoryName : "",
+    ]
+      .filter(Boolean)
+      .join(" / ");
+    lines.push(`^FO12,${y}^A0N,16,16^FD${truncateToDots(sub, dotsW - 24, 9)}^FS`);
+    y += 18;
+  }
+
+  const barH = Math.max(32, Math.min(72, dotsH - y - 44));
+  const cleanCode = sanitizeTsplText(cfg.barcode);
+  const humanOpt = cfg.showBarcodeDigits ? "Y" : "N";
+  if (cfg.symbology === "code39") {
+    lines.push(`^FO20,${y}^BY2,2.0,${barH}^B3N,N,${barH},${humanOpt},N^FD${cleanCode}^FS`);
+  } else {
+    lines.push(`^FO20,${y}^BY2,2.0,${barH}^BCN,${barH},${humanOpt},N,N^FD${cleanCode}^FS`);
+  }
+
+  const footerParts: string[] = [];
+  if (cfg.showShortCode && cfg.shortcode) footerParts.push(`SC:${cfg.shortcode}`);
+  if (showMrpLine) footerParts.push(`MRP:${cfg.mrpPrice.toFixed(0)}`);
+  if (cfg.showSalePrice) footerParts.push(`Rs.${cfg.salePrice.toFixed(2)}`);
+  if (footerParts.length > 0) {
+    lines.push(`^FO12,${Math.max(y + barH + 22, dotsH - 24)}^A0N,20,18^FD${truncateToDots(footerParts.join("  "), dotsW - 24, 10)}^FS`);
+  }
+
+  lines.push(`^PQ${copies},0,1,Y`, "^XZ");
+  const bytes: number[] = [];
+  pushAscii(bytes, lines.join("\r\n") + "\r\n");
+  return new Uint8Array(bytes);
+}
+
+/**
+ * Builds CPCL commands (! 0 200 200 ... PRINT) for CPCL portable / label printers.
+ */
+export function buildCpclStickers(cfg: StickerPrintConfig): Uint8Array {
+  const labelW = Math.max(20, Math.round(cfg.stickerWidthMm) || 50);
+  const labelH = Math.max(15, Math.round(cfg.stickerHeightMm) || 25);
+  const copies = Math.max(1, Math.min(1000, Math.round(cfg.copies) || 1));
+  const dotsW = labelW * DOTS_PER_MM;
+  const dotsH = labelH * DOTS_PER_MM;
+  const showMrpLine = cfg.showMrp && cfg.mrpPrice > 0 && cfg.mrpPrice >= cfg.salePrice;
+
+  const lines: string[] = [`! 0 200 200 ${dotsH} ${copies}`, `PW ${dotsW}`, "GAP-SENSE"];
+  let y = 10;
+
+  if (cfg.showBusinessName && cfg.businessName) {
+    lines.push(`TEXT 7 0 14 ${y} ${truncateToDots(cfg.businessName.toUpperCase(), dotsW - 28, 9)}`);
+    y += 18;
+  }
+  if (cfg.showProductName && cfg.productTitle) {
+    lines.push(`TEXT 7 0 14 ${y} ${truncateToDots(cfg.productTitle, dotsW - 28, 10)}`);
+    y += 22;
+  }
+  const barH = Math.max(30, Math.min(64, dotsH - y - 42));
+  const bcType = cfg.symbology === "code39" ? "39" : "128";
+  lines.push(`BARCODE ${bcType} 1 1 ${barH} 20 ${y} ${sanitizeTsplText(cfg.barcode)}`);
+  y += barH + 4;
+  if (cfg.showBarcodeDigits) {
+    lines.push(`TEXT 7 0 20 ${y} ${sanitizeTsplText(cfg.barcode)}`);
+    y += 18;
+  }
+  const footerParts: string[] = [];
+  if (cfg.showShortCode && cfg.shortcode) footerParts.push(`SC:${cfg.shortcode}`);
+  if (showMrpLine) footerParts.push(`MRP:${cfg.mrpPrice.toFixed(0)}`);
+  if (cfg.showSalePrice) footerParts.push(`Rs.${cfg.salePrice.toFixed(2)}`);
+  if (footerParts.length > 0) {
+    lines.push(`TEXT 7 0 14 ${Math.min(y, dotsH - 22)} ${truncateToDots(footerParts.join(" "), dotsW - 28, 10)}`);
+  }
+  lines.push("FORM", "PRINT");
+
+  const bytes: number[] = [];
+  pushAscii(bytes, lines.join("\r\n") + "\r\n");
+  return new Uint8Array(bytes);
+}
+
+/**
+ * Renders sticker rows into crisp ESC/POS `GS v 0` monochrome raster commands
+ * scaled to exact label roll width (supports 1-column sticker rolls & 58mm/80mm printers).
+ */
+export function buildEscPosBitmapStickers(cfg: StickerPrintConfig): Uint8Array {
   const cols = Math.max(1, Math.min(10, Math.round(cfg.columns) || 1));
   const copies = Math.max(1, Math.min(1000, Math.round(cfg.copies) || 1));
-  const printerDotsW = paperWidth === "58mm" ? 384 : 576;
+  const labelW = Math.max(20, Math.round(cfg.stickerWidthMm) || 50);
+  const gap = Math.max(1, Math.min(15, Math.round(cfg.gapMm) || 2));
+  const targetDotsW = Math.max(
+    192,
+    Math.min(576, (labelW * cols + gap * Math.max(0, cols - 1)) * DOTS_PER_MM)
+  );
 
   const fullRows = Math.floor(copies / cols);
   const remainder = copies % cols;
@@ -414,7 +507,7 @@ export function buildEscPosBitmapStickers(
   // ESC @ (Initialize printer)
   bytes.push(0x1b, 0x40);
 
-  const fullRowCanvas = fullRows > 0 ? renderStickerRowCanvas(cfg, cols, printerDotsW) : null;
+  const fullRowCanvas = fullRows > 0 ? renderStickerRowCanvas(cfg, cols, targetDotsW) : null;
   const fullRowMono = fullRowCanvas ? canvasToMonochromeBytes(fullRowCanvas, 1) : null;
 
   const pushRasterImage = (mono: { widthBytes: number; height: number; data: Uint8Array }) => {
@@ -427,8 +520,7 @@ export function buildEscPosBitmapStickers(
     for (let i = 0; i < mono.data.length; i++) {
       bytes.push(mono.data[i]);
     }
-    // Feed small vertical gap between sticker rows
-    bytes.push(0x1b, 0x4a, Math.min(64, Math.max(8, (cfg.gapMm || 2) * 8)));
+    bytes.push(0x1b, 0x4a, Math.min(64, Math.max(8, gap * 8)));
   };
 
   if (fullRowMono) {
@@ -438,16 +530,30 @@ export function buildEscPosBitmapStickers(
   }
 
   if (remainder > 0) {
-    const remCanvas = renderStickerRowCanvas(cfg, remainder, printerDotsW);
+    const remCanvas = renderStickerRowCanvas(cfg, remainder, targetDotsW);
     const remMono = canvasToMonochromeBytes(remCanvas, 1);
     pushRasterImage(remMono);
   }
 
-  // Feed 3 lines and cut if configured
-  bytes.push(0x1b, 0x64, 0x03);
-  if (autoCutter !== "none") {
-    bytes.push(0x1d, 0x56, autoCutter === "partial" ? 66 : 65, 3);
-  }
-
+  bytes.push(0x1b, 0x64, 0x02);
   return new Uint8Array(bytes);
+}
+
+export function buildBarcodePrinterPayload(
+  cfg: StickerPrintConfig,
+  language: BarcodeCommandLanguage
+): Uint8Array {
+  switch (language) {
+    case "tspl-bitmap":
+      return buildTsplBitmapStickers(cfg);
+    case "escpos":
+      return buildEscPosBitmapStickers(cfg);
+    case "zpl":
+      return buildZplStickers(cfg);
+    case "cpcl":
+      return buildCpclStickers(cfg);
+    case "tspl-native":
+    default:
+      return buildTsplNativeStickers(cfg);
+  }
 }
