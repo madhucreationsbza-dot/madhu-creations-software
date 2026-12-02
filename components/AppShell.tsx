@@ -87,6 +87,7 @@ export default function AppShell({ children }: AppShellProps) {
   }, []);
 
   const accessLevel = user ? getAccess(pathname || "/") : "none";
+  const isBlockedOrVerifying = !isAuthBypassRoute && (authLoading || !user || accessLevel === "none");
 
   // Client-side route guard backup on top of proxy.ts
   useEffect(() => {
@@ -103,24 +104,6 @@ export default function AppShell({ children }: AppShellProps) {
   // Login and Unauthorized pages render standalone without app chrome
   if (isAuthBypassRoute) {
     return <>{children}</>;
-  }
-
-  // Strictly block rendering any protected page until session & permission are verified
-  if (authLoading || !user || accessLevel === "none") {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-zinc-50 text-zinc-600 gap-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200">
-          {authLoading ? (
-            <RefreshCw className="h-5 w-5 animate-spin" />
-          ) : (
-            <Lock className="h-5 w-5" />
-          )}
-        </div>
-        <div className="text-xs font-medium text-zinc-700">
-          {authLoading ? "Verifying secure session..." : "Checking access permissions..."}
-        </div>
-      </div>
-    );
   }
 
   const isViewOnly = accessLevel === "view";
@@ -188,7 +171,23 @@ export default function AppShell({ children }: AppShellProps) {
   };
 
   return (
-    <div className="flex h-screen flex-col bg-white text-zinc-900 font-sans antialiased selection:bg-emerald-500 selection:text-white overflow-hidden">
+    <div className="flex h-screen flex-col bg-white text-zinc-900 font-sans antialiased selection:bg-emerald-500 selection:text-white overflow-hidden relative">
+      {/* Opaque security overlay while session/permission is verifying (keeps {children} mounted for Next.js Instant Navigation) */}
+      {isBlockedOrVerifying && (
+        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-zinc-50 text-zinc-600 gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200">
+            {authLoading ? (
+              <RefreshCw className="h-5 w-5 animate-spin" />
+            ) : (
+              <Lock className="h-5 w-5" />
+            )}
+          </div>
+          <div className="text-xs font-medium text-zinc-700">
+            {authLoading ? "Verifying secure session..." : "Checking access permissions..."}
+          </div>
+        </div>
+      )}
+
       {/* Top Header */}
       <Header
         onOpenPrinterModal={() => setIsPrinterModalOpen(true)}
@@ -219,7 +218,8 @@ export default function AppShell({ children }: AppShellProps) {
           )}
 
           <div
-            className="flex-1 min-h-0 flex flex-col"
+            className={`flex-1 min-h-0 flex flex-col ${isBlockedOrVerifying ? "invisible pointer-events-none" : ""}`}
+            aria-hidden={isBlockedOrVerifying}
             data-readonly={isViewOnly ? "true" : "false"}
             onSubmitCapture={handleViewOnlySubmitCapture}
             onClickCapture={handleViewOnlyClickCapture}

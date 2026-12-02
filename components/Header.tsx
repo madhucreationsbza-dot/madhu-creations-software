@@ -93,7 +93,7 @@ export default function Header({
         <span className="text-zinc-300 text-xs font-light select-none">/</span>
 
         {/* Store / Project Selector Dropdown */}
-        <div className="relative shrink-0">
+        {/* <div className="relative shrink-0">
           <button
             onClick={() => setIsProjectDropdownOpen(!isProjectDropdownOpen)}
             className="flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-zinc-800 hover:bg-zinc-100 cursor-pointer transition-colors"
@@ -127,13 +127,13 @@ export default function Header({
               ))}
             </div>
           )}
-        </div>
+        </div> */}
 
         {/* Separator */}
-        <span className="text-zinc-300 text-xs font-light select-none">/</span>
+        {/* <span className="text-zinc-300 text-xs font-light select-none">/</span> */}
 
         {/* Branch / Environment with PRODUCTION badge */}
-        <div className="relative shrink-0">
+        {/* <div className="relative shrink-0">
           <button
             onClick={() => setIsBranchDropdownOpen(!isBranchDropdownOpen)}
             className="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-zinc-800 hover:bg-zinc-100 cursor-pointer transition-colors"
@@ -166,7 +166,7 @@ export default function Header({
               </button>
             </div>
           )}
-        </div>
+        </div> */}
 
         {/* POS Billing Quick Launch Button */}
         {canUsePos && (
@@ -208,12 +208,12 @@ export default function Header({
       {/* Right side: Feedback, Search, Help, Notifications, Layout, Login Details Profile */}
       <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
         {/* Feedback Link */}
-        <button className="hidden md:inline-flex items-center rounded-md px-2 py-1 text-xs font-normal text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 cursor-pointer transition-colors">
+        {/* <button className="hidden md:inline-flex items-center rounded-md px-2 py-1 text-xs font-normal text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 cursor-pointer transition-colors">
           Feedback
-        </button>
+        </button> */}
 
         {/* Search input with Ctrl+K shortcut badge */}
-        <div className="relative hidden lg:flex items-center">
+        {/* <div className="relative hidden lg:flex items-center">
           <div className="flex items-center gap-2 rounded-md border border-zinc-200 bg-zinc-50/80 px-2.5 py-1 text-xs text-zinc-400 hover:border-zinc-300 cursor-pointer transition-colors w-44">
             <Search className="h-3.5 w-3.5 text-zinc-400" />
             <span className="text-zinc-400">Search...</span>
@@ -221,32 +221,32 @@ export default function Header({
               Ctrl K
             </kbd>
           </div>
-        </div>
+        </div> */}
 
         {/* Help icon button */}
-        <button 
+        {/* <button 
           className="flex h-7 w-7 items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 cursor-pointer transition-colors"
           title="Documentation & Guides"
         >
           <HelpCircle className="h-4 w-4" />
-        </button>
+        </button> */}
 
         {/* Notifications with indicator dot */}
-        <button 
+        {/* <button 
           className="relative flex h-7 w-7 items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 cursor-pointer transition-colors"
           title="Notifications"
         >
           <Bell className="h-4 w-4" />
           <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-emerald-500" />
-        </button>
+        </button> */}
 
         {/* Layout toggle icon */}
-        <button 
+        {/* <button 
           className="flex h-7 w-7 items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 cursor-pointer transition-colors"
           title="Layout Mode"
         >
           <LayoutGrid className="h-4 w-4" />
-        </button>
+        </button> */}
 
         {/* Login Details & Profile Menu */}
         <div className="relative ml-1">
