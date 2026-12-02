@@ -1,12 +1,16 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { useAuth, type AuthUser } from "@/components/AuthContext";
+import { usePwa } from "@/components/PwaContext";
 import {
   AlertCircle,
+  CheckCircle2,
+  Download,
   Eye,
   EyeOff,
   KeyRound,
@@ -14,7 +18,9 @@ import {
   Mail,
   Phone,
   RefreshCw,
+  Share,
   ShieldCheck,
+  Smartphone,
   UserCheck,
 } from "lucide-react";
 
@@ -32,6 +38,7 @@ function LoginFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setAuthenticatedUser } = useAuth();
+  const { isInstalled, isIos, canPromptInstall, triggerInstall } = usePwa();
 
   const [mode, setMode] = useState<LoginMode>("admin");
 
@@ -47,8 +54,42 @@ function LoginFormContent() {
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [installHint, setInstallHint] = useState<
+    null | { kind: "success" | "ios" | "manual" | "info"; text: string }
+  >(null);
+  const [installing, setInstalling] = useState(false);
 
   const requestedRedirect = getSafeRedirect(searchParams.get("redirect"));
+
+  const handleInstallClick = async () => {
+    setInstalling(true);
+    try {
+      const outcome = await triggerInstall();
+      if (outcome === "accepted" || outcome === "installed") {
+        setInstallHint({
+          kind: "success",
+          text: "Madhu Creations has been installed on this device.",
+        });
+      } else if (outcome === "ios") {
+        setInstallHint({
+          kind: "ios",
+          text: 'On iPhone / iPad: tap the Safari Share icon below, then choose "Add to Home Screen".',
+        });
+      } else if (outcome === "dismissed") {
+        setInstallHint({
+          kind: "info",
+          text: "Install cancelled. Click Install App again whenever you are ready.",
+        });
+      } else {
+        setInstallHint({
+          kind: "manual",
+          text: 'Click the Install icon in your browser address bar or open browser menu → "Install Madhu Creations".',
+        });
+      }
+    } finally {
+      setInstalling(false);
+    }
+  };
 
   const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -141,8 +182,15 @@ function LoginFormContent() {
       <div className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white shadow-xl overflow-hidden">
         {/* Brand Header */}
         <div className="border-b border-zinc-100 bg-zinc-50/70 px-6 py-6 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#107548]/10 text-[#107548] border border-emerald-200">
-            <Lock className="h-6 w-6" />
+          <div className="mx-auto mb-3 h-14 w-14 overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm">
+            <Image
+              src="/icons/icon-192x192.png"
+              alt="Madhu Creations App Icon"
+              width={56}
+              height={56}
+              className="h-full w-full object-cover"
+              priority
+            />
           </div>
           <h1 className="text-lg font-bold text-zinc-900 tracking-tight">Madhu Creations</h1>
           <p className="text-xs text-zinc-500 mt-1">
@@ -318,6 +366,74 @@ function LoginFormContent() {
             </button>
           </form>
         )}
+
+        {/* PWA Install Bar */}
+        <div className="border-t border-zinc-100 bg-emerald-50/50 px-6 py-4 space-y-2.5">
+          {isInstalled ? (
+            <div className="flex items-center justify-center gap-2 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs font-semibold text-[#107548]">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span>Running as Installed App (Auto-Updates Active)</span>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={handleInstallClick}
+              disabled={installing}
+              className="w-full flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-white px-3.5 py-2.5 text-left transition-all hover:border-[#107548] hover:bg-emerald-50/40 shadow-2xs cursor-pointer disabled:opacity-60"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-zinc-200 bg-white">
+                  <Image
+                    src="/icons/icon-96x96.png"
+                    alt="Madhu Creations"
+                    width={36}
+                    height={36}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-zinc-900 truncate">
+                    Install Madhu Creations App
+                  </div>
+                  <div className="text-[11px] text-zinc-500 truncate">
+                    {canPromptInstall
+                      ? "Ready for desktop & mobile one-click install"
+                      : isIos
+                        ? "Add to iPhone / iPad Home Screen"
+                        : "Fast app mode with automatic updates"}
+                  </div>
+                </div>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#107548] px-3 py-1.5 text-xs font-semibold text-white">
+                {installing ? (
+                  <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Download className="h-3.5 w-3.5" />
+                )}
+                <span>Install</span>
+              </span>
+            </button>
+          )}
+
+          {installHint && (
+            <div
+              className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-[11px] leading-relaxed ${
+                installHint.kind === "success"
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                  : "border-zinc-200 bg-white text-zinc-600"
+              }`}
+            >
+              {installHint.kind === "ios" ? (
+                <Share className="h-3.5 w-3.5 text-[#107548] shrink-0 mt-0.5" />
+              ) : installHint.kind === "success" ? (
+                <CheckCircle2 className="h-3.5 w-3.5 text-[#107548] shrink-0 mt-0.5" />
+              ) : (
+                <Smartphone className="h-3.5 w-3.5 text-[#107548] shrink-0 mt-0.5" />
+              )}
+              <span>{installHint.text}</span>
+            </div>
+          )}
+        </div>
 
         <div className="border-t border-zinc-100 bg-zinc-50/70 px-6 py-3 text-center text-[11px] text-zinc-500">
           Protected by Firebase Auth &amp; Role-Based URL Access Control

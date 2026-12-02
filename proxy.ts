@@ -5,6 +5,12 @@ import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/session";
 
 const PUBLIC_PATHS = [
   "/login",
+  "/manifest.webmanifest",
+  "/manifest.json",
+  "/sw.js",
+  "/icon",
+  "/apple-icon",
+  "/icons",
   "/api/auth/admin-login",
   "/api/auth/staff-login",
   "/api/auth/logout",
@@ -97,6 +103,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|sw\\.js|manifest\\.webmanifest|manifest\\.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };
