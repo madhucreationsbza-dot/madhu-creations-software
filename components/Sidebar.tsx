@@ -52,6 +52,7 @@ import {
   ArrowLeftRight,
   ShoppingBag,
   Building2,
+  TrendingUp,
 } from "lucide-react";
 
 function DragHandle({ handleProps }: { handleProps: DragHandleProps | null }) {
@@ -162,8 +163,9 @@ export default function Sidebar() {
   const showSalesSection = showPos || showSales || showEmployeeSales;
 
   const showPurchases = canView("/purchases");
+  const showPurchaseAnalytics = canView("/purchases/analytics");
   const showSuppliers = canView("/suppliers");
-  const showPurchaseSection = showPurchases || showSuppliers;
+  const showPurchaseSection = showPurchases || showPurchaseAnalytics || showSuppliers;
 
   const showReturns = canView("/returns");
   const showExchanges = canView("/exchanges");
@@ -657,20 +659,40 @@ export default function Sidebar() {
             </Link>
           </div>
         );
-      case "purchases":
+      case "purchases": {
+        const purchasesActive =
+          isActive("/purchases") && !isActive("/purchases/analytics");
         return (
           <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/purchases"
               className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
-                isActive("/purchases")
+                purchasesActive
                   ? "bg-zinc-100 text-zinc-900 font-semibold"
                   : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
               }`}
             >
-              <ShoppingBag className={`h-3.5 w-3.5 shrink-0 ${isActive("/purchases") ? "text-emerald-700" : "text-zinc-400"}`} />
+              <ShoppingBag className={`h-3.5 w-3.5 shrink-0 ${purchasesActive ? "text-emerald-700" : "text-zinc-400"}`} />
               <span>Purchases</span>
+            </Link>
+          </div>
+        );
+      }
+      case "purchase_analytics":
+        return (
+          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+            <DragHandle handleProps={dragHandleProps} />
+            <Link
+              href="/purchases/analytics"
+              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
+                isActive("/purchases/analytics")
+                  ? "bg-zinc-100 text-zinc-900 font-semibold"
+                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              }`}
+            >
+              <TrendingUp className={`h-3.5 w-3.5 shrink-0 ${isActive("/purchases/analytics") ? "text-emerald-700" : "text-zinc-400"}`} />
+              <span>Purchase Analytics</span>
             </Link>
           </div>
         );
@@ -741,6 +763,8 @@ export default function Sidebar() {
           return showExchanges;
         case "purchases":
           return showPurchases;
+        case "purchase_analytics":
+          return showPurchaseAnalytics;
         case "suppliers":
           return showSuppliers;
         default:

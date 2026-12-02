@@ -62,7 +62,7 @@ export const DEFAULT_SIDEBAR_ORDER: SidebarOrderConfig = {
       "employee_scan",
     ],
     sales_manager: ["pos", "sales", "employee_sales"],
-    purchase_manager: ["purchases", "suppliers"],
+    purchase_manager: ["purchases", "purchase_analytics", "suppliers"],
     return_exchange_manager: ["returns", "exchanges"],
   },
 };
