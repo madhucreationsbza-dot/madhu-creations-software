@@ -17,6 +17,7 @@ import {
 import { db } from "@/lib/firebase";
 import Toast, { type ToastMessage } from "@/components/Toast";
 import type { CustomerItem } from "@/components/CustomersView";
+import CustomerFormModal from "@/components/CustomerFormModal";
 import type { DiscountItem } from "@/components/DiscountManagerView";
 import type { EmployeeItem } from "@/components/EmployeesView";
 import type { ProductItem } from "@/components/ProductsView";
@@ -100,16 +101,9 @@ export default function PosBillingView() {
   // Toast
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
-  // New Customer form state
-  const [newCustomerForm, setNewCustomerForm] = useState({
-    customerName: "",
-    mobile: "",
-    city: "Secunderabad",
-    address: "",
-    email: "",
-    group: "Walk-in Retail Buyer",
-  });
-  const [savingCustomer, setSavingCustomer] = useState<boolean>(false);
+  // Customer search & modal state
+  const [customerSearchQuery, setCustomerSearchQuery] = useState<string>("");
+  const [showCustomerDropdown, setShowCustomerDropdown] = useState<boolean>(false);
   const [settlingBill, setSettlingBill] = useState<boolean>(false);
 
   // Load drafts from localStorage
@@ -619,58 +613,32 @@ export default function PosBillingView() {
     barcodeInputRef.current?.focus();
   };
 
-  // Save new customer from modal
-  const handleCreateCustomer = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newCustomerForm.customerName.trim() || !newCustomerForm.mobile.trim()) {
-      setToast({ type: "error", message: "Name and Mobile number are required." });
-      return;
-    }
-
-    setSavingCustomer(true);
-    try {
-      const custCode = `CUST-${Math.floor(10000 + Math.random() * 90000)}`;
-      const payload: Partial<CustomerItem> = {
-        customerName: newCustomerForm.customerName.trim(),
-        customerCode: custCode,
-        mobile: newCustomerForm.mobile.trim(),
-        city: newCustomerForm.city.trim() || "Secunderabad",
-        address: newCustomerForm.address.trim(),
-        email: newCustomerForm.email.trim(),
-        group: newCustomerForm.group,
-        branch: "Main Branch",
-        entryDate: new Date().toISOString().split("T")[0],
-      };
-
-      const docRef = await addDoc(collection(db, "customers"), sanitizeForFirestore(payload));
-      const createdCustomer: CustomerItem = {
-        id: docRef.id,
-        ...payload,
-      } as CustomerItem;
-
-      setCustomers([createdCustomer, ...customers]);
-      setSelectedCustomer(createdCustomer);
-      setShowAddCustomerModal(false);
-      setNewCustomerForm({
-        customerName: "",
-        mobile: "",
-        city: "Secunderabad",
-        address: "",
-        email: "",
-        group: "Walk-in Retail Buyer",
-      });
-
-      setToast({
-        type: "success",
-        message: `Customer ${createdCustomer.customerName} created and selected!`,
-      });
-    } catch (err) {
-      console.error("Error creating customer:", err);
-      setToast({ type: "error", message: "Failed to save customer." });
-    } finally {
-      setSavingCustomer(false);
-    }
+  // Handle customer created from full CustomerFormModal
+  const handleCustomerSavedFromModal = (createdCustomer: CustomerItem) => {
+    setCustomers((prev) => [createdCustomer, ...prev]);
+    setSelectedCustomer(createdCustomer);
+    setCustomerSearchQuery("");
+    setShowCustomerDropdown(false);
+    setToast({
+      type: "success",
+      message: `Customer ${createdCustomer.customerName} (${createdCustomer.customerCode}) created and selected!`,
+    });
   };
+
+  // Filter customers for searchable POS dropdown
+  const filteredCustomers = customerSearchQuery.trim()
+    ? customers
+        .filter((c) => {
+          const q = customerSearchQuery.toLowerCase().trim();
+          return (
+            c.customerName?.toLowerCase().includes(q) ||
+            c.mobile?.toLowerCase().includes(q) ||
+            c.customerCode?.toLowerCase().includes(q) ||
+            c.cardNo?.toLowerCase().includes(q)
+          );
+        })
+        .slice(0, 8)
+    : customers.slice(0, 8);
 
   // Filter products for dropdown
   const filteredProducts = productSearchQuery.trim()
@@ -991,24 +959,95 @@ export default function PosBillingView() {
                   </button>
                 </div>
               ) : (
-                <div className="space-y-1.5">
-                  <select
-                    onChange={(e) => {
-                      const c = customers.find((cust) => cust.id === e.target.value);
-                      if (c) setSelectedCustomer(c);
-                    }}
-                    value=""
-                    className="w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-800 focus:border-emerald-500 focus:outline-hidden cursor-pointer"
-                  >
-                    <option value="" disabled>
-                      Select Registered Customer (or choose Walk-in)...
-                    </option>
-                    {customers.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.customerName} - {c.mobile} ({c.group || "Customer"})
-                      </option>
-                    ))}
-                  </select>
+                <div className="space-y-1.5 relative">
+                  <div className="relative">
+                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
+                    <input
+                      type="text"
+                      placeholder="Search customer by name, mobile, or code..."
+                      value={customerSearchQuery}
+                      onChange={(e) => {
+                        setCustomerSearchQuery(e.target.value);
+                        setShowCustomerDropdown(true);
+                      }}
+                      onFocus={() => setShowCustomerDropdown(true)}
+                      className="w-full rounded-md border border-zinc-300 bg-white pl-8 pr-7 py-1.5 text-xs text-zinc-800 placeholder:text-zinc-400 focus:border-emerald-500 focus:outline-hidden"
+                    />
+                    {customerSearchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCustomerSearchQuery("");
+                          setShowCustomerDropdown(false);
+                        }}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 cursor-pointer"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  {showCustomerDropdown && (
+                    <div className="rounded-lg border border-zinc-200 bg-white shadow-lg max-h-48 overflow-y-auto divide-y divide-zinc-100">
+                      {filteredCustomers.length > 0 ? (
+                        <>
+                          {filteredCustomers.map((c) => (
+                            <button
+                              key={c.id}
+                              type="button"
+                              onClick={() => {
+                                setSelectedCustomer(c);
+                                setCustomerSearchQuery("");
+                                setShowCustomerDropdown(false);
+                              }}
+                              className="w-full text-left px-2.5 py-2 hover:bg-emerald-50/70 transition-colors flex items-center justify-between gap-2 cursor-pointer"
+                            >
+                              <div className="min-w-0">
+                                <div className="text-xs font-semibold text-zinc-900 truncate">
+                                  {c.customerName}
+                                </div>
+                                <div className="text-[10px] font-mono text-zinc-500">
+                                  {c.mobile} {c.customerCode ? `• ${c.customerCode}` : ""}
+                                </div>
+                              </div>
+                              <span className="text-[10px] text-emerald-700 font-medium shrink-0">
+                                {c.group || "Retail"}
+                              </span>
+                            </button>
+                          ))}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowCustomerDropdown(false);
+                              setShowAddCustomerModal(true);
+                            }}
+                            className="w-full text-left px-2.5 py-2 bg-zinc-50 hover:bg-emerald-50 text-[11px] font-semibold text-emerald-700 flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                            <span>Add New Customer</span>
+                          </button>
+                        </>
+                      ) : (
+                        <div className="p-3 text-center space-y-2">
+                          <div className="text-[11px] text-zinc-500">
+                            No customer found for &ldquo;{customerSearchQuery}&rdquo;
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowCustomerDropdown(false);
+                              setShowAddCustomerModal(true);
+                            }}
+                            className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-700 transition-colors cursor-pointer"
+                          >
+                            <UserPlus className="h-3.5 w-3.5" />
+                            <span>Add Customer</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   <div className="text-[10px] text-zinc-400 italic">
                     By default, sale is billed under Walk-in Retail Customer.
                   </div>
@@ -1242,120 +1281,16 @@ export default function PosBillingView() {
         </div>
       </div>
 
-      {/* ================= MODAL: ADD CUSTOMER ================= */}
-      {showAddCustomerModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-fadeIn">
-          <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-zinc-200 overflow-hidden">
-            <div className="px-5 py-4 border-b border-zinc-200 flex items-center justify-between bg-zinc-50">
-              <div className="flex items-center gap-2">
-                <div className="h-8 w-8 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center">
-                  <UserPlus className="h-4 w-4" />
-                </div>
-                <h3 className="text-sm font-bold text-zinc-900">Add New Customer</h3>
-              </div>
-              <button
-                onClick={() => setShowAddCustomerModal(false)}
-                className="h-7 w-7 rounded-lg hover:bg-zinc-200 flex items-center justify-center text-zinc-500 cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateCustomer} className="p-5 space-y-3.5 text-xs">
-              <div>
-                <label className="block text-zinc-700 font-semibold mb-1">
-                  Full Customer Name <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Ramesh Varma"
-                  value={newCustomerForm.customerName}
-                  onChange={(e) =>
-                    setNewCustomerForm({ ...newCustomerForm, customerName: e.target.value })
-                  }
-                  className="w-full rounded-lg border border-zinc-300 p-2 text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
-                />
-              </div>
-
-              <div>
-                <label className="block text-zinc-700 font-semibold mb-1">
-                  Mobile Number <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="tel"
-                  required
-                  placeholder="10-digit mobile number"
-                  value={newCustomerForm.mobile}
-                  onChange={(e) =>
-                    setNewCustomerForm({ ...newCustomerForm, mobile: e.target.value })
-                  }
-                  className="w-full rounded-lg border border-zinc-300 p-2 font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-zinc-700 font-semibold mb-1">City</label>
-                  <input
-                    type="text"
-                    value={newCustomerForm.city}
-                    onChange={(e) =>
-                      setNewCustomerForm({ ...newCustomerForm, city: e.target.value })
-                    }
-                    className="w-full rounded-lg border border-zinc-300 p-2 text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
-                  />
-                </div>
-                <div>
-                  <label className="block text-zinc-700 font-semibold mb-1">Group / Tier</label>
-                  <select
-                    value={newCustomerForm.group}
-                    onChange={(e) =>
-                      setNewCustomerForm({ ...newCustomerForm, group: e.target.value })
-                    }
-                    className="w-full rounded-lg border border-zinc-300 p-2 text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
-                  >
-                    <option value="Walk-in Retail Buyer">Walk-in Retail Buyer</option>
-                    <option value="Regular Customer">Regular Customer</option>
-                    <option value="VIP Elite Member">VIP Elite Member</option>
-                    <option value="Wholesale Client">Wholesale Client</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-zinc-700 font-semibold mb-1">Address / Street</label>
-                <input
-                  type="text"
-                  placeholder="Street / locality details"
-                  value={newCustomerForm.address}
-                  onChange={(e) =>
-                    setNewCustomerForm({ ...newCustomerForm, address: e.target.value })
-                  }
-                  className="w-full rounded-lg border border-zinc-300 p-2 text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
-                />
-              </div>
-
-              <div className="pt-2 flex justify-end gap-2 border-t border-zinc-100">
-                <button
-                  type="button"
-                  onClick={() => setShowAddCustomerModal(false)}
-                  className="px-4 py-2 rounded-lg border border-zinc-300 text-zinc-700 font-semibold hover:bg-zinc-50 cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingCustomer}
-                  className="px-4 py-2 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700 disabled:opacity-50 cursor-pointer shadow-xs"
-                >
-                  {savingCustomer ? "Saving..." : "Save & Select Customer"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {/* ================= MODAL: ADD CUSTOMER (Full Customers Page Form) ================= */}
+      <CustomerFormModal
+        isOpen={showAddCustomerModal}
+        mode="add"
+        prefillQuery={customerSearchQuery}
+        existingCustomers={customers}
+        onClose={() => setShowAddCustomerModal(false)}
+        onSaved={handleCustomerSavedFromModal}
+        onError={(msg) => setToast({ type: "error", message: msg })}
+      />
 
       {/* ================= MODAL: AVAILABLE COUPONS ================= */}
       {showCouponModal && (

@@ -173,9 +173,6 @@ export default function Sidebar() {
               <span className="font-medium">Product Manager</span>
             </div>
             <div className="flex items-center gap-1">
-              <span className="rounded bg-emerald-50 border border-emerald-200/50 px-1 py-0.2 text-[9px] font-semibold text-emerald-700">
-                CORE
-              </span>
               {productManagerOpen ? (
                 <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
               ) : (
@@ -269,9 +266,6 @@ export default function Sidebar() {
               <span className="font-medium">Stock Manager</span>
             </div>
             <div className="flex items-center gap-1">
-              <span className="rounded bg-emerald-50 border border-emerald-200/50 px-1 py-0.2 text-[9px] font-semibold text-emerald-700">
-                STOCK
-              </span>
               {stockManagerOpen ? (
                 <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
               ) : (
@@ -362,9 +356,6 @@ export default function Sidebar() {
               <span className="font-medium">Discount Manager</span>
             </div>
             <div className="flex items-center gap-1">
-              <span className="rounded bg-emerald-50 border border-emerald-200/50 px-1 py-0.2 text-[9px] font-semibold text-emerald-700">
-                PROMO
-              </span>
               {discountManagerOpen ? (
                 <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
               ) : (
@@ -461,9 +452,6 @@ export default function Sidebar() {
               <span className="font-medium">Employee Manager</span>
             </div>
             <div className="flex items-center gap-1">
-              <span className="rounded bg-emerald-50 border border-emerald-200/50 px-1 py-0.2 text-[9px] font-semibold text-emerald-700">
-                STAFF
-              </span>
               {employeeManagerOpen ? (
                 <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
               ) : (
@@ -539,9 +527,6 @@ export default function Sidebar() {
                   <QrCode className={`h-3.5 w-3.5 shrink-0 ${isActive("/employees/scan") ? "text-emerald-700" : "text-zinc-400"}`} />
                   <span>Scan Attendance</span>
                 </div>
-                <span className="rounded bg-emerald-100 text-emerald-800 px-1 py-0.2 text-[9px] font-mono font-bold">
-                  QR
-                </span>
               </Link>
             </div>
           )}
@@ -595,9 +580,6 @@ export default function Sidebar() {
                   <ShoppingCart className={`h-3.5 w-3.5 shrink-0 ${isActive("/pos") ? "text-emerald-700" : "text-zinc-400"}`} />
                   <span>POS Terminal</span>
                 </div>
-                <span className="rounded bg-emerald-100 text-emerald-800 px-1 py-0.2 text-[9px] font-mono font-bold">
-                  BILLING
-                </span>
               </Link>
 
               {/* Settled Bills / Sales */}

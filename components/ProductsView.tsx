@@ -22,6 +22,8 @@ import {
   Plus, 
   Search, 
   Trash2, 
+  Edit3,
+  Eye,
   RefreshCw, 
   ChevronLeft, 
   ChevronRight, 
@@ -31,6 +33,7 @@ import {
   FileSpreadsheet
 } from "lucide-react";
 import BulkUploadModal from "@/components/BulkUploadModal";
+import { EditProductModal, ViewProductModal } from "@/components/ProductModals";
 
 // Inline Barcode Icon
 function BarcodeIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
@@ -70,13 +73,23 @@ export interface ProductItem {
   gstRate?: number;
   taxType?: string;
   totalStock?: number;
+  inventory?: Array<{
+    locationId: string;
+    locationName: string;
+    type: "store" | "warehouse";
+    quantity: number;
+  }>;
   variants?: Array<{
     id: string;
     name: string;
+    color?: string;
+    size?: string;
     barcode?: string;
     shortcode?: string;
     salePrice: number;
     listPrice: number;
+    gstRate?: number;
+    taxType?: string;
     totalStock: number;
   }>;
   status?: string;
@@ -93,8 +106,10 @@ export default function ProductsView() {
   const [loading, setLoading] = useState<boolean>(true);
   const [searchQuery, setSearchQuery] = useState<string>("");
 
-  // Bulk Upload Modal State
+  // Bulk Upload & View/Edit Modal State
   const [isBulkUploadOpen, setIsBulkUploadOpen] = useState<boolean>(false);
+  const [viewingProduct, setViewingProduct] = useState<ProductItem | null>(null);
+  const [editingProduct, setEditingProduct] = useState<ProductItem | null>(null);
 
   // Toast Notification State
   const [toast, setToast] = useState<ToastMessage | null>(null);
@@ -168,6 +183,7 @@ export default function ProductsView() {
           gstRate: data.gstRate ?? 18,
           taxType: data.taxType || "inclusive",
           totalStock: data.totalStock ?? 0,
+          inventory: data.inventory || [],
           variants: data.variants || [],
           status: data.status || "Active",
           createdAt: data.createdAt || new Date().toISOString(),
@@ -395,7 +411,13 @@ export default function ProductsView() {
                     {/* Title, Shortcode & Barcode */}
                     <td className="px-3.5 py-2 border-r border-zinc-200/60 font-sans font-medium text-zinc-900">
                       <div className="flex flex-col">
-                        <span className="font-semibold text-zinc-900">{p.title}</span>
+                        <button
+                          type="button"
+                          onClick={() => setViewingProduct(p)}
+                          className="font-semibold text-zinc-900 hover:text-emerald-700 transition-colors text-left cursor-pointer"
+                        >
+                          {p.title}
+                        </button>
                         <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[10px] font-mono">
                           {p.shortcode && (
                             <span className="rounded bg-zinc-100 px-1.5 py-0.2 border border-zinc-200 text-zinc-700 font-semibold">
@@ -466,10 +488,27 @@ export default function ProductsView() {
                       </span>
                     </td>
 
-                    {/* Actions */}
+                    {/* Actions: View, Edit, Delete */}
                     <td className="px-3.5 py-2 text-right">
                       <div className="flex items-center justify-end gap-1 font-sans">
                         <button
+                          type="button"
+                          onClick={() => setViewingProduct(p)}
+                          className="rounded p-1 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 transition-colors cursor-pointer"
+                          title="View product details"
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingProduct(p)}
+                          className="rounded p-1 text-zinc-400 hover:text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer"
+                          title="Edit product"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => handleDeleteProduct(p.id, p.title)}
                           className="rounded p-1 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
                           title="Delete product"
@@ -536,6 +575,24 @@ export default function ProductsView() {
             message: `Successfully imported ${importedCount} products into your catalog!`,
           });
         }}
+      />
+
+      {/* View Product Modal */}
+      <ViewProductModal
+        product={viewingProduct}
+        onClose={() => setViewingProduct(null)}
+        onEdit={(p) => setEditingProduct(p)}
+      />
+
+      {/* Edit Product Modal */}
+      <EditProductModal
+        product={editingProduct}
+        onClose={() => setEditingProduct(null)}
+        onUpdated={(updated) => {
+          setProducts((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+          setToast({ type: "success", message: `Product "${updated.title}" updated successfully!` });
+        }}
+        onError={(msg) => setToast({ type: "error", message: msg })}
       />
 
       {/* Floating Supabase Toast */}

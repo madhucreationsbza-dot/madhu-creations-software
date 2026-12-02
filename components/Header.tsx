@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import { 
-  Zap, 
   ChevronDown, 
   ChevronsUpDown, 
   Search, 
@@ -11,13 +10,12 @@ import {
   Bell, 
   LayoutGrid, 
   Printer, 
+  ShoppingCart,
   LogOut, 
   User, 
   ShieldCheck, 
   Store, 
-  Check, 
-  ExternalLink,
-  Sparkles
+  Check
 } from "lucide-react";
 
 interface HeaderProps {
@@ -149,6 +147,16 @@ export default function Header({
             </div>
           )}
         </div>
+
+        {/* POS Billing Quick Launch Button */}
+        <Link
+          href="/pos"
+          className="group flex items-center gap-1.5 rounded-full border border-emerald-600/30 bg-emerald-50 hover:bg-emerald-100 px-3 py-1 text-xs font-semibold text-[#107548] shadow-2xs transition-all active:scale-95 shrink-0 ml-1 cursor-pointer"
+          title="Open POS Billing Terminal"
+        >
+          <ShoppingCart className="h-3.5 w-3.5 transition-transform group-hover:scale-110" />
+          <span>POS</span>
+        </Link>
 
         {/* Connect Printer Button (Supabase Pill Button Style) */}
         <button
