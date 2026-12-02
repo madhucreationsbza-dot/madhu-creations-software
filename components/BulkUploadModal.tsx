@@ -31,6 +31,7 @@ import { generate8DigitBarcode } from "@/components/AddProductView";
 interface ParsedProduct {
   title: string;
   category: string;
+  brand: string;
   sku: string;
   barcode: string;
   shortcode: string;
@@ -115,6 +116,7 @@ export default function BulkUploadModal({ isOpen, onClose, onUploadSuccess }: Bu
       const normalized: ParsedProduct[] = rawRows.map((row, index) => {
         const titleVal = getVal(row, ["Product Title", "Title", "Name", "Product Name", "product_title"]);
         const catVal = getVal(row, ["Category", "Category Name", "category"]);
+        const brandVal = getVal(row, ["Brand", "Brand Name", "brand", "brand_name", "Manufacturer"]);
         const skuVal = getVal(row, ["SKU", "sku", "Item Code", "Code"]);
         const barcodeVal = getVal(row, ["Barcode", "barcode", "Bar Code", "EAN"]);
         const shortcodeVal = getVal(row, ["Shortcode", "shortcode", "Short Code", "Code"]);
@@ -140,6 +142,7 @@ export default function BulkUploadModal({ isOpen, onClose, onUploadSuccess }: Bu
 
         const title = String(titleVal || `Product ${index + 1}`).trim();
         const category = String(catVal || "General").trim();
+        const brand = String(brandVal || "").trim();
         const sku = String(skuVal || `SKU-${Date.now().toString().slice(-6)}-${index + 1}`).trim();
         const shortcode = String(shortcodeVal || "").trim();
         const taxType = String(taxTypeVal || "inclusive").toLowerCase().includes("ex") ? "exclusive" : "inclusive";
@@ -149,6 +152,7 @@ export default function BulkUploadModal({ isOpen, onClose, onUploadSuccess }: Bu
         return {
           title,
           category,
+          brand,
           sku,
           barcode: cleanBarcode,
           shortcode,
@@ -203,28 +207,45 @@ export default function BulkUploadModal({ isOpen, onClose, onUploadSuccess }: Bu
 
     try {
       setIsUploading(true);
-      setUploadProgress({ current: 0, total: parsedProducts.length, stage: "Syncing categories..." });
+      setUploadProgress({ current: 0, total: parsedProducts.length, stage: "Syncing categories & brands..." });
 
-      // Step 1: Pre-fetch and synchronize categories
-      const catSnap = await getDocs(collection(db, "categories"));
+      // Step 1: Pre-fetch and synchronize categories & brands
+      const [catSnap, brandSnap] = await Promise.all([
+        getDocs(collection(db, "categories")),
+        getDocs(collection(db, "brands")),
+      ]);
+
       const categoryMap = new Map<string, string>();
       catSnap.forEach((docSnap) => {
         const data = docSnap.data();
         if (data.name) {
-          categoryMap.set(data.name.toLowerCase().trim(), docSnap.id);
+          categoryMap.set(String(data.name).toLowerCase().trim(), docSnap.id);
         }
       });
 
-      // Find unique categories in parsedProducts that don't exist yet
+      const brandMap = new Map<string, string>();
+      brandSnap.forEach((docSnap) => {
+        const data = docSnap.data();
+        if (data.name) {
+          brandMap.set(String(data.name).toLowerCase().trim(), docSnap.id);
+        }
+      });
+
+      // Find unique categories & brands in parsedProducts that don't exist yet
       const missingCategories = new Set<string>();
+      const missingBrands = new Set<string>();
       parsedProducts.forEach((p) => {
         const catKey = p.category.toLowerCase().trim();
         if (catKey && !categoryMap.has(catKey)) {
           missingCategories.add(p.category.trim());
         }
+        const brandKey = p.brand.toLowerCase().trim();
+        if (brandKey && !brandMap.has(brandKey)) {
+          missingBrands.add(p.brand.trim());
+        }
       });
 
-      // Insert missing categories so category dropdowns stay completely in sync
+      // Insert missing categories & brands so dropdowns stay completely in sync
       const nowIso = new Date().toISOString();
       for (const newCatName of Array.from(missingCategories)) {
         try {
@@ -236,6 +257,19 @@ export default function BulkUploadModal({ isOpen, onClose, onUploadSuccess }: Bu
           categoryMap.set(newCatName.toLowerCase().trim(), newDoc.id);
         } catch (e) {
           console.warn("Could not auto-add category:", newCatName, e);
+        }
+      }
+
+      for (const newBrandName of Array.from(missingBrands)) {
+        try {
+          const newDoc = await addDoc(collection(db, "brands"), {
+            name: newBrandName,
+            status: "Active",
+            createdAt: nowIso,
+          });
+          brandMap.set(newBrandName.toLowerCase().trim(), newDoc.id);
+        } catch (e) {
+          console.warn("Could not auto-add brand:", newBrandName, e);
         }
       }
 
@@ -252,12 +286,17 @@ export default function BulkUploadModal({ isOpen, onClose, onUploadSuccess }: Bu
         for (const item of chunk) {
           const prodRef = doc(collection(db, "products"));
           const matchedCatId = categoryMap.get(item.category.toLowerCase().trim()) || "";
+          const matchedBrandId = item.brand
+            ? brandMap.get(item.brand.toLowerCase().trim()) || ""
+            : "";
 
           const productDoc = {
             title: item.title,
             description: item.description,
             categoryId: matchedCatId,
             categoryName: item.category,
+            brandId: matchedBrandId,
+            brandName: item.brand,
             shortcode: item.shortcode,
             barcode: item.barcode,
             sku: item.sku,
@@ -513,6 +552,7 @@ export default function BulkUploadModal({ isOpen, onClose, onUploadSuccess }: Bu
                         <th className="py-2 px-3">#</th>
                         <th className="py-2 px-3">Product Title</th>
                         <th className="py-2 px-3">Category</th>
+                        <th className="py-2 px-3">Brand</th>
                         <th className="py-2 px-3 font-mono">Barcode</th>
                         <th className="py-2 px-3 font-mono">SKU</th>
                         <th className="py-2 px-3 text-right">MRP</th>
@@ -529,6 +569,7 @@ export default function BulkUploadModal({ isOpen, onClose, onUploadSuccess }: Bu
                             {p.title}
                           </td>
                           <td className="py-2 px-3 text-zinc-600">{p.category}</td>
+                          <td className="py-2 px-3 text-zinc-600">{p.brand || "—"}</td>
                           <td className="py-2 px-3 font-mono text-[11px] text-emerald-700 font-semibold">{p.barcode}</td>
                           <td className="py-2 px-3 font-mono text-[11px] text-zinc-500">{p.sku}</td>
                           <td className="py-2 px-3 text-right font-mono text-zinc-500 line-through">₹{p.listPrice}</td>

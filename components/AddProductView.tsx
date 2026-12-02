@@ -92,6 +92,11 @@ interface CategoryOption {
   name: string;
 }
 
+interface BrandOption {
+  id: string;
+  name: string;
+}
+
 interface LocationOption {
   id: string;
   name: string;
@@ -125,6 +130,8 @@ export default function AddProductView() {
   const [description, setDescription] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [brandId, setBrandId] = useState("");
+  const [brands, setBrands] = useState<BrandOption[]>([]);
   const [shortcode, setShortcode] = useState("");
   const [barcode, setBarcode] = useState("");
   const [sku, setSku] = useState("");
@@ -184,7 +191,14 @@ export default function AddProductView() {
           catList.push({ id: doc.id, name: doc.data().name || "Unnamed Category" });
         });
         setCategories(catList);
-        // Do NOT select any category by default
+
+        const brandSnap = await getDocs(collection(db, "brands"));
+        const brandList: BrandOption[] = [];
+        brandSnap.forEach((doc) => {
+          brandList.push({ id: doc.id, name: doc.data().name || "Unnamed Brand" });
+        });
+        setBrands(brandList);
+        // Do NOT select any category or brand by default
 
         const storesSnap = await getDocs(collection(db, "stores"));
         const locList: LocationOption[] = [];
@@ -569,6 +583,7 @@ export default function AddProductView() {
 
       setUploadProgressMsg("Saving product record to database...");
       const categoryObj = categories.find((c) => c.id === categoryId);
+      const brandObj = brands.find((b) => b.id === brandId);
       const createdAt = new Date().toISOString();
 
       const productPayload: Record<string, unknown> = {
@@ -576,6 +591,8 @@ export default function AddProductView() {
         description: description.trim(),
         categoryId,
         categoryName: categoryObj?.name || "General",
+        brandId,
+        brandName: brandObj?.name || "",
         shortcode: shortcode.trim(),
         barcode: barcode.trim(),
         sku: sku.trim() || `SKU-${Date.now().toString().slice(-6)}`,
@@ -632,6 +649,7 @@ export default function AddProductView() {
       setTitle("");
       setDescription("");
       setCategoryId("");
+      setBrandId("");
       setShortcode("");
       setBarcode(generate8DigitBarcode());
       setSku("");
@@ -672,10 +690,15 @@ export default function AddProductView() {
     }
   };
 
-  // Convert categories list to DropdownOption format
+  // Convert categories and brands lists to DropdownOption format
   const categoryOptions: DropdownOption[] = categories.map((c) => ({
     value: c.id,
     label: c.name,
+  }));
+
+  const brandOptions: DropdownOption[] = brands.map((b) => ({
+    value: b.id,
+    label: b.name,
   }));
 
   return (
@@ -766,7 +789,7 @@ export default function AddProductView() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div className="md:col-span-2 space-y-1.5">
               <label className="block text-xs font-medium text-zinc-700">
                 Product Title <span className="text-rose-500">*</span>
@@ -796,7 +819,22 @@ export default function AddProductView() {
               />
             </div>
 
-            <div className="md:col-span-3 space-y-1.5">
+            {/* Custom Searchable Dropdown for Brand */}
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-zinc-700">
+                Brand
+              </label>
+              <SearchableDropdown
+                allowClear
+                options={brandOptions}
+                value={brandId}
+                onChange={(val) => setBrandId(val)}
+                placeholder="Search or select brand..."
+                searchPlaceholder="Filter brands..."
+              />
+            </div>
+
+            <div className="md:col-span-4 space-y-1.5">
               <label className="block text-xs font-medium text-zinc-700">
                 Product Description
               </label>

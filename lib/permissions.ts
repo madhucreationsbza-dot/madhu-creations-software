@@ -19,6 +19,7 @@ export const SOFTWARE_PAGES: SoftwarePageDef[] = [
   { key: "/products", label: "Products", group: "Product Manager", description: "Product catalog (Edit also allows Add Product)" },
   { key: "/products/barcode", label: "Barcode Generator", group: "Product Manager", description: "Search products and print custom barcode stickers" },
   { key: "/categories", label: "Categories", group: "Product Manager", description: "Product categories and tax groups" },
+  { key: "/brands", label: "Brands", group: "Product Manager", description: "Product brands and manufacturer directory" },
   { key: "/variants", label: "Variants", group: "Product Manager", description: "Sizes, colors, and variant attributes" },
   { key: "/inventory", label: "Inventory Stock", group: "Stock Manager", description: "Multi-location inventory matrix" },
   { key: "/store-room", label: "Store Room", group: "Stock Manager", description: "Store room and shelf locations" },

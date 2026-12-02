@@ -86,6 +86,7 @@ export default function Sidebar() {
 
   const [productCount, setProductCount] = useState<number | null>(null);
   const [categoryCount, setCategoryCount] = useState<number | null>(null);
+  const [brandCount, setBrandCount] = useState<number | null>(null);
   const [variantCount, setVariantCount] = useState<number | null>(null);
   const [storeCount, setStoreCount] = useState<number | null>(null);
   const [warehouseCount, setWarehouseCount] = useState<number | null>(null);
@@ -114,6 +115,7 @@ export default function Sidebar() {
 
     let unsubProd: () => void = () => {};
     let unsubCat: () => void = () => {};
+    let unsubBrand: () => void = () => {};
     let unsubVar: () => void = () => {};
     let unsubStores: () => void = () => {};
     let unsubWarehouses: () => void = () => {};
@@ -130,6 +132,10 @@ export default function Sidebar() {
       unsubCat = onSnapshot(collection(db, "categories"), (snap) => {
         setCategoryCount(snap.size);
       }, (err) => console.warn("Category listener notice:", err));
+
+      unsubBrand = onSnapshot(collection(db, "brands"), (snap) => {
+        setBrandCount(snap.size);
+      }, (err) => console.warn("Brand listener notice:", err));
 
       unsubVar = onSnapshot(collection(db, "variants"), (snap) => {
         setVariantCount(snap.size);
@@ -173,6 +179,7 @@ export default function Sidebar() {
     return () => {
       unsubProd();
       unsubCat();
+      unsubBrand();
       unsubVar();
       unsubStores();
       unsubWarehouses();
@@ -192,8 +199,9 @@ export default function Sidebar() {
   const showProducts = canView("/products");
   const showBarcodeGenerator = canView("/products/barcode");
   const showCategories = canView("/categories");
+  const showBrands = canView("/brands");
   const showVariants = canView("/variants");
-  const showProductSection = showProducts || showCategories || showVariants;
+  const showProductSection = showProducts || showCategories || showBrands || showVariants;
 
   const showInventory = canView("/inventory");
   const showStoreRoom = canView("/store-room");
@@ -225,7 +233,8 @@ export default function Sidebar() {
   const showLogs = canView("/logs");
   const showSettings = canView("/settings");
 
-  const isProductManagerActive = isActive("/products") || isActive("/categories") || isActive("/variants");
+  const isProductManagerActive =
+    isActive("/products") || isActive("/categories") || isActive("/brands") || isActive("/variants");
   const isStockManagerActive =
     isActive("/inventory") ||
     isActive("/store-room") ||
@@ -391,6 +400,31 @@ export default function Sidebar() {
                 className="text-[10px] text-emerald-700 font-mono font-medium bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200/50"
               >
                 {categoryCount !== null ? categoryCount : "—"}
+              </span>
+            </Link>
+          </div>
+        );
+      case "brands":
+        return (
+          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+            <DragHandle handleProps={dragHandleProps} />
+            <Link
+              href="/brands"
+              className={`flex-1 flex items-center justify-between rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
+                isActive("/brands")
+                  ? "bg-zinc-100 text-zinc-900 font-semibold"
+                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <Award className={`h-3.5 w-3.5 shrink-0 ${isActive("/brands") ? "text-zinc-900" : "text-zinc-400"}`} />
+                <span>Brands</span>
+              </div>
+              <span
+                suppressHydrationWarning
+                className="text-[10px] text-emerald-700 font-mono font-medium bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200/50"
+              >
+                {brandCount !== null ? brandCount : "—"}
               </span>
             </Link>
           </div>
@@ -746,6 +780,8 @@ export default function Sidebar() {
           return showProducts;
         case "categories":
           return showCategories;
+        case "brands":
+          return showBrands;
         case "variants":
           return showVariants;
         case "inventory":

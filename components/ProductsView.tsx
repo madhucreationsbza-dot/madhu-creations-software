@@ -64,6 +64,8 @@ export interface ProductItem {
   description?: string;
   categoryId?: string;
   categoryName?: string;
+  brandId?: string;
+  brandName?: string;
   shortcode?: string;
   barcode?: string;
   sku?: string;
@@ -176,6 +178,8 @@ export default function ProductsView() {
           description: data.description || "",
           categoryId: data.categoryId || "",
           categoryName: data.categoryName || "General",
+          brandId: data.brandId || "",
+          brandName: data.brandName || "",
           shortcode: data.shortcode || "",
           barcode: data.barcode || "",
           sku: data.sku || "",
@@ -453,12 +457,19 @@ export default function ProductsView() {
                       </div>
                     </td>
 
-                    {/* Category */}
+                    {/* Category & Brand */}
                     <td className="px-3.5 py-2 border-r border-zinc-200/60 font-sans text-zinc-700">
-                      <span className="inline-flex items-center gap-1 rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] text-zinc-700">
-                        <Tag className="h-3 w-3 text-zinc-400" />
-                        <span>{p.categoryName || "General"}</span>
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1">
+                        <span className="inline-flex items-center gap-1 rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] text-zinc-700">
+                          <Tag className="h-3 w-3 text-zinc-400" />
+                          <span>{p.categoryName || "General"}</span>
+                        </span>
+                        {p.brandName && (
+                          <span className="inline-flex items-center rounded bg-emerald-50 border border-emerald-200/60 px-1.5 py-0.5 text-[10px] font-medium text-[#107548]">
+                            {p.brandName}
+                          </span>
+                        )}
+                      </div>
                     </td>
 
                     {/* Type: Simple or Variants */}

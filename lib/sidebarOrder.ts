@@ -44,7 +44,7 @@ export const DEFAULT_SIDEBAR_ORDER: SidebarOrderConfig = {
     "logs",
   ],
   subItems: {
-    product_manager: ["products", "categories", "variants"],
+    product_manager: ["products", "categories", "brands", "variants"],
     stock_manager: ["inventory", "store_room", "store_requests", "stock_transfer"],
     discount_manager: [
       "discounts_all",

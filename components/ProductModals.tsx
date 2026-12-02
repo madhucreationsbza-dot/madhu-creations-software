@@ -86,10 +86,17 @@ export function ViewProductModal({ product, canEdit = true, onClose, onEdit }: V
           {/* Core Summary Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-3">
-              <div className="text-[10px] font-semibold uppercase text-zinc-400">Category</div>
-              <div className="mt-1 font-semibold text-zinc-900 flex items-center gap-1">
-                <Tag className="h-3 w-3 text-zinc-400" />
-                <span>{product.categoryName || "General"}</span>
+              <div className="text-[10px] font-semibold uppercase text-zinc-400">Category &amp; Brand</div>
+              <div className="mt-1 font-semibold text-zinc-900 flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1">
+                  <Tag className="h-3 w-3 text-zinc-400" />
+                  <span>{product.categoryName || "General"}</span>
+                </span>
+                {product.brandName && (
+                  <span className="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 text-[10px] font-semibold text-[#107548]">
+                    {product.brandName}
+                  </span>
+                )}
               </div>
             </div>
 
@@ -268,11 +275,14 @@ function EditProductModalInner({
   onError: (msg: string) => void;
 }) {
   const [categories, setCategories] = useState<Array<{ id: string; name: string }>>([]);
+  const [brands, setBrands] = useState<Array<{ id: string; name: string }>>([]);
 
   const [title, setTitle] = useState(product.title || "");
   const [description, setDescription] = useState(product.description || "");
   const [categoryId, setCategoryId] = useState(product.categoryId || "");
   const [categoryName, setCategoryName] = useState(product.categoryName || "General");
+  const [brandId, setBrandId] = useState(product.brandId || "");
+  const [brandName, setBrandName] = useState(product.brandName || "");
   const [shortcode, setShortcode] = useState(product.shortcode || "");
   const [barcode, setBarcode] = useState(product.barcode || "");
   const [sku, setSku] = useState(product.sku || "");
@@ -309,19 +319,29 @@ function EditProductModalInner({
 
   useEffect(() => {
     let cancelled = false;
-    async function loadCategories() {
+    async function loadMeta() {
       try {
-        const snap = await getDocs(collection(db, "categories"));
-        const list: Array<{ id: string; name: string }> = [];
-        snap.forEach((d) => {
-          list.push({ id: d.id, name: d.data().name || "General" });
+        const [catSnap, brandSnap] = await Promise.all([
+          getDocs(collection(db, "categories")),
+          getDocs(collection(db, "brands")),
+        ]);
+        const catList: Array<{ id: string; name: string }> = [];
+        catSnap.forEach((d) => {
+          catList.push({ id: d.id, name: d.data().name || "General" });
         });
-        if (!cancelled) setCategories(list);
+        const brandList: Array<{ id: string; name: string }> = [];
+        brandSnap.forEach((d) => {
+          brandList.push({ id: d.id, name: d.data().name || "" });
+        });
+        if (!cancelled) {
+          setCategories(catList);
+          setBrands(brandList);
+        }
       } catch {
-        // Ignore category fetch failures
+        // Ignore fetch failures
       }
     }
-    loadCategories();
+    loadMeta();
     return () => {
       cancelled = true;
     };
@@ -365,12 +385,16 @@ function EditProductModalInner({
 
       const matchedCat = categories.find((c) => c.id === categoryId);
       const resolvedCategoryName = matchedCat?.name || categoryName || "General";
+      const matchedBrand = brands.find((b) => b.id === brandId);
+      const resolvedBrandName = brandId ? matchedBrand?.name || brandName || "" : "";
 
       const updatePayload: Record<string, unknown> = {
         title: title.trim(),
         description: description.trim(),
         categoryId,
         categoryName: resolvedCategoryName,
+        brandId,
+        brandName: resolvedBrandName,
         shortcode: shortcode.trim(),
         barcode: barcode.trim(),
         sku: sku.trim(),
@@ -423,6 +447,8 @@ function EditProductModalInner({
         description: description.trim(),
         categoryId,
         categoryName: resolvedCategoryName,
+        brandId,
+        brandName: resolvedBrandName,
         shortcode: shortcode.trim(),
         barcode: barcode.trim(),
         sku: sku.trim(),
@@ -489,7 +515,7 @@ function EditProductModalInner({
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-3 gap-3">
               <div>
                 <label className="block font-semibold text-zinc-700 mb-1">Category</label>
                 <SearchableDropdown
@@ -505,6 +531,22 @@ function EditProductModalInner({
                     { value: "", label: categoryName || "General" },
                     ...categories.map((cat) => ({ value: cat.id, label: cat.name })),
                   ]}
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-zinc-700 mb-1">Brand</label>
+                <SearchableDropdown
+                  allowClear
+                  value={brandId}
+                  onChange={(id) => {
+                    setBrandId(id);
+                    const found = brands.find((b) => b.id === id);
+                    setBrandName(found ? found.name : "");
+                  }}
+                  placeholder={brandName || "Select Brand..."}
+                  searchPlaceholder="Search brands..."
+                  options={brands.map((b) => ({ value: b.id, label: b.name }))}
                 />
               </div>
 

@@ -3,6 +3,7 @@
 export interface ExcelProductRow {
   "Product Title": string;
   "Category": string;
+  "Brand"?: string;
   "SKU": string;
   "Barcode": string;
   "Shortcode": string;
@@ -1431,15 +1432,75 @@ export const SAMPLE_100_PRODUCTS: ExcelProductRow[] = [
   }
 ];
 
+function inferSampleBrand(title: string): string {
+  const knownMultiWord = [
+    "India Gate",
+    "Tata Sampann",
+    "Tata Salt",
+    "Tata Tea",
+    "Mother Dairy",
+    "Coca-Cola",
+    "Haldiram's",
+    "Paper Boat",
+    "Red Label",
+    "Cadbury",
+    "Parle",
+    "Britannia",
+    "Fortune",
+    "Aashirvaad",
+    "MDH",
+    "Everest",
+    "Maggie",
+    "Maggi",
+    "Nestle",
+    "Amul",
+    "Surf Excel",
+    "Colgate",
+    "Dettol",
+    "Lifebuoy",
+    "Dove",
+    "Classmate",
+    "Reynolds",
+    "Logitech",
+    "Philips",
+    "Levi's",
+    "Raymond",
+    "Allen Solly",
+    "Van Heusen",
+    "Peter England",
+  ];
+  const lower = title.toLowerCase();
+  for (const b of knownMultiWord) {
+    if (lower.startsWith(b.toLowerCase())) return b;
+  }
+  return title.split(/\s+/)[0] || "Madhu Creations";
+}
+
 // Helper to trigger browser download of the 100 Sample Products Excel File
 export async function download100SampleProductsExcel() {
   const XLSX = await import("xlsx");
-  const worksheet = XLSX.utils.json_to_sheet(SAMPLE_100_PRODUCTS);
+  const rowsWithBrand = SAMPLE_100_PRODUCTS.map((row) => ({
+    "Product Title": row["Product Title"],
+    "Category": row["Category"],
+    "Brand": row["Brand"] || inferSampleBrand(row["Product Title"]),
+    "SKU": row["SKU"],
+    "Barcode": row["Barcode"],
+    "Shortcode": row["Shortcode"],
+    "MRP / List Price": row["MRP / List Price"],
+    "Sale Price": row["Sale Price"],
+    "GST Rate (%)": row["GST Rate (%)"],
+    "Tax Type": row["Tax Type"],
+    "Opening Stock": row["Opening Stock"],
+    "Status": row["Status"],
+    "Description": row["Description"],
+  }));
+  const worksheet = XLSX.utils.json_to_sheet(rowsWithBrand);
 
   // Set column widths for beautiful Excel formatting
   worksheet["!cols"] = [
     { wch: 38 }, // Title
     { wch: 22 }, // Category
+    { wch: 18 }, // Brand
     { wch: 15 }, // SKU
     { wch: 14 }, // Barcode
     { wch: 15 }, // Shortcode
