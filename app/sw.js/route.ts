@@ -6,37 +6,39 @@ declare global {
   var __mcSwBootVersion: string | undefined;
 }
 
-function getBuildVersion(): string {
-  if (process.env.NODE_ENV === "development") {
-    return "dev-v1";
+function getBuildVersion(): { version: string; isProd: boolean } {
+  const isProd = process.env.NODE_ENV === "production";
+  if (!isProd) {
+    return { version: "dev-nocache-v2", isProd: false };
   }
 
   try {
     const buildIdPath = path.join(process.cwd(), ".next", "BUILD_ID");
     if (fs.existsSync(buildIdPath)) {
       const id = fs.readFileSync(buildIdPath, "utf8").trim();
-      if (id) return id;
+      if (id) return { version: id, isProd: true };
     }
   } catch {
     // Fallback below if filesystem read fails
   }
 
   if (process.env.VERCEL_GIT_COMMIT_SHA) {
-    return process.env.VERCEL_GIT_COMMIT_SHA.slice(0, 12);
+    return { version: process.env.VERCEL_GIT_COMMIT_SHA.slice(0, 12), isProd: true };
   }
 
   if (!globalThis.__mcSwBootVersion) {
     globalThis.__mcSwBootVersion = Date.now().toString(36);
   }
-  return globalThis.__mcSwBootVersion;
+  return { version: globalThis.__mcSwBootVersion, isProd: true };
 }
 
 export async function GET() {
   await connection();
-  const version = getBuildVersion();
+  const { version, isProd } = getBuildVersion();
 
   const swScript = `/* Madhu Creations Auto-Updating Service Worker */
 const SW_VERSION = ${JSON.stringify(version)};
+const IS_PROD = ${JSON.stringify(isProd)};
 const CACHE_PREFIX = "mc-pwa-";
 const CACHE_NAME = CACHE_PREFIX + SW_VERSION;
 const CORE_ICONS = [
@@ -95,8 +97,9 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/") || url.pathname === "/sw.js") return;
 
-  // Content-hashed static assets: cache-first for fast boot
-  if (url.pathname.startsWith("/_next/static/")) {
+  // In production only: content-hashed _next/static assets can be cached for fast boot.
+  // In development, never intercept _next/static so HMR/edits always load live!
+  if (IS_PROD && url.pathname.startsWith("/_next/static/")) {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {
         const cached = await cache.match(request);

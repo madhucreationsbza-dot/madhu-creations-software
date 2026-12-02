@@ -1,6 +1,7 @@
 export type TopLevelMenuId =
   | "dashboard"
   | "product_manager"
+  | "barcode_generator"
   | "stock_manager"
   | "discount_manager"
   | "employee_manager"
@@ -28,6 +29,7 @@ export const DEFAULT_SIDEBAR_ORDER: SidebarOrderConfig = {
   topLevel: [
     "dashboard",
     "product_manager",
+    "barcode_generator",
     "stock_manager",
     "discount_manager",
     "employee_manager",
@@ -69,9 +71,16 @@ function mergeOrderedIds<T extends string>(saved: unknown, defaults: readonly T[
       result.push(item as T);
     }
   }
-  for (const def of defaults) {
+  for (let i = 0; i < defaults.length; i++) {
+    const def = defaults[i];
     if (!result.includes(def)) {
-      result.push(def);
+      const prevDef = i > 0 ? defaults[i - 1] : null;
+      const prevIdx = prevDef ? result.indexOf(prevDef) : -1;
+      if (prevIdx !== -1) {
+        result.splice(prevIdx + 1, 0, def);
+      } else {
+        result.push(def);
+      }
     }
   }
   return result;

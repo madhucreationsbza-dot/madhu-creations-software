@@ -15,6 +15,7 @@ export const SOFTWARE_PAGES: SoftwarePageDef[] = [
   { key: "/sales", label: "Sales & Invoices", group: "Sales & Billing", description: "Sales ledger, A4 invoices, and thermal receipts" },
   { key: "/sales/employee-sales", label: "Employee Sales", group: "Sales & Billing", description: "Staff-wise sales attribution" },
   { key: "/products", label: "Products", group: "Product Manager", description: "Product catalog (Edit also allows Add Product)" },
+  { key: "/products/barcode", label: "Barcode Generator", group: "Product Manager", description: "Search products and print custom barcode stickers" },
   { key: "/categories", label: "Categories", group: "Product Manager", description: "Product categories and tax groups" },
   { key: "/variants", label: "Variants", group: "Product Manager", description: "Sizes, colors, and variant attributes" },
   { key: "/inventory", label: "Inventory Stock", group: "Stock Manager", description: "Multi-location inventory matrix" },
@@ -59,6 +60,9 @@ export function resolvePageKeyForPath(pathname: string): {
 
   if (path === "/products/add") {
     return { key: "/products", requiresEdit: true };
+  }
+  if (path === "/products/barcode" || path.startsWith("/products/barcode/")) {
+    return { key: "/products/barcode", requiresEdit: false };
   }
   if (path === "/products" || path.startsWith("/products/")) {
     return { key: "/products", requiresEdit: false };
@@ -109,7 +113,9 @@ export function getRouteAccessLevel(
   if (!resolved) return "none";
   if (resolved.adminOnly) return "none";
 
-  const level = permissions[resolved.key];
+  const level =
+    permissions[resolved.key] ??
+    (resolved.key === "/products/barcode" ? permissions["/products"] : undefined);
   if (!level) return "none";
   if (resolved.requiresEdit && level !== "edit") return "none";
   return level;

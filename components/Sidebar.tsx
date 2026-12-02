@@ -48,6 +48,7 @@ import {
   RotateCcw,
   X,
   RefreshCw,
+  Barcode,
 } from "lucide-react";
 
 function DragHandle({ handleProps }: { handleProps: DragHandleProps | null }) {
@@ -187,6 +188,7 @@ export default function Sidebar() {
 
   // Visibility per permissions
   const showProducts = canView("/products");
+  const showBarcodeGenerator = canView("/products/barcode");
   const showCategories = canView("/categories");
   const showVariants = canView("/variants");
   const showProductSection = showProducts || showCategories || showVariants;
@@ -300,6 +302,8 @@ export default function Sidebar() {
         return canView("/dashboard");
       case "product_manager":
         return showProductSection;
+      case "barcode_generator":
+        return showBarcodeGenerator;
       case "stock_manager":
         return showStockSection;
       case "discount_manager":
@@ -330,20 +334,21 @@ export default function Sidebar() {
   ) => {
     const dragBorder = isDragging ? "bg-emerald-50/50" : "";
     switch (subId) {
-      case "products":
+      case "products": {
+        const productsActive = isActive("/products") && !isActive("/products/barcode");
         return (
           <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/products"
               className={`flex-1 flex items-center justify-between rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
-                isActive("/products")
+                productsActive
                   ? "bg-zinc-100 text-zinc-900 font-semibold"
                   : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
               }`}
             >
               <div className="flex items-center gap-2">
-                <Boxes className={`h-3.5 w-3.5 shrink-0 ${isActive("/products") ? "text-zinc-900" : "text-zinc-400"}`} />
+                <Boxes className={`h-3.5 w-3.5 shrink-0 ${productsActive ? "text-zinc-900" : "text-zinc-400"}`} />
                 <span>Products</span>
               </div>
               <span
@@ -355,6 +360,7 @@ export default function Sidebar() {
             </Link>
           </div>
         );
+      }
       case "categories":
         return (
           <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
@@ -799,6 +805,24 @@ export default function Sidebar() {
           </div>
         );
       }
+
+      case "barcode_generator":
+        return (
+          <div className={`flex items-center gap-1 rounded-md ${rowHighlight}`}>
+            <DragHandle handleProps={dragHandleProps} />
+            <Link
+              href="/products/barcode"
+              className={`flex-1 flex items-center gap-2.5 rounded-md px-2.5 py-1.5 font-medium cursor-pointer transition-all ${
+                isActive("/products/barcode")
+                  ? "bg-zinc-100 text-zinc-900 font-semibold"
+                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              }`}
+            >
+              <Barcode className={`h-4 w-4 shrink-0 ${isActive("/products/barcode") ? "text-[#107548]" : "text-zinc-500"}`} />
+              <span>Barcode Generator</span>
+            </Link>
+          </div>
+        );
 
       case "stock_manager": {
         const subItems = getVisibleSubItems("stock_manager");
