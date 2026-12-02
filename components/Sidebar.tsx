@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { collection, doc, onSnapshot } from "firebase/firestore";
+import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "./AuthContext";
 import SortableMenuList, { type DragHandleProps } from "./SortableMenuList";
@@ -87,17 +87,6 @@ export default function Sidebar() {
   const [purchaseManagerOpen, setPurchaseManagerOpen] = useState(true);
   const [returnExchangeOpen, setReturnExchangeOpen] = useState(true);
 
-  const [productCount, setProductCount] = useState<number | null>(null);
-  const [categoryCount, setCategoryCount] = useState<number | null>(null);
-  const [brandCount, setBrandCount] = useState<number | null>(null);
-  const [variantCount, setVariantCount] = useState<number | null>(null);
-  const [storeCount, setStoreCount] = useState<number | null>(null);
-  const [warehouseCount, setWarehouseCount] = useState<number | null>(null);
-  const [discountCount, setDiscountCount] = useState<number | null>(null);
-  const [employeeCount, setEmployeeCount] = useState<number | null>(null);
-  const [salesCount, setSalesCount] = useState<number | null>(null);
-  const [supplierCount, setSupplierCount] = useState<number | null>(null);
-
   // Saved + Draft Menu Order (Drag-and-drop is Admin-only; hydrate cache in effect to avoid SSR mismatch)
   const [savedOrder, setSavedOrder] = useState<SidebarOrderConfig>(() => normalizeSidebarOrder());
   const [draftOrder, setDraftOrder] = useState<SidebarOrderConfig | null>(null);
@@ -112,64 +101,14 @@ export default function Sidebar() {
     JSON.stringify({ topLevel: draftOrder.topLevel, subItems: draftOrder.subItems }) !==
       JSON.stringify({ topLevel: savedOrder.topLevel, subItems: savedOrder.subItems });
 
-  // Subscribe to Firestore counts & global saved sidebar order
+  // Subscribe to global saved sidebar order
   useEffect(() => {
     const cached = loadSidebarOrderFromCache();
     queueMicrotask(() => setSavedOrder(cached));
 
-    let unsubProd: () => void = () => {};
-    let unsubCat: () => void = () => {};
-    let unsubBrand: () => void = () => {};
-    let unsubVar: () => void = () => {};
-    let unsubStores: () => void = () => {};
-    let unsubWarehouses: () => void = () => {};
-    let unsubDiscounts: () => void = () => {};
-    let unsubEmployees: () => void = () => {};
-    let unsubSales: () => void = () => {};
-    let unsubSuppliers: () => void = () => {};
     let unsubOrder: () => void = () => {};
 
     try {
-      unsubProd = onSnapshot(collection(db, "products"), (snap) => {
-        setProductCount(snap.size);
-      }, (err) => console.warn("Product listener notice:", err));
-
-      unsubCat = onSnapshot(collection(db, "categories"), (snap) => {
-        setCategoryCount(snap.size);
-      }, (err) => console.warn("Category listener notice:", err));
-
-      unsubBrand = onSnapshot(collection(db, "brands"), (snap) => {
-        setBrandCount(snap.size);
-      }, (err) => console.warn("Brand listener notice:", err));
-
-      unsubVar = onSnapshot(collection(db, "variants"), (snap) => {
-        setVariantCount(snap.size);
-      }, (err) => console.warn("Variant listener notice:", err));
-
-      unsubStores = onSnapshot(collection(db, "stores"), (snap) => {
-        setStoreCount(snap.size);
-      }, (err) => console.warn("Store listener notice:", err));
-
-      unsubWarehouses = onSnapshot(collection(db, "warehouses"), (snap) => {
-        setWarehouseCount(snap.size);
-      }, (err) => console.warn("Warehouse listener notice:", err));
-
-      unsubDiscounts = onSnapshot(collection(db, "discounts"), (snap) => {
-        setDiscountCount(snap.size);
-      }, (err) => console.warn("Discounts listener notice:", err));
-
-      unsubEmployees = onSnapshot(collection(db, "employees"), (snap) => {
-        setEmployeeCount(snap.size);
-      }, (err) => console.warn("Employees listener notice:", err));
-
-      unsubSales = onSnapshot(collection(db, "sales"), (snap) => {
-        setSalesCount(snap.size);
-      }, (err) => console.warn("Sales listener notice:", err));
-
-      unsubSuppliers = onSnapshot(collection(db, "suppliers"), (snap) => {
-        setSupplierCount(snap.size);
-      }, (err) => console.warn("Suppliers listener notice:", err));
-
       unsubOrder = onSnapshot(
         doc(db, "settings", "sidebarOrder"),
         (snap) => {
@@ -186,16 +125,6 @@ export default function Sidebar() {
     }
 
     return () => {
-      unsubProd();
-      unsubCat();
-      unsubBrand();
-      unsubVar();
-      unsubStores();
-      unsubWarehouses();
-      unsubDiscounts();
-      unsubEmployees();
-      unsubSales();
-      unsubSuppliers();
       unsubOrder();
     };
   }, []);
@@ -376,22 +305,14 @@ export default function Sidebar() {
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/products"
-              className={`flex-1 flex items-center justify-between rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
+              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
                 productsActive
                   ? "bg-zinc-100 text-zinc-900 font-semibold"
                   : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
               }`}
             >
-              <div className="flex items-center gap-2">
-                <Boxes className={`h-3.5 w-3.5 shrink-0 ${productsActive ? "text-zinc-900" : "text-zinc-400"}`} />
-                <span>Products</span>
-              </div>
-              <span
-                suppressHydrationWarning
-                className="text-[10px] text-zinc-600 font-mono font-medium bg-zinc-100 px-1.5 py-0.2 rounded border border-zinc-200"
-              >
-                {productCount !== null ? productCount : "—"}
-              </span>
+              <Boxes className={`h-3.5 w-3.5 shrink-0 ${productsActive ? "text-zinc-900" : "text-zinc-400"}`} />
+              <span>Products</span>
             </Link>
           </div>
         );
@@ -402,22 +323,14 @@ export default function Sidebar() {
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/categories"
-              className={`flex-1 flex items-center justify-between rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
+              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
                 isActive("/categories")
                   ? "bg-zinc-100 text-zinc-900 font-semibold"
                   : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
               }`}
             >
-              <div className="flex items-center gap-2">
-                <FolderTree className={`h-3.5 w-3.5 shrink-0 ${isActive("/categories") ? "text-zinc-900" : "text-zinc-400"}`} />
-                <span>Categories</span>
-              </div>
-              <span
-                suppressHydrationWarning
-                className="text-[10px] text-emerald-700 font-mono font-medium bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200/50"
-              >
-                {categoryCount !== null ? categoryCount : "—"}
-              </span>
+              <FolderTree className={`h-3.5 w-3.5 shrink-0 ${isActive("/categories") ? "text-zinc-900" : "text-zinc-400"}`} />
+              <span>Categories</span>
             </Link>
           </div>
         );
@@ -427,22 +340,14 @@ export default function Sidebar() {
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/brands"
-              className={`flex-1 flex items-center justify-between rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
+              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
                 isActive("/brands")
                   ? "bg-zinc-100 text-zinc-900 font-semibold"
                   : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
               }`}
             >
-              <div className="flex items-center gap-2">
-                <Award className={`h-3.5 w-3.5 shrink-0 ${isActive("/brands") ? "text-zinc-900" : "text-zinc-400"}`} />
-                <span>Brands</span>
-              </div>
-              <span
-                suppressHydrationWarning
-                className="text-[10px] text-emerald-700 font-mono font-medium bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200/50"
-              >
-                {brandCount !== null ? brandCount : "—"}
-              </span>
+              <Award className={`h-3.5 w-3.5 shrink-0 ${isActive("/brands") ? "text-zinc-900" : "text-zinc-400"}`} />
+              <span>Brands</span>
             </Link>
           </div>
         );
@@ -452,22 +357,14 @@ export default function Sidebar() {
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/variants"
-              className={`flex-1 flex items-center justify-between rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
+              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
                 isActive("/variants")
                   ? "bg-zinc-100 text-zinc-900 font-semibold"
                   : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
               }`}
             >
-              <div className="flex items-center gap-2">
-                <SlidersHorizontal className={`h-3.5 w-3.5 shrink-0 ${isActive("/variants") ? "text-zinc-900" : "text-zinc-400"}`} />
-                <span>Variants</span>
-              </div>
-              <span
-                suppressHydrationWarning
-                className="text-[10px] text-emerald-700 font-mono font-medium bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200/50"
-              >
-                {variantCount !== null ? variantCount : "—"}
-              </span>
+              <SlidersHorizontal className={`h-3.5 w-3.5 shrink-0 ${isActive("/variants") ? "text-zinc-900" : "text-zinc-400"}`} />
+              <span>Variants</span>
             </Link>
           </div>
         );
@@ -545,22 +442,14 @@ export default function Sidebar() {
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/discounts"
-              className={`flex-1 flex items-center justify-between rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
+              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
                 pathname === "/discounts"
                   ? "bg-zinc-100 text-zinc-900 font-semibold"
                   : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
               }`}
             >
-              <div className="flex items-center gap-2">
-                <Percent className={`h-3.5 w-3.5 shrink-0 ${pathname === "/discounts" ? "text-zinc-900" : "text-zinc-400"}`} />
-                <span>All Discounts</span>
-              </div>
-              <span
-                suppressHydrationWarning
-                className="text-[10px] text-emerald-700 font-mono font-medium bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200/50"
-              >
-                {discountCount !== null ? discountCount : "—"}
-              </span>
+              <Percent className={`h-3.5 w-3.5 shrink-0 ${pathname === "/discounts" ? "text-zinc-900" : "text-zinc-400"}`} />
+              <span>All Discounts</span>
             </Link>
           </div>
         );
@@ -621,22 +510,14 @@ export default function Sidebar() {
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/employees"
-              className={`flex-1 flex items-center justify-between rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
+              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
                 pathname === "/employees"
                   ? "bg-zinc-100 text-zinc-900 font-semibold"
                   : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
               }`}
             >
-              <div className="flex items-center gap-2">
-                <Users className={`h-3.5 w-3.5 shrink-0 ${pathname === "/employees" ? "text-zinc-900" : "text-zinc-400"}`} />
-                <span>Employees</span>
-              </div>
-              <span
-                suppressHydrationWarning
-                className="text-[10px] text-emerald-700 font-mono font-medium bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200/50"
-              >
-                {employeeCount !== null ? employeeCount : "—"}
-              </span>
+              <Users className={`h-3.5 w-3.5 shrink-0 ${pathname === "/employees" ? "text-zinc-900" : "text-zinc-400"}`} />
+              <span>Employees</span>
             </Link>
           </div>
         );
@@ -714,22 +595,14 @@ export default function Sidebar() {
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/sales"
-              className={`flex-1 flex items-center justify-between rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
+              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
                 pathname === "/sales" || isActive("/orders")
                   ? "bg-zinc-100 text-zinc-900 font-semibold"
                   : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
               }`}
             >
-              <div className="flex items-center gap-2">
-                <Receipt className={`h-3.5 w-3.5 shrink-0 ${pathname === "/sales" || isActive("/orders") ? "text-emerald-700" : "text-zinc-400"}`} />
-                <span>Sales &amp; Invoices</span>
-              </div>
-              <span
-                suppressHydrationWarning
-                className="text-[10px] text-zinc-600 font-mono font-medium bg-zinc-100 px-1.5 py-0.2 rounded border border-zinc-200"
-              >
-                {salesCount !== null ? salesCount : "—"}
-              </span>
+              <Receipt className={`h-3.5 w-3.5 shrink-0 ${pathname === "/sales" || isActive("/orders") ? "text-emerald-700" : "text-zinc-400"}`} />
+              <span>Sales &amp; Invoices</span>
             </Link>
           </div>
         );
@@ -807,22 +680,14 @@ export default function Sidebar() {
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/suppliers"
-              className={`flex-1 flex items-center justify-between rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
+              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
                 isActive("/suppliers")
                   ? "bg-zinc-100 text-zinc-900 font-semibold"
                   : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
               }`}
             >
-              <div className="flex items-center gap-2">
-                <Building2 className={`h-3.5 w-3.5 shrink-0 ${isActive("/suppliers") ? "text-emerald-700" : "text-zinc-400"}`} />
-                <span>Suppliers</span>
-              </div>
-              <span
-                suppressHydrationWarning
-                className="text-[10px] text-emerald-700 font-mono font-medium bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200/50"
-              >
-                {supplierCount !== null ? supplierCount : "—"}
-              </span>
+              <Building2 className={`h-3.5 w-3.5 shrink-0 ${isActive("/suppliers") ? "text-emerald-700" : "text-zinc-400"}`} />
+              <span>Suppliers</span>
             </Link>
           </div>
         );
@@ -1115,21 +980,11 @@ export default function Sidebar() {
                   <Receipt className={`h-4 w-4 shrink-0 ${isSalesManagerActive ? "text-emerald-600" : "text-zinc-500"}`} />
                   <span className="font-medium">Sales Manager</span>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  {showSales && (
-                    <span
-                      suppressHydrationWarning
-                      className="text-[10px] text-zinc-600 font-mono font-medium bg-zinc-100 px-1.5 py-0.2 rounded border border-zinc-200"
-                    >
-                      {salesCount !== null ? salesCount : "—"}
-                    </span>
-                  )}
-                  {salesManagerOpen ? (
-                    <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
-                  ) : (
-                    <ChevronRight className="h-3.5 w-3.5 text-zinc-400" />
-                  )}
-                </div>
+                {salesManagerOpen ? (
+                  <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
+                ) : (
+                  <ChevronRight className="h-3.5 w-3.5 text-zinc-400" />
+                )}
               </button>
             </div>
 
@@ -1242,22 +1097,14 @@ export default function Sidebar() {
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/stores"
-              className={`flex-1 flex items-center justify-between rounded-md px-2.5 py-1.5 font-medium cursor-pointer transition-colors ${
+              className={`flex-1 flex items-center gap-2.5 rounded-md px-2.5 py-1.5 font-medium cursor-pointer transition-colors ${
                 isActive("/stores")
                   ? "bg-zinc-100 text-zinc-900 font-semibold"
                   : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
               }`}
             >
-              <div className="flex items-center gap-2.5">
-                <Store className="h-4 w-4 text-emerald-600" />
-                <span>Stores</span>
-              </div>
-              <span
-                suppressHydrationWarning
-                className="text-[10px] text-zinc-600 font-mono font-medium bg-zinc-100 px-1.5 py-0.2 rounded border border-zinc-200"
-              >
-                {storeCount !== null ? storeCount : "—"}
-              </span>
+              <Store className="h-4 w-4 text-emerald-600" />
+              <span>Stores</span>
             </Link>
           </div>
         );
@@ -1268,22 +1115,14 @@ export default function Sidebar() {
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/warehouses"
-              className={`flex-1 flex items-center justify-between rounded-md px-2.5 py-1.5 font-medium cursor-pointer transition-colors ${
+              className={`flex-1 flex items-center gap-2.5 rounded-md px-2.5 py-1.5 font-medium cursor-pointer transition-colors ${
                 isActive("/warehouses")
                   ? "bg-zinc-100 text-zinc-900 font-semibold"
                   : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
               }`}
             >
-              <div className="flex items-center gap-2.5">
-                <Warehouse className="h-4 w-4 text-zinc-600" />
-                <span>Warehouses</span>
-              </div>
-              <span
-                suppressHydrationWarning
-                className="text-[10px] text-zinc-600 font-mono font-medium bg-zinc-100 px-1.5 py-0.2 rounded border border-zinc-200"
-              >
-                {warehouseCount !== null ? warehouseCount : "—"}
-              </span>
+              <Warehouse className="h-4 w-4 text-zinc-600" />
+              <span>Warehouses</span>
             </Link>
           </div>
         );
