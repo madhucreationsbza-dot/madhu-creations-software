@@ -34,6 +34,7 @@ import {
 import { printThermalReceipt, printA4Invoice } from "@/lib/printReceipt";
 import { getPrinterState, isHardwarePrinterConnected } from "@/lib/thermalPrinter";
 import SearchableDropdown from "@/components/SearchableDropdown";
+import type { ExchangeRecord } from "@/lib/returnsExchanges";
 import { 
   Scan, 
   Barcode, 
@@ -59,6 +60,7 @@ import {
   AlertCircle, 
   ShoppingBag, 
   ArrowRight, 
+  ArrowLeftRight,
   BadgePercent, 
   Check, 
   Layers,
@@ -80,6 +82,7 @@ export default function PosBillingView() {
   const [cartItems, setCartItems] = useState<PosCartItem[]>([]);
   const [selectedCustomer, setSelectedCustomer] = useState<CustomerItem | null>(null);
   const [appliedCoupon, setAppliedCoupon] = useState<DiscountItem | null>(null);
+  const [appliedExchange, setAppliedExchange] = useState<ExchangeRecord | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<"cash" | "upi" | "card" | "split">("cash");
   const [splitPayment, setSplitPayment] = useState<PaymentSplit>({ cash: 0, upi: 0, card: 0 });
   const [activeDraftId, setActiveDraftId] = useState<string | null>(null);
@@ -94,6 +97,10 @@ export default function PosBillingView() {
   // Modals & Offcanvas
   const [showAddCustomerModal, setShowAddCustomerModal] = useState<boolean>(false);
   const [showCouponModal, setShowCouponModal] = useState<boolean>(false);
+  const [showExchangeModal, setShowExchangeModal] = useState<boolean>(false);
+  const [exchangeSearchQuery, setExchangeSearchQuery] = useState<string>("");
+  const [availableExchanges, setAvailableExchanges] = useState<ExchangeRecord[]>([]);
+  const [exchangesLoading, setExchangesLoading] = useState<boolean>(false);
   const [showDraftsDrawer, setShowDraftsDrawer] = useState<boolean>(false);
   const [showSettleSuccessModal, setShowSettleSuccessModal] = useState<boolean>(false);
   const [settledBillResult, setSettledBillResult] = useState<SettledBill | null>(null);
@@ -359,10 +366,53 @@ export default function PosBillingView() {
     if (discountAmount > subtotal) discountAmount = subtotal;
   }
 
-  // Tax calculation (5% inclusive or added)
-  const taxableSubtotal = Math.max(0, subtotal - discountAmount);
-  const taxAmount = (taxableSubtotal * 5) / 105; // 5% GST inclusive
-  const finalTotal = Math.round(taxableSubtotal);
+  // Tax calculation (5% inclusive) + Exchange deduction
+  const subtotalAfterDiscount = Math.max(0, subtotal - discountAmount);
+  const rawExchangeValue = appliedExchange ? Number(appliedExchange.exchangeValue || 0) : 0;
+  const exchangeCreditApplied = Number(
+    Math.min(subtotalAfterDiscount, rawExchangeValue).toFixed(2)
+  );
+  const netPayableSubtotal = Math.max(0, subtotalAfterDiscount - exchangeCreditApplied);
+  const taxAmount = (netPayableSubtotal * 5) / 105; // 5% GST inclusive
+  const finalTotal = Math.round(netPayableSubtotal);
+
+  // Open Include Exchange modal & fetch available unredeemed exchanges
+  const handleOpenExchangeModal = async () => {
+    setShowExchangeModal(true);
+    setExchangeSearchQuery("");
+    setExchangesLoading(true);
+    try {
+      const exSnap = await getDocs(
+        query(collection(db, "exchanges"), where("status", "==", "available"), limit(150))
+      );
+      const list = exSnap.docs
+        .map((d) => ({ ...(d.data() as ExchangeRecord), id: d.id }))
+        .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+      setAvailableExchanges(list);
+    } catch (err) {
+      console.error("Failed to fetch available exchanges:", err);
+      setToast({ type: "error", message: "Could not load available exchanges." });
+    } finally {
+      setExchangesLoading(false);
+    }
+  };
+
+  const handleSelectExchange = (ex: ExchangeRecord) => {
+    setAppliedExchange(ex);
+    if (!selectedCustomer && (ex.customerId || ex.customerMobile)) {
+      const matched = customers.find(
+        (c) =>
+          (ex.customerId && c.id === ex.customerId) ||
+          (ex.customerMobile && c.mobile === ex.customerMobile)
+      );
+      if (matched) setSelectedCustomer(matched);
+    }
+    setShowExchangeModal(false);
+    setToast({
+      type: "success",
+      message: `Included Exchange ${ex.exchangeNo} (-₹${ex.exchangeValue.toFixed(2)} off bill)`,
+    });
+  };
 
   // Keep split payment sum synced if split mode is toggled
   useEffect(() => {
@@ -406,6 +456,7 @@ export default function PosBillingView() {
     setCartItems([]);
     setSelectedCustomer(null);
     setAppliedCoupon(null);
+    setAppliedExchange(null);
     setActiveDraftId(null);
     setBillNotes("");
 
@@ -544,6 +595,14 @@ export default function PosBillingView() {
         discountAmount: Number(discountAmount) || 0,
         couponCode: appliedCoupon?.code || "",
         couponName: appliedCoupon?.name || "",
+        ...(appliedExchange
+          ? {
+              exchangeId: appliedExchange.id,
+              exchangeNo: appliedExchange.exchangeNo,
+              exchangeBillNo: appliedExchange.billNo,
+              exchangeAmount: Number(exchangeCreditApplied) || 0,
+            }
+          : {}),
         taxAmount: Number(taxAmount) || 0,
         totalAmount: Number(finalTotal) || 0,
         paymentMethod,
@@ -565,6 +624,17 @@ export default function PosBillingView() {
       // Save to Firestore 'sales' collection
       const docRef = await addDoc(collection(db, "sales"), payloadToSave);
       newBill.id = docRef.id;
+
+      // Mark applied exchange as redeemed so credit cannot be double-used
+      if (appliedExchange?.id) {
+        await updateDoc(doc(db, "exchanges", appliedExchange.id), {
+          status: "redeemed",
+          redeemedBillId: docRef.id,
+          redeemedBillNo: billNo,
+          redeemedAmount: Number(exchangeCreditApplied) || 0,
+          redeemedAt: new Date().toISOString(),
+        }).catch((e) => console.warn("Failed to mark exchange redeemed:", e));
+      }
 
       // If originated from draft, remove it from drafts
       if (activeDraftId) {
@@ -607,6 +677,7 @@ export default function PosBillingView() {
     setCartItems([]);
     setSelectedCustomer(null);
     setAppliedCoupon(null);
+    setAppliedExchange(null);
     setActiveDraftId(null);
     setBillNotes("");
     setPaymentMethod("cash");
@@ -1123,6 +1194,58 @@ export default function PosBillingView() {
               )}
             </div>
 
+            {/* 2B. Include Exchange Credit Section */}
+            <div className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-zinc-800 flex items-center gap-1.5">
+                  <ArrowLeftRight className="h-3.5 w-3.5 text-blue-600" />
+                  Exchange Adjustment
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void handleOpenExchangeModal()}
+                  className="text-[11px] font-semibold text-blue-700 hover:text-blue-800 cursor-pointer"
+                >
+                  Search Exchanged Bills
+                </button>
+              </div>
+
+              {appliedExchange ? (
+                <div className="rounded-lg border border-blue-200 bg-blue-50/70 p-2.5 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="rounded bg-blue-600 text-white font-mono font-bold text-[10px] px-1.5 py-0.5">
+                        {appliedExchange.exchangeNo}
+                      </span>
+                      <span className="text-[11px] font-semibold text-zinc-800 truncate">
+                        Bill: {appliedExchange.billNo}
+                      </span>
+                    </div>
+                    <div className="text-[10px] text-blue-800 mt-0.5 font-mono">
+                      Deducted: -₹{exchangeCreditApplied.toFixed(2)} (Voucher ₹
+                      {appliedExchange.exchangeValue.toFixed(2)})
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setAppliedExchange(null)}
+                    className="h-6 w-6 rounded-md hover:bg-blue-200/60 flex items-center justify-center text-blue-700 cursor-pointer shrink-0"
+                    title="Remove exchange"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void handleOpenExchangeModal()}
+                  className="w-full py-2 border border-dashed border-blue-300 rounded-lg text-center text-xs font-semibold text-blue-700 bg-blue-50/40 hover:bg-blue-50 transition-colors cursor-pointer"
+                >
+                  Include Exchange
+                </button>
+              )}
+            </div>
+
             {/* 3. Payment Method Selector */}
             <div className="space-y-2">
               <label className="text-xs font-bold text-zinc-800 flex items-center justify-between">
@@ -1246,6 +1369,12 @@ export default function PosBillingView() {
                 <div className="flex justify-between text-emerald-700">
                   <span>Coupon Discount:</span>
                   <span className="font-semibold">-₹{discountAmount.toFixed(2)}</span>
+                </div>
+              )}
+              {exchangeCreditApplied > 0 && appliedExchange && (
+                <div className="flex justify-between text-blue-700">
+                  <span>Exchange ({appliedExchange.exchangeNo}):</span>
+                  <span className="font-semibold">-₹{exchangeCreditApplied.toFixed(2)}</span>
                 </div>
               )}
               <div className="flex justify-between text-zinc-500 text-[11px]">
@@ -1581,6 +1710,14 @@ export default function PosBillingView() {
                   {settledBillResult.paymentMethod}
                 </span>
               </div>
+              {(settledBillResult.exchangeAmount || 0) > 0 && (
+                <div className="flex justify-between text-blue-700">
+                  <span>Exchange ({settledBillResult.exchangeNo || settledBillResult.exchangeBillNo}):</span>
+                  <span className="font-mono font-semibold">
+                    -₹{(settledBillResult.exchangeAmount || 0).toFixed(2)}
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between text-sm font-bold pt-1.5 border-t border-zinc-200 text-zinc-900">
                 <span>Total Amount Paid:</span>
                 <span className="font-mono text-emerald-700">
@@ -1619,6 +1756,137 @@ export default function PosBillingView() {
               >
                 Close &amp; Initiate New Bill →
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================= MODAL: INCLUDE EXCHANGE ================= */}
+      {showExchangeModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+          <div className="w-full max-w-xl rounded-2xl bg-white shadow-2xl border border-zinc-200 overflow-hidden flex flex-col max-h-[85vh]">
+            <div className="px-5 py-4 border-b border-zinc-200 flex items-center justify-between bg-zinc-50 shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div className="h-8 w-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center">
+                  <ArrowLeftRight className="h-4 w-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-zinc-900">
+                    Include Exchange Credit on Bill
+                  </h3>
+                  <p className="text-[11px] text-zinc-500">
+                    Search by original Bill No, Exchange No, customer name, or mobile number
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowExchangeModal(false)}
+                className="h-7 w-7 rounded-lg hover:bg-zinc-200 flex items-center justify-center text-zinc-500 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="p-4 border-b border-zinc-100 bg-white">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
+                <input
+                  type="text"
+                  autoFocus
+                  value={exchangeSearchQuery}
+                  onChange={(e) => setExchangeSearchQuery(e.target.value)}
+                  placeholder="Search Bill No (MC-...), Exchange No (EXC-...), Customer Name or Mobile..."
+                  className="w-full rounded-lg border border-zinc-200 bg-zinc-50/70 pl-9 pr-8 py-2 text-xs text-zinc-900 focus:border-[#107548] focus:bg-white focus:outline-hidden"
+                />
+                {exchangeSearchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setExchangeSearchQuery("")}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="p-4 overflow-y-auto space-y-2.5 flex-1">
+              {exchangesLoading ? (
+                <div className="py-10 text-center text-xs text-zinc-500">
+                  Loading available exchanges...
+                </div>
+              ) : (
+                (() => {
+                  const q = exchangeSearchQuery.trim().toLowerCase();
+                  const filtered = availableExchanges.filter(
+                    (ex) =>
+                      !q ||
+                      ex.billNo?.toLowerCase().includes(q) ||
+                      ex.exchangeNo?.toLowerCase().includes(q) ||
+                      ex.customerName?.toLowerCase().includes(q) ||
+                      ex.customerMobile?.toLowerCase().includes(q) ||
+                      ex.items?.some((i) => i.title?.toLowerCase().includes(q))
+                  );
+
+                  if (filtered.length === 0) {
+                    return (
+                      <div className="py-10 text-center text-xs text-zinc-500">
+                        No available exchanges matching &ldquo;{exchangeSearchQuery || "all"}&rdquo;.
+                        Create an exchange first under <strong>Return &amp; Exchange → Exchanges</strong>.
+                      </div>
+                    );
+                  }
+
+                  return filtered.map((ex) => (
+                    <div
+                      key={ex.id}
+                      className="rounded-xl border border-zinc-200 bg-white hover:border-blue-300 hover:bg-blue-50/30 p-3.5 flex items-center justify-between gap-3 transition-colors"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="rounded bg-blue-600 text-white font-mono font-bold text-[10px] px-1.5 py-0.5">
+                            {ex.exchangeNo}
+                          </span>
+                          <span className="font-mono text-xs font-bold text-zinc-800">
+                            Orig Bill: {ex.billNo}
+                          </span>
+                          <span className="text-[10px] text-zinc-400">
+                            {new Date(ex.timestamp || ex.createdAt).toLocaleDateString("en-IN")}
+                          </span>
+                        </div>
+                        <div className="mt-1 text-xs font-semibold text-zinc-900">
+                          {ex.customerName}{" "}
+                          {ex.customerMobile ? (
+                            <span className="font-mono font-normal text-zinc-500">
+                              ({ex.customerMobile})
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-zinc-600 truncate">
+                          Exchanged:{" "}
+                          {(ex.items || [])
+                            .map((i) => `${i.title} × ${i.quantity}`)
+                            .join(", ")}
+                        </div>
+                      </div>
+
+                      <div className="text-right shrink-0 space-y-1.5">
+                        <div className="text-sm font-mono font-extrabold text-[#107548]">
+                          -₹{ex.exchangeValue.toFixed(2)}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleSelectExchange(ex)}
+                          className="rounded-lg bg-[#107548] hover:bg-[#0d603a] px-3 py-1.5 text-[11px] font-semibold text-white cursor-pointer"
+                        >
+                          Select Exchange
+                        </button>
+                      </div>
+                    </div>
+                  ));
+                })()
+              )}
             </div>
           </div>
         </div>

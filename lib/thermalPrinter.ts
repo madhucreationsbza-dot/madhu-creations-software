@@ -886,6 +886,13 @@ export function buildEscPosReceipt(
     b.pair(`Discount (${bill.couponCode || "Applied"}):`, `-${formatEscAmount(bill.discountAmount)}`);
   }
 
+  if ((bill.exchangeAmount || 0) > 0) {
+    b.pair(
+      `Exchange (${bill.exchangeNo || bill.exchangeBillNo || "Credit"}):`,
+      `-${formatEscAmount(bill.exchangeAmount || 0)}`
+    );
+  }
+
   if (cfg.showTaxBreakdown) {
     b.pair("GST (Included):", formatEscAmount(bill.taxAmount));
   }

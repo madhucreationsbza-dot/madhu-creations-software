@@ -14,6 +14,8 @@ export const SOFTWARE_PAGES: SoftwarePageDef[] = [
   { key: "/pos", label: "POS Terminal", group: "Sales & Billing", description: "Barcode billing, cart, and bill settlement" },
   { key: "/sales", label: "Sales & Invoices", group: "Sales & Billing", description: "Sales ledger, A4 invoices, and thermal receipts" },
   { key: "/sales/employee-sales", label: "Employee Sales", group: "Sales & Billing", description: "Staff-wise sales attribution" },
+  { key: "/returns", label: "Returns", group: "Return & Exchange Manager", description: "Search bills, record customer returns & restore stock" },
+  { key: "/exchanges", label: "Exchanges", group: "Return & Exchange Manager", description: "Process exchanges, restore stock & issue POS exchange credits" },
   { key: "/products", label: "Products", group: "Product Manager", description: "Product catalog (Edit also allows Add Product)" },
   { key: "/products/barcode", label: "Barcode Generator", group: "Product Manager", description: "Search products and print custom barcode stickers" },
   { key: "/categories", label: "Categories", group: "Product Manager", description: "Product categories and tax groups" },

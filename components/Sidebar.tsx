@@ -49,6 +49,7 @@ import {
   X,
   RefreshCw,
   Barcode,
+  ArrowLeftRight,
 } from "lucide-react";
 
 function DragHandle({ handleProps }: { handleProps: DragHandleProps | null }) {
@@ -81,6 +82,7 @@ export default function Sidebar() {
   const [discountManagerOpen, setDiscountManagerOpen] = useState(true);
   const [employeeManagerOpen, setEmployeeManagerOpen] = useState(true);
   const [salesManagerOpen, setSalesManagerOpen] = useState(true);
+  const [returnExchangeOpen, setReturnExchangeOpen] = useState(true);
 
   const [productCount, setProductCount] = useState<number | null>(null);
   const [categoryCount, setCategoryCount] = useState<number | null>(null);
@@ -212,6 +214,10 @@ export default function Sidebar() {
   const showEmployeeSales = canView("/sales/employee-sales");
   const showSalesSection = showPos || showSales || showEmployeeSales;
 
+  const showReturns = canView("/returns");
+  const showExchanges = canView("/exchanges");
+  const showReturnExchangeSection = showReturns || showExchanges;
+
   const showStores = canView("/stores");
   const showWarehouses = canView("/warehouses");
   const showCustomers = canView("/customers");
@@ -228,6 +234,7 @@ export default function Sidebar() {
   const isDiscountManagerActive = isActive("/discounts");
   const isEmployeeManagerActive = isActive("/employees");
   const isSalesManagerActive = isActive("/pos") || isActive("/sales") || isActive("/orders");
+  const isReturnExchangeActive = isActive("/returns") || isActive("/exchanges");
 
   // Reorder Handlers (Admin-only)
   const handleTopLevelReorder = (nextTopLevel: TopLevelMenuId[]) => {
@@ -312,6 +319,8 @@ export default function Sidebar() {
         return showEmployeeSection;
       case "sales_manager":
         return showSalesSection;
+      case "return_exchange_manager":
+        return showReturnExchangeSection;
       case "stores":
         return showStores;
       case "warehouses":
@@ -690,6 +699,40 @@ export default function Sidebar() {
             </Link>
           </div>
         );
+      case "returns":
+        return (
+          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+            <DragHandle handleProps={dragHandleProps} />
+            <Link
+              href="/returns"
+              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
+                isActive("/returns")
+                  ? "bg-zinc-100 text-zinc-900 font-semibold"
+                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              }`}
+            >
+              <RotateCcw className={`h-3.5 w-3.5 shrink-0 ${isActive("/returns") ? "text-amber-700" : "text-zinc-400"}`} />
+              <span>Returns</span>
+            </Link>
+          </div>
+        );
+      case "exchanges":
+        return (
+          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+            <DragHandle handleProps={dragHandleProps} />
+            <Link
+              href="/exchanges"
+              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
+                isActive("/exchanges")
+                  ? "bg-zinc-100 text-zinc-900 font-semibold"
+                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              }`}
+            >
+              <ArrowLeftRight className={`h-3.5 w-3.5 shrink-0 ${isActive("/exchanges") ? "text-blue-700" : "text-zinc-400"}`} />
+              <span>Exchanges</span>
+            </Link>
+          </div>
+        );
       default:
         return null;
     }
@@ -732,6 +775,10 @@ export default function Sidebar() {
           return showSales;
         case "employee_sales":
           return showEmployeeSales;
+        case "returns":
+          return showReturns;
+        case "exchanges":
+          return showExchanges;
         default:
           return false;
       }
@@ -993,6 +1040,50 @@ export default function Sidebar() {
                 enabled={isAdmin && isArranging}
                 onReorder={(next) => handleSubItemReorder("sales_manager", next)}
                 className="mt-1 pl-4 pr-1 space-y-0.5 border-l-2 border-zinc-100 ml-4"
+                renderItem={(subId, subHandle, subDragging) =>
+                  renderSubItem(subId, subHandle, subDragging)
+                }
+              />
+            )}
+          </div>
+        );
+      }
+
+      case "return_exchange_manager": {
+        const subItems = getVisibleSubItems("return_exchange_manager");
+        return (
+          <div className={`pt-0.5 ${rowHighlight}`}>
+            <div className="flex items-center gap-1">
+              <DragHandle handleProps={dragHandleProps} />
+              <button
+                type="button"
+                onClick={() => setReturnExchangeOpen(!returnExchangeOpen)}
+                className={`flex-1 flex items-center justify-between rounded-md px-2.5 py-1.5 font-medium cursor-pointer transition-all ${
+                  isReturnExchangeActive
+                    ? "text-zinc-900 bg-zinc-50/70"
+                    : "text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900"
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <ArrowLeftRight
+                    className={`h-4 w-4 shrink-0 ${isReturnExchangeActive ? "text-emerald-600" : "text-zinc-500"}`}
+                  />
+                  <span className="font-medium truncate">Return &amp; Exchange</span>
+                </div>
+                {returnExchangeOpen ? (
+                  <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
+                ) : (
+                  <ChevronRight className="h-3.5 w-3.5 text-zinc-400" />
+                )}
+              </button>
+            </div>
+
+            {returnExchangeOpen && (
+              <SortableMenuList
+                items={subItems}
+                enabled={isAdmin && isArranging}
+                onReorder={(next) => handleSubItemReorder("return_exchange_manager", next)}
+                className="mt-1 ml-4 pl-2 border-l border-zinc-200/80 space-y-0.5"
                 renderItem={(subId, subHandle, subDragging) =>
                   renderSubItem(subId, subHandle, subDragging)
                 }

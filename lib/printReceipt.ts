@@ -245,6 +245,16 @@ export async function printThermalReceipt(bill: SettledBill): Promise<void> {
               : ""
           }
           ${
+            (bill.exchangeAmount || 0) > 0
+              ? `
+            <tr style="color: #1d4ed8;">
+              <td>Exchange (${escapeHtml(bill.exchangeNo || bill.exchangeBillNo || "Credit")}):</td>
+              <td class="text-right">-₹${(bill.exchangeAmount || 0).toFixed(2)}</td>
+            </tr>
+          `
+              : ""
+          }
+          ${
             thermal.showTaxBreakdown
               ? `
           <tr>
@@ -560,6 +570,16 @@ export function printA4Invoice(bill: SettledBill) {
                 <div style="display: flex; justify-content: space-between; padding: 4px 0; color: #15803d;">
                   <span>Discount (${escapeHtml(bill.couponCode || "Coupon")}):</span>
                   <span style="font-weight: 600;">-₹${bill.discountAmount.toFixed(2)}</span>
+                </div>
+              `
+                  : ""
+              }
+              ${
+                (bill.exchangeAmount || 0) > 0
+                  ? `
+                <div style="display: flex; justify-content: space-between; padding: 4px 0; color: #1d4ed8;">
+                  <span>Exchange (${escapeHtml(bill.exchangeNo || bill.exchangeBillNo || "Credit")}):</span>
+                  <span style="font-weight: 600;">-₹${(bill.exchangeAmount || 0).toFixed(2)}</span>
                 </div>
               `
                   : ""

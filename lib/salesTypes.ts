@@ -37,6 +37,10 @@ export interface DraftBill {
   discountAmount: number;
   couponCode?: string;
   couponName?: string;
+  exchangeId?: string;
+  exchangeNo?: string;
+  exchangeBillNo?: string;
+  exchangeAmount?: number;
   taxAmount: number;
   totalAmount: number;
   notes?: string;
@@ -63,6 +67,10 @@ export interface SettledBill {
   discountAmount: number;
   couponCode?: string;
   couponName?: string;
+  exchangeId?: string;
+  exchangeNo?: string;
+  exchangeBillNo?: string;
+  exchangeAmount?: number;
   taxAmount: number;
   totalAmount: number;
   paymentMethod: "cash" | "upi" | "card" | "split";
