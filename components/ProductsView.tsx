@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   collection,
   getDocs,
@@ -30,7 +31,7 @@ import {
   FileSpreadsheet,
 } from "lucide-react";
 import BulkUploadModal from "@/components/BulkUploadModal";
-import { EditProductModal, ViewProductModal } from "@/components/ProductModals";
+import { EditProductModal } from "@/components/ProductModals";
 import { useAuth } from "@/components/AuthContext";
 
 export interface ProductItem {
@@ -135,6 +136,7 @@ async function queryProductsPage(prevCursor?: DocumentSnapshot) {
 }
 
 export default function ProductsView() {
+  const router = useRouter();
   const { canEdit } = useAuth();
   const isEditable = canEdit("/products");
   const [products, setProducts] = useState<ProductItem[]>([]);
@@ -144,9 +146,8 @@ export default function ProductsView() {
   const [loading, setLoading] = useState<boolean>(true);
   const [searchQuery, setSearchQuery] = useState<string>("");
 
-  // Bulk Upload & View/Edit Modal State
+  // Bulk Upload & Edit Modal State
   const [isBulkUploadOpen, setIsBulkUploadOpen] = useState<boolean>(false);
-  const [viewingProduct, setViewingProduct] = useState<ProductItem | null>(null);
   const [editingProduct, setEditingProduct] = useState<ProductItem | null>(null);
 
   // Toast Notification State
@@ -428,7 +429,11 @@ export default function ProductsView() {
                 const displayName = p.name || p.title;
                 const rowNumber = (currentPage - 1) * PAGE_SIZE + idx + 1;
                 return (
-                  <tr key={p.id} className="hover:bg-zinc-50/80 transition-colors">
+                  <tr
+                    key={p.id}
+                    onClick={() => router.push(`/products/${p.id}`)}
+                    className="hover:bg-zinc-50/80 transition-colors cursor-pointer"
+                  >
                     <td className="px-3 py-2.5 text-center border-r border-zinc-200/60 text-zinc-400">
                       {rowNumber}
                     </td>
@@ -440,13 +445,13 @@ export default function ProductsView() {
 
                     {/* Name */}
                     <td className="px-4 py-2.5 border-r border-zinc-200/60 font-sans font-semibold text-zinc-900">
-                      <button
-                        type="button"
-                        onClick={() => setViewingProduct(p)}
-                        className="text-left hover:text-emerald-700 transition-colors cursor-pointer"
+                      <Link
+                        href={`/products/${p.id}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="text-left hover:text-emerald-700 transition-colors"
                       >
                         {displayName}
-                      </button>
+                      </Link>
                     </td>
 
                     {/* Category */}
@@ -476,16 +481,18 @@ export default function ProductsView() {
                     </td>
 
                     {/* Actions */}
-                    <td className="px-4 py-2.5 text-right">
+                    <td
+                      className="px-4 py-2.5 text-right"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <div className="flex items-center justify-end gap-1 font-sans">
-                        <button
-                          type="button"
-                          onClick={() => setViewingProduct(p)}
+                        <Link
+                          href={`/products/${p.id}`}
                           className="rounded p-1 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 transition-colors cursor-pointer"
                           title="View product details"
                         >
                           <Eye className="h-3.5 w-3.5" />
-                        </button>
+                        </Link>
                         {isEditable && (
                           <>
                             <button
@@ -571,14 +578,6 @@ export default function ProductsView() {
             message: `Successfully imported ${importedCount} products into your catalog!`,
           });
         }}
-      />
-
-      {/* View Product Modal */}
-      <ViewProductModal
-        product={viewingProduct}
-        canEdit={isEditable}
-        onClose={() => setViewingProduct(null)}
-        onEdit={(p) => setEditingProduct(p)}
       />
 
       {/* Edit Product Modal */}

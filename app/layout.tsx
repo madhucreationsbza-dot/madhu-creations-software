@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/components/AuthContext";
@@ -58,11 +59,19 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col bg-white text-zinc-900 font-sans">
         <PwaProvider>
-          <AuthProvider>
-            <AppShell>
-              {children}
-            </AppShell>
-          </AuthProvider>
+          <Suspense
+            fallback={
+              <div className="flex min-h-screen items-center justify-center bg-white text-xs text-zinc-400 font-mono">
+                Loading...
+              </div>
+            }
+          >
+            <AuthProvider>
+              <AppShell>
+                {children}
+              </AppShell>
+            </AuthProvider>
+          </Suspense>
         </PwaProvider>
       </body>
     </html>
