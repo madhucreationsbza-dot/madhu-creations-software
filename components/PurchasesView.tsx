@@ -37,11 +37,16 @@ import {
   tryAutoReconnectBarcodePrinter,
   type BarcodePrinterState,
 } from "@/lib/barcodePrinter";
-import { buildBatchUniqueBarcodePrinterPayload } from "@/lib/barcodePrint";
+import {
+  buildBatchUniqueBarcodePrinterPayload,
+  openBrowserStickerBatchPrintWindow,
+} from "@/lib/barcodePrint";
+import BarcodeStickerPreview from "./BarcodeStickerPreview";
 import {
   buildStickerConfigFromLayout,
   DEFAULT_BARCODE_LAYOUT,
-  mapBarcodeLayoutDoc,
+  loadAllBarcodeLayouts,
+  STATIC_DEFAULT_LAYOUTS,
   type BarcodeLayoutConfig,
 } from "@/lib/barcodeLayouts";
 import { DEFAULT_STORE_SETTINGS, getStoreSettings } from "@/lib/storeSettings";
@@ -196,7 +201,7 @@ export default function PurchasesView() {
   // Master Data
   const [products, setProducts] = useState<ProductDropdownItem[]>([]);
   const [brands, setBrands] = useState<Array<{ id: string; name: string }>>([]);
-  const [layouts, setLayouts] = useState<BarcodeLayoutConfig[]>([DEFAULT_BARCODE_LAYOUT]);
+  const [layouts, setLayouts] = useState<BarcodeLayoutConfig[]>(STATIC_DEFAULT_LAYOUTS);
   const [businessName, setBusinessName] = useState(
     DEFAULT_STORE_SETTINGS.profile.businessName
   );
@@ -214,7 +219,7 @@ export default function PurchasesView() {
   const [listPrice, setListPrice] = useState("");
   const [discountRupees, setDiscountRupees] = useState("");
   const [salePrice, setSalePrice] = useState("");
-  const [layoutId, setLayoutId] = useState(DEFAULT_BARCODE_LAYOUT.id);
+  const [layoutId, setLayoutId] = useState(STATIC_DEFAULT_LAYOUTS[0]?.id || DEFAULT_BARCODE_LAYOUT.id);
   const [stockCount, setStockCount] = useState("1");
 
   // Post-Save Print Prompt Modal State
@@ -222,6 +227,8 @@ export default function PurchasesView() {
   const [printing, setPrinting] = useState(false);
   const [pendingPrintPurchase, setPendingPrintPurchase] =
     useState<PurchaseEntryRecord | null>(null);
+  const [pendingPrintIsPostSave, setPendingPrintIsPostSave] = useState(true);
+  const [printModalLayoutId, setPrintModalLayoutId] = useState("");
   const [openedPrinterFromPrintPrompt, setOpenedPrinterFromPrintPrompt] =
     useState(false);
 
@@ -265,10 +272,10 @@ export default function PurchasesView() {
 
     async function initData() {
       try {
-        const [prodSnap, brandSnap, layoutSnap, countVal, pageRes] = await Promise.all([
+        const [prodSnap, brandSnap, layoutBundle, countVal, pageRes] = await Promise.all([
           getDocs(query(collection(db, "products"), limit(1000))),
           getDocs(collection(db, "brands")),
-          getDocs(collection(db, "barcode_layouts")),
+          loadAllBarcodeLayouts(),
           queryPurchasesCount(),
           queryPurchasesPage(),
         ]);
@@ -293,18 +300,13 @@ export default function PurchasesView() {
           .filter((b) => b.name)
           .sort((a, b) => a.name.localeCompare(b.name));
 
-        const loadedLayouts = layoutSnap.docs.map((d) =>
-          mapBarcodeLayoutDoc(d.id, d.data())
-        );
         const finalLayouts =
-          loadedLayouts.length > 0 ? loadedLayouts : [DEFAULT_BARCODE_LAYOUT];
-        const defaultLayout =
-          finalLayouts.find((l) => l.isDefault) || finalLayouts[0];
+          layoutBundle.allLayouts.length > 0 ? layoutBundle.allLayouts : [DEFAULT_BARCODE_LAYOUT];
 
         setProducts(prodList);
         setBrands(brandList);
         setLayouts(finalLayouts);
-        setLayoutId(defaultLayout.id);
+        setLayoutId(layoutBundle.defaultLayoutId || finalLayouts[0].id);
         setTotalCount(countVal);
         setPurchases(pageRes.items);
         setHasNextPage(pageRes.hasMore);
@@ -639,6 +641,8 @@ export default function PurchasesView() {
         type: "success",
         message: `Purchase saved (${countNum} unique barcodes generated for ${cleanCode})!`,
       });
+      setPendingPrintIsPostSave(true);
+      setPrintModalLayoutId(savedRecord.layoutId || selectedLayout.id);
       setPendingPrintPurchase(savedRecord);
     } catch (err) {
       console.error("Failed saving purchase:", err);
@@ -670,42 +674,59 @@ export default function PurchasesView() {
     stockCount,
   ]);
 
-  // Print unique barcodes for a saved purchase (from post-save prompt or list row)
+  const buildConfigsForPurchase = useCallback(
+    (rec: PurchaseEntryRecord, overrideLayoutId?: string) => {
+      const wantedId = overrideLayoutId || rec.layoutId || layoutId;
+      const targetLayout =
+        layouts.find((l) => l.id === wantedId) ||
+        layouts.find((l) => l.isDefault) ||
+        layouts[0] ||
+        DEFAULT_BARCODE_LAYOUT;
+      const codes =
+        rec.barcodes.length > 0
+          ? rec.barcodes
+          : generateUnique8DigitBarcodes(rec.stockCount || 1);
+
+      const stickerConfigs = codes.map((bc) =>
+        buildStickerConfigFromLayout({
+          layout: targetLayout,
+          barcode: bc,
+          businessName,
+          productName: rec.productName,
+          shortcode: rec.shortcode,
+          brand: rec.brand,
+          size: rec.size,
+          color: rec.color,
+          design: rec.design,
+          categoryName: rec.categoryName,
+          listPrice: rec.listPrice,
+          discountRupees: rec.discountRupees,
+          salePrice: rec.salePrice,
+          gapMm: printerState.gapMm,
+        })
+      );
+
+      return { targetLayout, codes, stickerConfigs };
+    },
+    [businessName, layoutId, layouts, printerState.gapMm]
+  );
+
+  // Print unique barcodes to connected hardware printer
   const printPurchaseStickers = useCallback(
-    async (rec: PurchaseEntryRecord, closePromptAfter = false) => {
+    async (rec: PurchaseEntryRecord, closePromptAfter = false, overrideLayoutId?: string) => {
       if (!isBarcodePrinterConnected()) {
         setOpenedPrinterFromPrintPrompt(closePromptAfter);
         setIsPrinterModalOpen(true);
         setToast({ type: "info", message: "Connect your Barcode Sticker Printer first." });
         return;
       }
-      const targetLayout =
-        layouts.find((l) => l.id === rec.layoutId) || layouts[0] || DEFAULT_BARCODE_LAYOUT;
-      const codes =
-        rec.barcodes.length > 0
-          ? rec.barcodes
-          : generateUnique8DigitBarcodes(rec.stockCount || 1);
+      const { targetLayout, codes, stickerConfigs } = buildConfigsForPurchase(
+        rec,
+        overrideLayoutId
+      );
 
       setPrinting(true);
       try {
-        const stickerConfigs = codes.map((bc) =>
-          buildStickerConfigFromLayout({
-            layout: targetLayout,
-            barcode: bc,
-            businessName,
-            productName: rec.productName,
-            shortcode: rec.shortcode,
-            brand: rec.brand,
-            size: rec.size,
-            color: rec.color,
-            design: rec.design,
-            categoryName: rec.categoryName,
-            listPrice: rec.listPrice,
-            discountRupees: rec.discountRupees,
-            salePrice: rec.salePrice,
-            gapMm: printerState.gapMm,
-          })
-        );
         const bytes = buildBatchUniqueBarcodePrinterPayload(
           stickerConfigs,
           printerState.commandLanguage
@@ -728,7 +749,36 @@ export default function PurchasesView() {
         setPrinting(false);
       }
     },
-    [businessName, focusCell, layouts, printerState.commandLanguage, printerState.gapMm]
+    [buildConfigsForPurchase, focusCell, printerState.commandLanguage]
+  );
+
+  const handleBrowserPrintPurchase = useCallback(
+    (rec: PurchaseEntryRecord, closePromptAfter = false, overrideLayoutId?: string) => {
+      const { targetLayout, codes, stickerConfigs } = buildConfigsForPurchase(
+        rec,
+        overrideLayoutId
+      );
+      const ok = openBrowserStickerBatchPrintWindow(
+        stickerConfigs,
+        `${rec.shortcode} - ${targetLayout.name}`
+      );
+      if (!ok) {
+        setToast({
+          type: "error",
+          message: "Pop-up blocked. Please allow pop-ups to print barcode stickers.",
+        });
+        return;
+      }
+      setToast({
+        type: "success",
+        message: `Opened print view for ${codes.length} stickers (${targetLayout.name}).`,
+      });
+      if (closePromptAfter) {
+        setPendingPrintPurchase(null);
+        queueMicrotask(() => focusCell("cell-shortcode"));
+      }
+    },
+    [buildConfigsForPurchase, focusCell]
   );
 
   // When printer connects inside BarcodePrinterModal opened from the post-save prompt,
@@ -855,6 +905,10 @@ export default function PurchasesView() {
       if (isPrinterModalOpen) return;
 
       if (pendingPrintPurchase) {
+        const activeTag = document.activeElement?.tagName;
+        const isTyping = activeTag === "INPUT" || activeTag === "TEXTAREA";
+        if (isTyping && e.key !== "Escape") return;
+
         const connected = isBarcodePrinterConnected();
         if (e.key === "Escape" || e.key.toLowerCase() === "n") {
           e.preventDefault();
@@ -865,7 +919,7 @@ export default function PurchasesView() {
         if (connected) {
           if (e.key === "Enter" || e.key.toLowerCase() === "y") {
             e.preventDefault();
-            void printPurchaseStickers(pendingPrintPurchase, true);
+            void printPurchaseStickers(pendingPrintPurchase, true, printModalLayoutId);
             return;
           }
         } else {
@@ -921,8 +975,18 @@ export default function PurchasesView() {
     handleSavePurchase,
     isPrinterModalOpen,
     pendingPrintPurchase,
+    printModalLayoutId,
     printPurchaseStickers,
   ]);
+
+  const modalPreviewConfig = useMemo(() => {
+    if (!pendingPrintPurchase) return null;
+    const { stickerConfigs } = buildConfigsForPurchase(
+      pendingPrintPurchase,
+      printModalLayoutId || pendingPrintPurchase.layoutId
+    );
+    return stickerConfigs[0] || null;
+  }, [buildConfigsForPurchase, pendingPrintPurchase, printModalLayoutId]);
 
   const productOptions: DropdownOption[] = useMemo(
     () =>
@@ -1006,14 +1070,14 @@ export default function PurchasesView() {
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-zinc-900">
-                    {printerState.isConnected
-                      ? "Purchase Saved! Print Barcode Stickers?"
-                      : "Purchase Saved! Connect Barcode Printer"}
+                    {pendingPrintIsPostSave
+                      ? printerState.isConnected
+                        ? "Purchase Saved! Print Barcode Stickers?"
+                        : "Purchase Saved! Print or Connect Printer"
+                      : `Print Barcodes — ${pendingPrintPurchase.shortcode}`}
                   </h3>
                   <p className="text-[11px] text-zinc-500">
-                    {printerState.isConnected
-                      ? `${pendingPrintPurchase.stockCount} unique barcodes ready to print`
-                      : "No barcode printer is connected right now"}
+                    {pendingPrintPurchase.stockCount} unique barcodes • Choose layout &amp; print
                   </p>
                 </div>
               </div>
@@ -1031,8 +1095,8 @@ export default function PurchasesView() {
             </div>
 
             <div className="p-5 space-y-3 text-xs">
-              <div className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-3.5 space-y-1.5">
-                <div className="flex justify-between">
+              <div className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-3 space-y-1">
+                <div className="flex justify-between gap-3">
                   <span className="text-zinc-500">Shortcode:</span>
                   <span className="font-mono font-bold text-emerald-700">
                     {pendingPrintPurchase.shortcode}
@@ -1048,28 +1112,49 @@ export default function PurchasesView() {
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-zinc-500">Price / Stock:</span>
+                  <span className="text-zinc-500">MRP / Sale / Stock:</span>
                   <span className="font-mono font-semibold text-zinc-900">
-                    ₹{pendingPrintPurchase.salePrice.toFixed(2)} •{" "}
-                    {pendingPrintPurchase.stockCount} unique barcodes
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-zinc-500">Sticker Layout:</span>
-                  <span className="font-semibold text-zinc-800">
-                    {pendingPrintPurchase.layoutName}
+                    ₹{pendingPrintPurchase.listPrice.toFixed(0)} → ₹
+                    {pendingPrintPurchase.salePrice.toFixed(0)} •{" "}
+                    {pendingPrintPurchase.stockCount} stickers
                   </span>
                 </div>
               </div>
 
+              {/* Select Layout to Print */}
+              <div className="space-y-1">
+                <label className="block text-[11px] font-semibold text-zinc-700">
+                  Selected Barcode Layout
+                </label>
+                <SearchableDropdown
+                  size="sm"
+                  options={layoutOptions}
+                  value={printModalLayoutId || pendingPrintPurchase.layoutId}
+                  onChange={(val) => setPrintModalLayoutId(val)}
+                  searchPlaceholder="Search layouts (Default, Size, Offer)..."
+                />
+              </div>
+
+              {/* Live Visual Preview in Selected Layout */}
+              {modalPreviewConfig && (
+                <div className="rounded-xl border border-zinc-200 bg-zinc-50/80 p-3 flex flex-col items-center">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-400 mb-1.5">
+                    Sticker Preview ({modalPreviewConfig.stickerWidthMm}×
+                    {modalPreviewConfig.stickerHeightMm}mm)
+                  </span>
+                  <div className="w-full max-w-[290px]">
+                    <BarcodeStickerPreview config={modalPreviewConfig} compact />
+                  </div>
+                </div>
+              )}
+
               {printerState.isConnected ? (
-                <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-800 font-medium">
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-emerald-800 font-medium">
                   Connected: {printerState.deviceName}
                 </div>
               ) : (
-                <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-800 font-medium">
-                  Connect your barcode sticker printer to print these{" "}
-                  {pendingPrintPurchase.stockCount} stickers. Once connected, you will be asked to print immediately.
+                <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-amber-800 font-medium">
+                  Connect barcode printer for direct thermal print, or use Browser Print for system printer drivers.
                 </div>
               )}
             </div>
@@ -1082,17 +1167,39 @@ export default function PurchasesView() {
                   setPendingPrintPurchase(null);
                   queueMicrotask(() => focusCell("cell-shortcode"));
                 }}
-                className="rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 cursor-pointer"
+                className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 cursor-pointer"
               >
-                {printerState.isConnected ? "No, Skip" : "Skip Printing"}{" "}
+                {pendingPrintIsPostSave ? "Skip" : "Close"}{" "}
                 <kbd className="ml-1 text-[10px] text-zinc-400 font-mono">[N / Esc]</kbd>
+              </button>
+
+              <button
+                type="button"
+                disabled={printing}
+                onClick={() =>
+                  handleBrowserPrintPurchase(
+                    pendingPrintPurchase,
+                    true,
+                    printModalLayoutId || pendingPrintPurchase.layoutId
+                  )
+                }
+                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 px-3 py-2 text-xs font-semibold text-[#107548] cursor-pointer disabled:opacity-50"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                <span>Browser Print</span>
               </button>
 
               {printerState.isConnected ? (
                 <button
                   type="button"
                   disabled={printing}
-                  onClick={() => void printPurchaseStickers(pendingPrintPurchase, true)}
+                  onClick={() =>
+                    void printPurchaseStickers(
+                      pendingPrintPurchase,
+                      true,
+                      printModalLayoutId || pendingPrintPurchase.layoutId
+                    )
+                  }
                   className="inline-flex items-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0d603a] px-4 py-2 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
                 >
                   {printing ? (
@@ -1100,7 +1207,7 @@ export default function PurchasesView() {
                   ) : (
                     <Printer className="h-3.5 w-3.5" />
                   )}
-                  <span>Yes, Print Stickers</span>
+                  <span>Print Stickers</span>
                   <kbd className="ml-1 rounded bg-white/20 px-1 text-[10px] font-mono">
                     [Enter / Y]
                   </kbd>
@@ -1115,7 +1222,7 @@ export default function PurchasesView() {
                   className="inline-flex items-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0d603a] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
                 >
                   <Printer className="h-3.5 w-3.5" />
-                  <span>Connect Barcode Printer</span>
+                  <span>Connect Printer</span>
                   <kbd className="ml-1 rounded bg-white/20 px-1 text-[10px] font-mono">
                     [Enter / C]
                   </kbd>
@@ -1572,10 +1679,14 @@ export default function PurchasesView() {
                           <div className="flex items-center justify-end gap-1">
                             <button
                               type="button"
-                              onClick={() => void printPurchaseStickers(rec, false)}
+                              onClick={() => {
+                                setPendingPrintIsPostSave(false);
+                                setPrintModalLayoutId(rec.layoutId || layoutId);
+                                setPendingPrintPurchase(rec);
+                              }}
                               disabled={printing}
                               className="rounded p-1 text-zinc-500 hover:text-emerald-700 hover:bg-emerald-50 cursor-pointer"
-                              title="Print unique barcodes"
+                              title="Print unique barcodes in selected layout"
                             >
                               <Printer className="h-3.5 w-3.5" />
                             </button>

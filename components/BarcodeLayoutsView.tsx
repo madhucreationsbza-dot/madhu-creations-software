@@ -7,9 +7,6 @@ import {
   collection,
   deleteDoc,
   doc,
-  getDocs,
-  orderBy,
-  query,
   updateDoc,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -19,7 +16,10 @@ import SearchableDropdown from "@/components/SearchableDropdown";
 import { encodeBarcode, type BarcodeSymbology } from "@/lib/barcodeEncoder";
 import {
   DEFAULT_BARCODE_LAYOUT,
-  mapBarcodeLayoutDoc,
+  STATIC_DEFAULT_LAYOUTS,
+  getBusinessInitials,
+  loadAllBarcodeLayouts,
+  saveDefaultBarcodeLayoutId,
   type BarcodeLayoutConfig,
 } from "@/lib/barcodeLayouts";
 import { DEFAULT_STORE_SETTINGS, getStoreSettings } from "@/lib/storeSettings";
@@ -28,6 +28,7 @@ import {
   Check,
   Edit3,
   LayoutTemplate,
+  Lock,
   Plus,
   RefreshCw,
   Star,
@@ -115,6 +116,7 @@ export default function BarcodeLayoutsView() {
   const { canEdit } = useAuth();
   const isEditable = canEdit("/products/barcode");
 
+  const [staticLayouts, setStaticLayouts] = useState<BarcodeLayoutConfig[]>(STATIC_DEFAULT_LAYOUTS);
   const [layouts, setLayouts] = useState<BarcodeLayoutConfig[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
@@ -128,16 +130,9 @@ export default function BarcodeLayoutsView() {
   const loadLayouts = async () => {
     setLoading(true);
     try {
-      let snap;
-      try {
-        snap = await getDocs(
-          query(collection(db, "barcode_layouts"), orderBy("createdAt", "desc"))
-        );
-      } catch {
-        snap = await getDocs(collection(db, "barcode_layouts"));
-      }
-      const list = snap.docs.map((d) => mapBarcodeLayoutDoc(d.id, d.data()));
-      setLayouts(list);
+      const res = await loadAllBarcodeLayouts();
+      setStaticLayouts(res.staticLayouts);
+      setLayouts(res.customLayouts);
     } catch (err) {
       console.error("Error loading barcode layouts:", err);
       setToast({ type: "error", message: "Failed to load barcode layouts." });
@@ -155,16 +150,10 @@ export default function BarcodeLayoutsView() {
 
     async function init() {
       try {
-        let snap;
-        try {
-          snap = await getDocs(
-            query(collection(db, "barcode_layouts"), orderBy("createdAt", "desc"))
-          );
-        } catch {
-          snap = await getDocs(collection(db, "barcode_layouts"));
-        }
+        const res = await loadAllBarcodeLayouts();
         if (!cancelled) {
-          setLayouts(snap.docs.map((d) => mapBarcodeLayoutDoc(d.id, d.data())));
+          setStaticLayouts(res.staticLayouts);
+          setLayouts(res.customLayouts);
         }
       } catch (err) {
         if (!cancelled) {
@@ -185,6 +174,20 @@ export default function BarcodeLayoutsView() {
   const previewEncoded = useMemo(
     () => encodeBarcode("89012373", form.symbology),
     [form.symbology]
+  );
+
+  const staticPreviewBarcodes = useMemo(
+    () => ({
+      default: encodeBarcode("11508695", "code128"),
+      size: encodeBarcode("11507018", "code128"),
+      offer: encodeBarcode("11509539", "code128"),
+    }),
+    []
+  );
+
+  const storeInitials = useMemo(
+    () => getBusinessInitials(businessName),
+    [businessName]
   );
 
   const handleToggle = (key: LayoutToggleField) => {
@@ -267,12 +270,18 @@ export default function BarcodeLayoutsView() {
 
       if (editingId) {
         await updateDoc(doc(db, "barcode_layouts", editingId), payload);
+        if (form.isDefault) {
+          await saveDefaultBarcodeLayoutId(editingId);
+        }
         setToast({ type: "success", message: `Layout "${trimmedName}" updated!` });
       } else {
-        await addDoc(collection(db, "barcode_layouts"), {
+        const createdRef = await addDoc(collection(db, "barcode_layouts"), {
           ...payload,
           createdAt: nowIso,
         });
+        if (form.isDefault) {
+          await saveDefaultBarcodeLayoutId(createdRef.id);
+        }
         setToast({ type: "success", message: `Layout "${trimmedName}" saved!` });
       }
 
@@ -304,12 +313,16 @@ export default function BarcodeLayoutsView() {
 
   const handleSetDefault = async (layout: BarcodeLayoutConfig) => {
     try {
+      await saveDefaultBarcodeLayoutId(layout.id);
       await Promise.all(
         layouts.map((l) =>
           updateDoc(doc(db, "barcode_layouts", l.id), {
             isDefault: l.id === layout.id,
           })
         )
+      );
+      setStaticLayouts((prev) =>
+        prev.map((l) => ({ ...l, isDefault: l.id === layout.id }))
       );
       setLayouts((prev) =>
         prev.map((l) => ({ ...l, isDefault: l.id === layout.id }))
@@ -651,6 +664,220 @@ export default function BarcodeLayoutsView() {
             </div>
           </div>
         )}
+
+        {/* Default Static Layouts */}
+        <div className="rounded-xl border border-zinc-200 bg-white shadow-2xs overflow-hidden">
+          <div className="border-b border-zinc-200 bg-zinc-50/70 px-5 py-3 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Lock className="h-4 w-4 text-[#107548]" />
+              <h2 className="text-xs font-bold text-zinc-900 uppercase tracking-wider">
+                Default Static Layouts ({staticLayouts.length})
+              </h2>
+            </div>
+            <span className="text-[11px] text-zinc-500">
+              Built-in fixed sticker templates available in Purchases
+            </span>
+          </div>
+
+          <div className="p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {staticLayouts.map((layout) => (
+              <div
+                key={layout.id}
+                className={`rounded-xl border p-4 flex flex-col justify-between gap-4 transition-colors ${
+                  layout.isDefault
+                    ? "border-emerald-300 bg-emerald-50/25"
+                    : "border-zinc-200 bg-zinc-50/40"
+                }`}
+              >
+                <div className="space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-sm font-bold text-zinc-900">{layout.name}</span>
+                        <span className="rounded bg-zinc-200/80 px-1.5 py-0.5 text-[9px] font-bold uppercase text-zinc-700">
+                          Static
+                        </span>
+                        {layout.isDefault && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 border border-emerald-200 px-2 py-0.5 text-[10px] font-semibold text-[#107548]">
+                            <Star className="h-2.5 w-2.5 fill-current" />
+                            <span>Default</span>
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[10px] font-mono text-zinc-500 mt-0.5">
+                        {layout.stickerWidthMm}×{layout.stickerHeightMm}mm •{" "}
+                        {layout.symbology.toUpperCase()}
+                      </div>
+                    </div>
+
+                    {isEditable && !layout.isDefault && (
+                      <button
+                        type="button"
+                        onClick={() => void handleSetDefault(layout)}
+                        className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer shrink-0"
+                      >
+                        Set Default
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Default / Size / Offer Layout Realistic Sticker Preview */}
+                  {(layout.templateStyle === "default" ||
+                    layout.templateStyle === "size" ||
+                    layout.templateStyle === "offer") && (
+                    <div className="rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 shadow-2xs text-zinc-950 font-sans">
+                      {/* Row 1: ITEM + MC */}
+                      <div className="flex items-center justify-between text-[11px] font-extrabold leading-tight">
+                        <span className="truncate">
+                          {layout.templateStyle === "default"
+                            ? "ITEM: BRAS"
+                            : layout.templateStyle === "size"
+                            ? "ITEM: LEGGING"
+                            : "ITEM: NIGHTY"}
+                        </span>
+                        <span className="shrink-0 pl-2">{storeInitials}</span>
+                      </div>
+
+                      {/* Row 2 / Row 3 for Default Layout */}
+                      {layout.templateStyle === "default" && (
+                        <div className="mt-0.5 space-y-0.5 text-[9px] font-bold leading-tight text-zinc-900">
+                          <div className="grid grid-cols-2 gap-2">
+                            <div className="flex items-center gap-3">
+                              <span className="w-11 shrink-0">SIZE:</span>
+                              <span>36</span>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <span className="w-12 shrink-0">COLOUR:</span>
+                              <span>WHITE</span>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <span className="w-11 shrink-0">DESIGN:</span>
+                            <span>LORA</span>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Row 2 (Size Layout only): SIZE + DESIGN + C */}
+                      {layout.templateStyle === "size" && (
+                        <div className="mt-0.5 grid grid-cols-3 items-center text-[8.5px] font-bold leading-tight text-zinc-900">
+                          <span className="truncate text-left">SIZE: XXX LARGE</span>
+                          <span className="truncate text-center">DESIGN: ANKLE</span>
+                          <span className="truncate text-right">C: 22</span>
+                        </div>
+                      )}
+
+                      {/* Barcode + Digits */}
+                      <div className="mt-1.5 px-2">
+                        {(() => {
+                          const encoded =
+                            layout.templateStyle === "default"
+                              ? staticPreviewBarcodes.default
+                              : layout.templateStyle === "size"
+                              ? staticPreviewBarcodes.size
+                              : staticPreviewBarcodes.offer;
+                          return (
+                            <svg
+                              viewBox={`0 0 ${encoded.totalWidth} 32`}
+                              preserveAspectRatio="none"
+                              style={{
+                                width: "100%",
+                                height: layout.templateStyle === "offer" ? "36px" : "32px",
+                                display: "block",
+                                shapeRendering: "crispEdges",
+                              }}
+                            >
+                              {encoded.bars.map((bar, idx) => (
+                                <rect
+                                  key={idx}
+                                  x={bar.x}
+                                  y={0}
+                                  width={bar.w}
+                                  height={32}
+                                  fill="#09090b"
+                                />
+                              ))}
+                            </svg>
+                          );
+                        })()}
+                        <div className="text-center text-[11px] font-extrabold tracking-[0.14em] mt-0.5 leading-none">
+                          {layout.templateStyle === "default"
+                            ? "11508695"
+                            : layout.templateStyle === "size"
+                            ? "11507018"
+                            : "11509539"}
+                        </div>
+                      </div>
+
+                      {/* Bottom Price Section */}
+                      {layout.templateStyle === "default" ? (
+                        <div className="mt-2 flex items-baseline justify-center gap-3">
+                          <span className="text-[11px] font-extrabold">MRP:</span>
+                          <span className="text-base font-black leading-none">230</span>
+                        </div>
+                      ) : (
+                        <div className="mt-1.5 flex flex-col items-end pr-3">
+                          <div className="flex items-center gap-2">
+                            <span className="text-[10px] font-extrabold">MRP:</span>
+                            <div className="relative flex h-5 min-w-[46px] items-center justify-center border border-zinc-900 px-2 text-[10px] font-extrabold">
+                              <span>{layout.templateStyle === "size" ? "524" : "450"}</span>
+                              <svg
+                                viewBox="0 0 100 100"
+                                preserveAspectRatio="none"
+                                className="pointer-events-none absolute inset-0 h-full w-full"
+                              >
+                                <line
+                                  x1="0"
+                                  y1="0"
+                                  x2="100"
+                                  y2="100"
+                                  stroke="#09090b"
+                                  strokeWidth="6"
+                                />
+                              </svg>
+                            </div>
+                          </div>
+                          <div className="mt-0.5 flex items-baseline gap-3">
+                            <span className="text-[10px] font-extrabold tracking-tight">
+                              {layout.templateStyle === "size" ? "OFFER PRICE" : "OFFER PRICE:"}
+                            </span>
+                            <span className="min-w-[46px] text-center text-sm font-black leading-none">
+                              {layout.templateStyle === "size" ? "300" : "350"}
+                            </span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap gap-1">
+                    {(layout.templateStyle === "default"
+                      ? ["Item Name", "Store Code", "Size", "Colour", "Design", "MRP"]
+                      : layout.templateStyle === "size"
+                      ? [
+                          "Item Name",
+                          "Store Code",
+                          "Size",
+                          "Design",
+                          "Color (C:)",
+                          "MRP (Slashed Box)",
+                          "Offer Price",
+                        ]
+                      : ["Item Name", "Store Code", "MRP (Slashed Box)", "Offer Price"]
+                    ).map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded border border-zinc-200 bg-white px-1.5 py-0.5 text-[9.5px] font-medium text-zinc-600"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
 
         {/* Saved Layouts List */}
         <div className="rounded-xl border border-zinc-200 bg-white shadow-2xs overflow-hidden">
