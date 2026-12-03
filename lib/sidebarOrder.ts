@@ -2,6 +2,7 @@ export type TopLevelMenuId =
   | "dashboard"
   | "product_manager"
   | "barcode_generator"
+  | "barcode_layouts"
   | "stock_manager"
   | "discount_manager"
   | "employee_manager"
@@ -34,6 +35,7 @@ export const DEFAULT_SIDEBAR_ORDER: SidebarOrderConfig = {
     "dashboard",
     "product_manager",
     "barcode_generator",
+    "barcode_layouts",
     "stock_manager",
     "discount_manager",
     "employee_manager",

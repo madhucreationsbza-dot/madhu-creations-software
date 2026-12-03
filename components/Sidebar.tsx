@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "./AuthContext";
@@ -49,6 +49,7 @@ import {
   X,
   RefreshCw,
   Barcode,
+  LayoutTemplate,
   ArrowLeftRight,
   ShoppingBag,
   Building2,
@@ -76,8 +77,41 @@ function DragHandle({ handleProps }: { handleProps: DragHandleProps | null }) {
   );
 }
 
+function ShortcutBadge({ keys }: { keys: string }) {
+  return (
+    <kbd className="ml-auto shrink-0 rounded border border-zinc-200/80 bg-zinc-50 px-1 py-0.5 text-[9px] font-mono font-medium text-zinc-400">
+      {keys}
+    </kbd>
+  );
+}
+
+const SIDEBAR_SHORTCUTS: Array<{ key: string; path: string }> = [
+  { key: "h", path: "/dashboard" },
+  { key: "m", path: "/products" },
+  { key: "k", path: "/categories" },
+  { key: "g", path: "/brands" },
+  { key: "v", path: "/variants" },
+  { key: "b", path: "/products/barcode" },
+  { key: "l", path: "/products/barcode/layouts" },
+  { key: "i", path: "/inventory" },
+  { key: "d", path: "/discounts" },
+  { key: "e", path: "/employees" },
+  { key: "o", path: "/pos" },
+  { key: "s", path: "/sales" },
+  { key: "p", path: "/purchases" },
+  { key: "u", path: "/suppliers" },
+  { key: "r", path: "/returns" },
+  { key: "x", path: "/exchanges" },
+  { key: "t", path: "/stores" },
+  { key: "w", path: "/warehouses" },
+  { key: "c", path: "/customers" },
+  { key: "a", path: "/analytics" },
+  { key: ",", path: "/settings" },
+];
+
 export default function Sidebar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { canView, isAdmin } = useAuth();
 
   const [productManagerOpen, setProductManagerOpen] = useState(true);
@@ -101,6 +135,23 @@ export default function Sidebar() {
     draftOrder !== null &&
     JSON.stringify({ topLevel: draftOrder.topLevel, subItems: draftOrder.subItems }) !==
       JSON.stringify({ topLevel: savedOrder.topLevel, subItems: savedOrder.subItems });
+
+  // Global Alt+Key shortcuts for Sidebar navigation (never disturbs Ctrl+C/V/X/P/S/F)
+  useEffect(() => {
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const key = e.key.toLowerCase();
+      const match = SIDEBAR_SHORTCUTS.find((item) => item.key === key);
+      if (!match) return;
+      if (!canView(match.path)) return;
+      e.preventDefault();
+      router.push(match.path);
+    };
+    window.addEventListener("keydown", handleGlobalKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleGlobalKeyDown);
+    };
+  }, [canView, router]);
 
   // Subscribe to global saved sidebar order
   useEffect(() => {
@@ -266,6 +317,8 @@ export default function Sidebar() {
         return showProductSection;
       case "barcode_generator":
         return showBarcodeGenerator;
+      case "barcode_layouts":
+        return showBarcodeGenerator;
       case "stock_manager":
         return showStockSection;
       case "discount_manager":
@@ -315,6 +368,7 @@ export default function Sidebar() {
             >
               <Boxes className={`h-3.5 w-3.5 shrink-0 ${productsActive ? "text-zinc-900" : "text-zinc-400"}`} />
               <span>Products</span>
+              <ShortcutBadge keys="Alt+M" />
             </Link>
           </div>
         );
@@ -333,6 +387,7 @@ export default function Sidebar() {
             >
               <FolderTree className={`h-3.5 w-3.5 shrink-0 ${isActive("/categories") ? "text-zinc-900" : "text-zinc-400"}`} />
               <span>Categories</span>
+              <ShortcutBadge keys="Alt+K" />
             </Link>
           </div>
         );
@@ -350,6 +405,7 @@ export default function Sidebar() {
             >
               <Award className={`h-3.5 w-3.5 shrink-0 ${isActive("/brands") ? "text-zinc-900" : "text-zinc-400"}`} />
               <span>Brands</span>
+              <ShortcutBadge keys="Alt+G" />
             </Link>
           </div>
         );
@@ -367,6 +423,7 @@ export default function Sidebar() {
             >
               <SlidersHorizontal className={`h-3.5 w-3.5 shrink-0 ${isActive("/variants") ? "text-zinc-900" : "text-zinc-400"}`} />
               <span>Variants</span>
+              <ShortcutBadge keys="Alt+V" />
             </Link>
           </div>
         );
@@ -384,6 +441,7 @@ export default function Sidebar() {
             >
               <Warehouse className={`h-3.5 w-3.5 shrink-0 ${isActive("/inventory") ? "text-zinc-900" : "text-zinc-400"}`} />
               <span>Inventory Stock</span>
+              <ShortcutBadge keys="Alt+I" />
             </Link>
           </div>
         );
@@ -452,6 +510,7 @@ export default function Sidebar() {
             >
               <Percent className={`h-3.5 w-3.5 shrink-0 ${pathname === "/discounts" ? "text-zinc-900" : "text-zinc-400"}`} />
               <span>All Discounts</span>
+              <ShortcutBadge keys="Alt+D" />
             </Link>
           </div>
         );
@@ -520,6 +579,7 @@ export default function Sidebar() {
             >
               <Users className={`h-3.5 w-3.5 shrink-0 ${pathname === "/employees" ? "text-zinc-900" : "text-zinc-400"}`} />
               <span>Employees</span>
+              <ShortcutBadge keys="Alt+E" />
             </Link>
           </div>
         );
@@ -588,6 +648,7 @@ export default function Sidebar() {
             >
               <ShoppingCart className={`h-3.5 w-3.5 shrink-0 ${isActive("/pos") ? "text-emerald-700" : "text-zinc-400"}`} />
               <span>POS Terminal</span>
+              <ShortcutBadge keys="Alt+O" />
             </Link>
           </div>
         );
@@ -605,6 +666,7 @@ export default function Sidebar() {
             >
               <Receipt className={`h-3.5 w-3.5 shrink-0 ${pathname === "/sales" || isActive("/orders") ? "text-emerald-700" : "text-zinc-400"}`} />
               <span>Sales &amp; Invoices</span>
+              <ShortcutBadge keys="Alt+S" />
             </Link>
           </div>
         );
@@ -639,6 +701,7 @@ export default function Sidebar() {
             >
               <RotateCcw className={`h-3.5 w-3.5 shrink-0 ${isActive("/returns") ? "text-amber-700" : "text-zinc-400"}`} />
               <span>Returns</span>
+              <ShortcutBadge keys="Alt+R" />
             </Link>
           </div>
         );
@@ -656,6 +719,7 @@ export default function Sidebar() {
             >
               <ArrowLeftRight className={`h-3.5 w-3.5 shrink-0 ${isActive("/exchanges") ? "text-blue-700" : "text-zinc-400"}`} />
               <span>Exchanges</span>
+              <ShortcutBadge keys="Alt+X" />
             </Link>
           </div>
         );
@@ -675,6 +739,7 @@ export default function Sidebar() {
             >
               <ShoppingBag className={`h-3.5 w-3.5 shrink-0 ${purchasesActive ? "text-emerald-700" : "text-zinc-400"}`} />
               <span>Purchases</span>
+              <ShortcutBadge keys="Alt+P" />
             </Link>
           </div>
         );
@@ -710,6 +775,7 @@ export default function Sidebar() {
             >
               <Building2 className={`h-3.5 w-3.5 shrink-0 ${isActive("/suppliers") ? "text-emerald-700" : "text-zinc-400"}`} />
               <span>Suppliers</span>
+              <ShortcutBadge keys="Alt+U" />
             </Link>
           </div>
         );
@@ -795,6 +861,7 @@ export default function Sidebar() {
             >
               <LayoutDashboard className={`h-4 w-4 shrink-0 ${isActive("/dashboard") ? "text-zinc-900" : "text-zinc-500"}`} />
               <span>Dashboard</span>
+              <ShortcutBadge keys="Alt+H" />
             </Link>
           </div>
         );
@@ -841,23 +908,47 @@ export default function Sidebar() {
         );
       }
 
-      case "barcode_generator":
+      case "barcode_generator": {
+        const bcGenActive = pathname === "/products/barcode";
         return (
           <div className={`flex items-center gap-1 rounded-md ${rowHighlight}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/products/barcode"
               className={`flex-1 flex items-center gap-2.5 rounded-md px-2.5 py-1.5 font-medium cursor-pointer transition-all ${
-                isActive("/products/barcode")
+                bcGenActive
                   ? "bg-zinc-100 text-zinc-900 font-semibold"
                   : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
               }`}
             >
-              <Barcode className={`h-4 w-4 shrink-0 ${isActive("/products/barcode") ? "text-[#107548]" : "text-zinc-500"}`} />
-              <span>Barcode Generator</span>
+              <Barcode className={`h-4 w-4 shrink-0 ${bcGenActive ? "text-[#107548]" : "text-zinc-500"}`} />
+              <span className="truncate">Barcode Generator</span>
+              <ShortcutBadge keys="Alt+B" />
             </Link>
           </div>
         );
+      }
+
+      case "barcode_layouts": {
+        const bcLayoutsActive = isActive("/products/barcode/layouts");
+        return (
+          <div className={`flex items-center gap-1 rounded-md ${rowHighlight}`}>
+            <DragHandle handleProps={dragHandleProps} />
+            <Link
+              href="/products/barcode/layouts"
+              className={`flex-1 flex items-center gap-2.5 rounded-md px-2.5 py-1.5 font-medium cursor-pointer transition-all ${
+                bcLayoutsActive
+                  ? "bg-zinc-100 text-zinc-900 font-semibold"
+                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              }`}
+            >
+              <LayoutTemplate className={`h-4 w-4 shrink-0 ${bcLayoutsActive ? "text-[#107548]" : "text-zinc-500"}`} />
+              <span className="truncate">Barcode Layouts</span>
+              <ShortcutBadge keys="Alt+L" />
+            </Link>
+          </div>
+        );
+      }
 
       case "stock_manager": {
         const subItems = getVisibleSubItems("stock_manager");
@@ -1129,6 +1220,7 @@ export default function Sidebar() {
             >
               <Store className="h-4 w-4 text-emerald-600" />
               <span>Stores</span>
+              <ShortcutBadge keys="Alt+T" />
             </Link>
           </div>
         );
@@ -1147,6 +1239,7 @@ export default function Sidebar() {
             >
               <Warehouse className="h-4 w-4 text-zinc-600" />
               <span>Warehouses</span>
+              <ShortcutBadge keys="Alt+W" />
             </Link>
           </div>
         );
@@ -1165,6 +1258,7 @@ export default function Sidebar() {
             >
               <Users className="h-4 w-4 text-zinc-500" />
               <span>Customers</span>
+              <ShortcutBadge keys="Alt+C" />
             </Link>
           </div>
         );
@@ -1183,6 +1277,7 @@ export default function Sidebar() {
             >
               <BarChart3 className="h-4 w-4 text-zinc-500" />
               <span>Analytics</span>
+              <ShortcutBadge keys="Alt+A" />
             </Link>
           </div>
         );
@@ -1328,6 +1423,7 @@ export default function Sidebar() {
             >
               <Settings className="h-4 w-4 text-zinc-500" />
               <span>Settings</span>
+              <ShortcutBadge keys="Alt+," />
             </Link>
           )}
         </div>

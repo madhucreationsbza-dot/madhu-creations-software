@@ -1,1389 +1,1596 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo, useRef, useSyncExternalStore } from "react";
-import Link from "next/link";
 import {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+} from "react";
+import {
+  addDoc,
   collection,
   deleteDoc,
   doc,
+  getCountFromServer,
+  getDoc,
   getDocs,
   limit,
   orderBy,
   query,
+  setDoc,
+  startAfter,
+  where,
+  type DocumentSnapshot,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/components/AuthContext";
-import SearchableDropdown, { type DropdownOption } from "@/components/SearchableDropdown";
-import CustomDateTimePicker from "@/components/CustomDateTimePicker";
 import Toast, { type ToastMessage } from "@/components/Toast";
-import { formatCurrency } from "@/lib/salesTypes";
+import SearchableDropdown, { type DropdownOption } from "@/components/SearchableDropdown";
+import BarcodePrinterModal from "@/components/BarcodePrinterModal";
+import { generate8DigitBarcode } from "@/components/AddProductView";
 import {
-  buildPurchaseRecordFromGrid,
-  clearGridDraft,
-  computeGridRowMetrics,
-  createBlankGridRow,
-  flattenCatalogForSearch,
-  generate8DigitBarcode,
-  getTodayYMD,
-  isRowNonEmpty,
-  loadGridDraft,
-  loadLocalPurchases,
-  loadMasterCache,
-  removeLocalPurchase,
-  saveGridDraft,
-  saveMasterCache,
-  upsertLocalPurchase,
-  type BrandMasterOption,
-  type CatalogProductRaw,
-  type CatalogSearchEntry,
-  type LocationMasterOption,
-  type PurchaseGridRow,
-  type PurchaseRecord,
-  type SupplierMasterOption,
-} from "@/lib/purchaseTypes";
+  getBarcodePrinterState,
+  isBarcodePrinterConnected,
+  sendBarcodePrinterBytes,
+  subscribeBarcodePrinterState,
+  tryAutoReconnectBarcodePrinter,
+  type BarcodePrinterState,
+} from "@/lib/barcodePrinter";
+import { buildBatchUniqueBarcodePrinterPayload } from "@/lib/barcodePrint";
 import {
-  syncPendingLocalPurchases,
-  syncPurchaseRecordToFirestore,
-} from "@/lib/purchaseSync";
+  buildStickerConfigFromLayout,
+  DEFAULT_BARCODE_LAYOUT,
+  mapBarcodeLayoutDoc,
+  type BarcodeLayoutConfig,
+} from "@/lib/barcodeLayouts";
+import { DEFAULT_STORE_SETTINGS, getStoreSettings } from "@/lib/storeSettings";
 import {
-  AlertTriangle,
-  ArrowLeft,
+  Barcode,
   Check,
-  Cloud,
-  CloudOff,
-  Copy,
-  Edit3,
-  Eye,
-  FileSpreadsheet,
-  HardDrive,
+  ChevronLeft,
+  ChevronRight,
+  Eraser,
   Keyboard,
-  Layers,
   Plus,
+  Printer,
   RefreshCw,
-  Save,
   Search,
   ShoppingBag,
   Sparkles,
   Trash2,
-  TrendingUp,
-  UploadCloud,
-  Wifi,
-  WifiOff,
   X,
 } from "lucide-react";
 
-const GRID_COLUMNS = [
-  "company",
-  "barcode",
-  "brandName",
-  "designNo",
-  "size",
-  "color",
-  "invDate",
-  "supplierName",
-  "orgRate",
-  "costRate",
-  "saleRate",
-  "inQty",
-  "outQty",
+export interface PurchaseEntryRecord {
+  id: string;
+  shortcode: string;
+  productId: string;
+  productSku: string;
+  productName: string;
+  categoryId?: string;
+  categoryName?: string;
+  brand: string;
+  size: string;
+  color: string;
+  design: string;
+  listPrice: number;
+  discountRupees: number;
+  salePrice: number;
+  layoutId: string;
+  layoutName: string;
+  stockCount: number;
+  barcodes: string[];
+  isNewShortcode: boolean;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+interface ProductDropdownItem {
+  id: string;
+  sku: string;
+  name: string;
+  categoryId: string;
+  categoryName: string;
+}
+
+const PAGE_SIZE = 24;
+
+// 2-row Excel grid cell IDs in navigation order
+const ROW_0_IDS = [
+  "cell-shortcode",
+  "cell-product",
+  "cell-brand",
+  "cell-size",
+  "cell-color",
+  "cell-design",
 ] as const;
 
-const STANDARD_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "Free"];
-const STANDARD_COLORS = ["Black", "White", "Red", "Blue", "Green", "Yellow", "Pink", "Navy", "Beige", "Maroon"];
+const ROW_1_IDS = [
+  "cell-listprice",
+  "cell-discount",
+  "cell-saleprice",
+  "cell-layout",
+  "cell-stockcount",
+  "cell-savebtn",
+] as const;
 
-function subscribeOnlineStatus(callback: () => void) {
-  window.addEventListener("online", callback);
-  window.addEventListener("offline", callback);
-  return () => {
-    window.removeEventListener("online", callback);
-    window.removeEventListener("offline", callback);
+const ALL_CELL_IDS = [...ROW_0_IDS, ...ROW_1_IDS];
+
+function generateUnique8DigitBarcodes(count: number): string[] {
+  const safeCount = Math.max(1, Math.min(2000, Math.floor(count)));
+  const set = new Set<string>();
+  let guard = 0;
+  while (set.size < safeCount && guard < safeCount * 20) {
+    set.add(generate8DigitBarcode());
+    guard++;
+  }
+  return Array.from(set);
+}
+
+function mapPurchaseDoc(docSnap: DocumentSnapshot): PurchaseEntryRecord {
+  const d = docSnap.data() || {};
+  return {
+    id: docSnap.id,
+    shortcode: String(d.shortcode || ""),
+    productId: String(d.productId || ""),
+    productSku: String(d.productSku || ""),
+    productName: String(d.productName || d.title || "Untitled Product"),
+    categoryId: String(d.categoryId || ""),
+    categoryName: String(d.categoryName || ""),
+    brand: String(d.brand || ""),
+    size: String(d.size || ""),
+    color: String(d.color || ""),
+    design: String(d.design || ""),
+    listPrice: Number(d.listPrice) || 0,
+    discountRupees: Number(d.discountRupees) || 0,
+    salePrice: Number(d.salePrice) || 0,
+    layoutId: String(d.layoutId || DEFAULT_BARCODE_LAYOUT.id),
+    layoutName: String(d.layoutName || DEFAULT_BARCODE_LAYOUT.name),
+    stockCount: Number(d.stockCount) || 0,
+    barcodes: Array.isArray(d.barcodes) ? d.barcodes.map(String) : [],
+    isNewShortcode: Boolean(d.isNewShortcode),
+    createdAt: String(d.createdAt || ""),
+    updatedAt: String(d.updatedAt || ""),
   };
 }
 
-function getOnlineSnapshot() {
-  return navigator.onLine ?? true;
+async function queryPurchasesCount(): Promise<number> {
+  const coll = collection(db, "purchases");
+  try {
+    const snap = await getCountFromServer(coll);
+    return snap.data().count;
+  } catch {
+    const all = await getDocs(coll);
+    return all.size;
+  }
 }
 
-function getServerOnlineSnapshot() {
-  return true;
+async function queryPurchasesPage(prevCursor?: DocumentSnapshot) {
+  const coll = collection(db, "purchases");
+  const q = prevCursor
+    ? query(coll, orderBy("createdAt", "desc"), startAfter(prevCursor), limit(PAGE_SIZE))
+    : query(coll, orderBy("createdAt", "desc"), limit(PAGE_SIZE));
+
+  let snap;
+  try {
+    snap = await getDocs(q);
+  } catch {
+    const fallbackQ = prevCursor
+      ? query(coll, startAfter(prevCursor), limit(PAGE_SIZE))
+      : query(coll, limit(PAGE_SIZE));
+    snap = await getDocs(fallbackQ);
+  }
+
+  return {
+    items: snap.docs.map(mapPurchaseDoc),
+    lastDoc: snap.docs.length > 0 ? snap.docs[snap.docs.length - 1] : undefined,
+    hasMore: snap.docs.length === PAGE_SIZE,
+  };
 }
 
 export default function PurchasesView() {
   const { canEdit } = useAuth();
   const isEditable = canEdit("/purchases");
 
-  const [viewMode, setViewMode] = useState<"list" | "grid">("list");
-  const isOnline = useSyncExternalStore(
-    subscribeOnlineStatus,
-    getOnlineSnapshot,
-    getServerOnlineSnapshot
+  // Master Data
+  const [products, setProducts] = useState<ProductDropdownItem[]>([]);
+  const [brands, setBrands] = useState<Array<{ id: string; name: string }>>([]);
+  const [layouts, setLayouts] = useState<BarcodeLayoutConfig[]>([DEFAULT_BARCODE_LAYOUT]);
+  const [businessName, setBusinessName] = useState(
+    DEFAULT_STORE_SETTINGS.profile.businessName
   );
+
+  // Add Purchase Single-Item Form State
+  const [shortcode, setShortcode] = useState("");
+  const [shortcodeStatus, setShortcodeStatus] = useState<
+    "idle" | "searching" | "existing" | "new"
+  >("idle");
+  const [productId, setProductId] = useState("");
+  const [brand, setBrand] = useState("");
+  const [size, setSize] = useState("");
+  const [color, setColor] = useState("");
+  const [design, setDesign] = useState("");
+  const [listPrice, setListPrice] = useState("");
+  const [discountRupees, setDiscountRupees] = useState("");
+  const [salePrice, setSalePrice] = useState("");
+  const [layoutId, setLayoutId] = useState(DEFAULT_BARCODE_LAYOUT.id);
+  const [stockCount, setStockCount] = useState("1");
+
+  // Save / Print Prompt Modal State
+  const [saving, setSaving] = useState(false);
+  const [printing, setPrinting] = useState(false);
+  const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+
+  // Barcode Printer State
+  const [printerState, setPrinterState] = useState<BarcodePrinterState>(() =>
+    getBarcodePrinterState()
+  );
+  const [isPrinterModalOpen, setIsPrinterModalOpen] = useState(false);
+
+  // Paginated Purchases List State (Limit 24)
+  const [purchases, setPurchases] = useState<PurchaseEntryRecord[]>([]);
+  const [totalCount, setTotalCount] = useState<number>(0);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [hasNextPage, setHasNextPage] = useState<boolean>(false);
+  const [loadingList, setLoadingList] = useState<boolean>(true);
+  const [listSearch, setListSearch] = useState<string>("");
+  const pageSnapshotsRef = useRef<{ [page: number]: DocumentSnapshot }>({});
+
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
-  // Master Data (Firestore + Offline Local Cache)
-  const [catalogProducts, setCatalogProducts] = useState<CatalogProductRaw[]>([]);
-  const [suppliers, setSuppliers] = useState<SupplierMasterOption[]>([]);
-  const [brands, setBrands] = useState<BrandMasterOption[]>([]);
-  const [locations, setLocations] = useState<LocationMasterOption[]>([]);
-
-  // Saved Purchases (Merged Local Queue + Firestore Synced)
-  const [firestorePurchases, setFirestorePurchases] = useState<PurchaseRecord[]>([]);
-  const [localPurchases, setLocalPurchases] = useState<PurchaseRecord[]>([]);
-  const [loadingList, setLoadingList] = useState<boolean>(true);
-  const [syncingAll, setSyncingAll] = useState<boolean>(false);
-  const [listSearch, setListSearch] = useState<string>("");
-  const [syncFilter, setSyncFilter] = useState<"all" | "pending" | "synced">("all");
-
-  // View & Delete Modals for Ledger
-  const [viewingPurchase, setViewingPurchase] = useState<PurchaseRecord | null>(null);
-  const [deletingPurchase, setDeletingPurchase] = useState<PurchaseRecord | null>(null);
-  const [deleting, setDeleting] = useState<boolean>(false);
-
-  // Excel Add Purchase Grid State (deterministic initial state for Next.js 16 prerendering)
-  const [todayYmd, setTodayYmd] = useState<string>("");
-  const [editingLocalId, setEditingLocalId] = useState<string | null>(null);
-  const [editingFirestoreId, setEditingFirestoreId] = useState<string | null>(null);
-  const [selectedLocationId, setSelectedLocationId] = useState<string>("");
-  const [defaultInvDate, setDefaultInvDate] = useState<string>("");
-  const [gridRows, setGridRows] = useState<PurchaseGridRow[]>(() => [
-    createBlankGridRow({ id: "prow_init_1", invDate: "" }),
-    createBlankGridRow({ id: "prow_init_2", invDate: "" }),
-    createBlankGridRow({ id: "prow_init_3", invDate: "" }),
-  ]);
-  const [activeCell, setActiveCell] = useState<{ row: number; col: number }>({
-    row: 0,
-    col: 0,
-  });
-  const [savingPurchase, setSavingPurchase] = useState<boolean>(false);
-  const [hasSavedDraft, setHasSavedDraft] = useState<boolean>(false);
-
-  // F2 Product Search Lookup Modal State
-  const [searchModalOpen, setSearchModalOpen] = useState<boolean>(false);
-  const [searchTargetRowIdx, setSearchTargetRowIdx] = useState<number>(0);
-  const [productLookupQuery, setProductLookupQuery] = useState<string>("");
-  const [lookupSelectedIdx, setLookupSelectedIdx] = useState<number>(0);
-  const lookupInputRef = useRef<HTMLInputElement>(null);
-
-  // F4 Quick Variant Matrix Builder Modal State
-  const [variantModalOpen, setVariantModalOpen] = useState<boolean>(false);
-  const [variantTargetRowIdx, setVariantTargetRowIdx] = useState<number>(0);
-  const [selectedVarColors, setSelectedVarColors] = useState<string[]>([]);
-  const [selectedVarSizes, setSelectedVarSizes] = useState<string[]>([]);
-  const [customColorInput, setCustomColorInput] = useState<string>("");
-  const [customSizeInput, setCustomSizeInput] = useState<string>("");
-
-  const gridContainerRef = useRef<HTMLDivElement>(null);
-
-  // Searchable Catalog entries
-  const catalogEntries = useMemo(
-    () => flattenCatalogForSearch(catalogProducts),
-    [catalogProducts]
-  );
-
-  // Load Local Purchases, today's date & Draft on mount (microtask avoids synchronous setState in effect)
-  useEffect(() => {
-    queueMicrotask(() => {
-      const today = getTodayYMD();
-      setTodayYmd(today);
-      setDefaultInvDate((prev) => prev || today);
-      setGridRows((prev) =>
-        prev.map((r) => (r.invDate ? r : { ...r, invDate: today }))
-      );
-
-      setLocalPurchases(loadLocalPurchases());
-      const draft = loadGridDraft();
-      if (draft && Array.isArray(draft.rows) && draft.rows.some(isRowNonEmpty)) {
-        setHasSavedDraft(true);
+  const focusCell = useCallback((cellId: string) => {
+    const el = document.getElementById(cellId);
+    if (el) {
+      el.focus();
+      if (el instanceof HTMLInputElement) {
+        el.select();
       }
-
-      const cached = loadMasterCache();
-      if (cached) {
-        if (cached.products.length > 0) setCatalogProducts(cached.products);
-        if (cached.suppliers.length > 0) setSuppliers(cached.suppliers);
-        if (cached.brands.length > 0) setBrands(cached.brands);
-        if (cached.locations.length > 0) {
-          setLocations(cached.locations);
-          setSelectedLocationId((prev) => prev || cached.locations[0].id);
-        }
-      }
-    });
+    }
   }, []);
 
-  // Fetch Master Data + Purchases from Firestore
-  const fetchMasterAndPurchases = useCallback(async () => {
-    if (typeof navigator !== "undefined" && !navigator.onLine) {
-      setLoadingList(false);
-      return;
+  // Load Master Data + Initial Purchases Page (limit 24)
+  useEffect(() => {
+    let cancelled = false;
+    const settings = getStoreSettings();
+    if (settings.profile.businessName?.trim()) {
+      queueMicrotask(() => setBusinessName(settings.profile.businessName.trim()));
     }
 
-    try {
-      const [prodSnap, supSnap, brandSnap, whSnap, storeSnap, purSnap] =
-        await Promise.all([
-          getDocs(query(collection(db, "products"), limit(600))),
-          getDocs(collection(db, "suppliers")),
+    const unsubPrinter = subscribeBarcodePrinterState((next) => setPrinterState(next));
+    void tryAutoReconnectBarcodePrinter();
+
+    async function initData() {
+      try {
+        const [prodSnap, brandSnap, layoutSnap, countVal, pageRes] = await Promise.all([
+          getDocs(query(collection(db, "products"), limit(1000))),
           getDocs(collection(db, "brands")),
-          getDocs(collection(db, "warehouses")),
-          getDocs(collection(db, "stores")),
-          getDocs(
-            query(collection(db, "purchases"), orderBy("timestamp", "desc"), limit(200))
-          ),
+          getDocs(collection(db, "barcode_layouts")),
+          queryPurchasesCount(),
+          queryPurchasesPage(),
         ]);
 
-      const loadedProducts: CatalogProductRaw[] = prodSnap.docs.map((d) => ({
-        id: d.id,
-        ...(d.data() as Record<string, unknown>),
-      })) as CatalogProductRaw[];
+        if (cancelled) return;
 
-      const loadedSuppliers: SupplierMasterOption[] = supSnap.docs.map((d) => {
-        const data = d.data();
-        return {
-          id: d.id,
-          name: String(data.name || "Supplier"),
-          mobile: String(data.mobile || ""),
-          email: String(data.email || ""),
-          isThirdParty: Boolean(data.isThirdParty),
-          commissionPercentage: Number(data.commissionPercentage ?? 0),
-        };
-      });
+        const prodList: ProductDropdownItem[] = prodSnap.docs
+          .map((d) => {
+            const data = d.data();
+            return {
+              id: d.id,
+              sku: String(data.sku || ""),
+              name: String(data.name || data.title || "Untitled Product"),
+              categoryId: String(data.categoryId || ""),
+              categoryName: String(data.categoryName || "General"),
+            };
+          })
+          .sort((a, b) => a.name.localeCompare(b.name));
 
-      const loadedBrands: BrandMasterOption[] = brandSnap.docs.map((d) => ({
-        id: d.id,
-        name: String(d.data().name || "Brand"),
-      }));
+        const brandList = brandSnap.docs
+          .map((d) => ({ id: d.id, name: String(d.data().name || "") }))
+          .filter((b) => b.name)
+          .sort((a, b) => a.name.localeCompare(b.name));
 
-      const loadedLocations: LocationMasterOption[] = [];
-      whSnap.docs.forEach((d) =>
-        loadedLocations.push({
-          id: d.id,
-          name: String(d.data().name || "Warehouse"),
-          type: "warehouse",
-        })
-      );
-      storeSnap.docs.forEach((d) =>
-        loadedLocations.push({
-          id: d.id,
-          name: String(d.data().name || "Store"),
-          type: "store",
-        })
-      );
-      if (loadedLocations.length === 0) {
-        loadedLocations.push({
-          id: "loc_main_warehouse",
-          name: "Main Warehouse",
-          type: "warehouse",
-        });
+        const loadedLayouts = layoutSnap.docs.map((d) =>
+          mapBarcodeLayoutDoc(d.id, d.data())
+        );
+        const finalLayouts =
+          loadedLayouts.length > 0 ? loadedLayouts : [DEFAULT_BARCODE_LAYOUT];
+        const defaultLayout =
+          finalLayouts.find((l) => l.isDefault) || finalLayouts[0];
+
+        setProducts(prodList);
+        setBrands(brandList);
+        setLayouts(finalLayouts);
+        setLayoutId(defaultLayout.id);
+        setTotalCount(countVal);
+        setPurchases(pageRes.items);
+        setHasNextPage(pageRes.hasMore);
+        if (pageRes.lastDoc) {
+          pageSnapshotsRef.current[1] = pageRes.lastDoc;
+        }
+      } catch (err) {
+        if (!cancelled) {
+          console.error("Failed loading purchases workspace:", err);
+          setToast({ type: "error", message: "Failed to load purchases data." });
+        }
+      } finally {
+        if (!cancelled) setLoadingList(false);
       }
+    }
 
-      const loadedPurchases: PurchaseRecord[] = purSnap.docs.map((d) => ({
-        ...(d.data() as PurchaseRecord),
-        firestoreId: d.id,
-        syncStatus: "synced",
-      }));
+    void initData();
+    return () => {
+      cancelled = true;
+      unsubPrinter();
+    };
+  }, []);
 
-      setCatalogProducts(loadedProducts);
-      setSuppliers(loadedSuppliers);
-      setBrands(loadedBrands);
-      setLocations(loadedLocations);
-      setSelectedLocationId((prev) => prev || loadedLocations[0].id);
-      setFirestorePurchases(loadedPurchases);
-
-      saveMasterCache({
-        products: loadedProducts,
-        suppliers: loadedSuppliers,
-        brands: loadedBrands,
-        locations: loadedLocations,
-        updatedAt: new Date().toISOString(),
-      });
+  const fetchPage = useCallback(async (pageToFetch: number) => {
+    setLoadingList(true);
+    try {
+      const prevCursor =
+        pageToFetch > 1 ? pageSnapshotsRef.current[pageToFetch - 1] : undefined;
+      const { items, lastDoc, hasMore } = await queryPurchasesPage(prevCursor);
+      setPurchases(items);
+      setHasNextPage(hasMore);
+      if (lastDoc) {
+        pageSnapshotsRef.current[pageToFetch] = lastDoc;
+      }
     } catch (err) {
-      console.warn("Could not fetch Firestore purchase master data:", err);
+      console.error("Failed fetching purchases page:", err);
+      setToast({ type: "error", message: "Failed to load purchases list." });
     } finally {
       setLoadingList(false);
     }
   }, []);
 
-  // Auto-sync any pending local purchases when online
-  const handleSyncPending = useCallback(
-    async (silent = false) => {
-      if (typeof navigator !== "undefined" && !navigator.onLine) {
-        if (!silent) {
-          setToast({
-            type: "info",
-            message: "Currently offline. Local purchases will sync automatically when connected.",
-          });
-        }
+  const handleRefreshList = useCallback(async () => {
+    pageSnapshotsRef.current = {};
+    setCurrentPage(1);
+    const [countVal] = await Promise.all([queryPurchasesCount(), fetchPage(1)]);
+    setTotalCount(countVal);
+    setToast({ type: "info", message: "Refreshed latest 24 purchases." });
+  }, [fetchPage]);
+
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+
+  const handlePageChange = useCallback(
+    (nextPage: number) => {
+      if (nextPage < 1 || nextPage > totalPages || nextPage === currentPage || loadingList) {
+        return;
+      }
+      setCurrentPage(nextPage);
+      void fetchPage(nextPage);
+    },
+    [currentPage, fetchPage, loadingList, totalPages]
+  );
+
+  // Clear form helper
+  const handleClearForm = useCallback(() => {
+    setShortcode("");
+    setShortcodeStatus("idle");
+    setProductId("");
+    setBrand("");
+    setSize("");
+    setColor("");
+    setDesign("");
+    setListPrice("");
+    setDiscountRupees("");
+    setSalePrice("");
+    setStockCount("1");
+    queueMicrotask(() => focusCell("cell-shortcode"));
+  }, [focusCell]);
+
+  // Lookup Shortcode on Enter or F3
+  const handleLookupShortcode = useCallback(
+    async (advanceFocus = true) => {
+      const cleanCode = shortcode.trim().toUpperCase();
+      if (!cleanCode) {
+        setToast({ type: "error", message: "Enter a Shortcode first (e.g. 1101BG)." });
+        focusCell("cell-shortcode");
         return;
       }
 
-      setSyncingAll(true);
+      setShortcode(cleanCode);
+      setShortcodeStatus("searching");
+
       try {
-        const res = await syncPendingLocalPurchases(brands);
-        setLocalPurchases(loadLocalPurchases());
-        if (res.syncedCount > 0) {
-          await fetchMasterAndPurchases();
+        // 1. Check shortcodes collection by doc id
+        const scSnap = await getDoc(doc(db, "shortcodes", cleanCode));
+        let foundData: Record<string, unknown> | null = scSnap.exists()
+          ? scSnap.data()
+          : null;
+
+        // 2. Fallback check in purchases collection where shortcode == cleanCode
+        if (!foundData) {
+          const purSnap = await getDocs(
+            query(
+              collection(db, "purchases"),
+              where("shortcode", "==", cleanCode),
+              limit(1)
+            )
+          );
+          if (!purSnap.empty) {
+            foundData = purSnap.docs[0].data();
+          }
+        }
+
+        if (foundData) {
+          setShortcodeStatus("existing");
+          if (typeof foundData.productId === "string" && foundData.productId) {
+            setProductId(foundData.productId);
+          }
+          setBrand(String(foundData.brand || ""));
+          setSize(String(foundData.size || ""));
+          setColor(String(foundData.color || ""));
+          setDesign(String(foundData.design || ""));
+          const lp = Number(foundData.listPrice) || 0;
+          const disc = Number(foundData.discountRupees) || 0;
+          const sp = Number(foundData.salePrice) || Math.max(0, lp - disc);
+          setListPrice(lp > 0 ? String(lp) : "");
+          setDiscountRupees(disc > 0 ? String(disc) : "0");
+          setSalePrice(sp > 0 ? String(sp) : "");
+          if (
+            typeof foundData.layoutId === "string" &&
+            layouts.some((l) => l.id === foundData!.layoutId)
+          ) {
+            setLayoutId(foundData.layoutId);
+          }
           setToast({
             type: "success",
-            message: `Synced ${res.syncedCount} local purchase${res.syncedCount > 1 ? "s" : ""} & updated inventory in Firebase!`,
+            message: `Loaded existing details for Shortcode ${cleanCode}. Enter Stock Count to add.`,
           });
-        } else if (res.failedCount > 0 && !silent) {
-          setToast({
-            type: "error",
-            message: `${res.failedCount} purchase(s) failed to sync. Check connection and retry.`,
-          });
-        } else if (!silent) {
-          setToast({ type: "info", message: "All local purchases are already synced." });
-        }
-      } catch (err) {
-        console.error("Sync pending failed:", err);
-        if (!silent) {
-          setToast({ type: "error", message: "Failed to sync local purchases." });
-        }
-      } finally {
-        setSyncingAll(false);
-      }
-    },
-    [brands, fetchMasterAndPurchases]
-  );
-
-  // Trigger auto-sync when internet returns
-  useEffect(() => {
-    const onOnline = () => {
-      void handleSyncPending(false);
-    };
-    window.addEventListener("online", onOnline);
-    return () => {
-      window.removeEventListener("online", onOnline);
-    };
-  }, [handleSyncPending]);
-
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      await fetchMasterAndPurchases();
-      if (active && (typeof navigator === "undefined" || navigator.onLine)) {
-        const pending = loadLocalPurchases().some(
-          (r) => r.syncStatus === "pending" || r.syncStatus === "error"
-        );
-        if (pending) {
-          await handleSyncPending(true);
-        }
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [fetchMasterAndPurchases, handleSyncPending]);
-
-  // Persist active Excel Grid draft locally on every edit (when in grid mode & not editing historical synced)
-  useEffect(() => {
-    if (viewMode !== "grid") return;
-    if (gridRows.some(isRowNonEmpty)) {
-      saveGridDraft({
-        locationId: selectedLocationId,
-        invDate: defaultInvDate,
-        rows: gridRows,
-        updatedAt: new Date().toISOString(),
-      });
-    }
-  }, [defaultInvDate, gridRows, selectedLocationId, viewMode]);
-
-  const showResumeDraft = hasSavedDraft || gridRows.some(isRowNonEmpty);
-
-  // Merged list of purchases (Local pending/unsynced + Firestore synced deduplicated by localId/firestoreId)
-  const mergedPurchases = useMemo(() => {
-    const byKey = new Map<string, PurchaseRecord>();
-    for (const fsRec of firestorePurchases) {
-      byKey.set(fsRec.localId || fsRec.firestoreId || fsRec.purchaseNo, fsRec);
-    }
-    for (const locRec of localPurchases) {
-      const key = locRec.localId || locRec.firestoreId || locRec.purchaseNo;
-      const existing = byKey.get(key);
-      if (!existing || locRec.syncStatus !== "synced") {
-        byKey.set(key, locRec);
-      }
-    }
-    return Array.from(byKey.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-  }, [firestorePurchases, localPurchases]);
-
-  const pendingSyncCount = useMemo(
-    () =>
-      localPurchases.filter(
-        (r) => r.syncStatus === "pending" || r.syncStatus === "error"
-      ).length,
-    [localPurchases]
-  );
-
-  // Dropdown Options
-  const locationOptions: DropdownOption[] = useMemo(
-    () =>
-      locations.map((loc) => ({
-        value: loc.id,
-        label: loc.name,
-        sublabel: loc.type === "warehouse" ? "Warehouse" : "Store",
-      })),
-    [locations]
-  );
-
-  const brandOptions: DropdownOption[] = useMemo(
-    () =>
-      brands.map((b) => ({
-        value: b.name,
-        label: b.name,
-      })),
-    [brands]
-  );
-
-  const supplierOptions: DropdownOption[] = useMemo(
-    () =>
-      suppliers.map((s) => ({
-        value: s.id,
-        label: s.name,
-        sublabel: s.isThirdParty
-          ? `Third Party • ${s.commissionPercentage}% Comm.`
-          : s.mobile || "Direct Supplier",
-      })),
-    [suppliers]
-  );
-
-  // Grid Cell Focus Navigation
-  const focusCell = useCallback((rowIdx: number, colIdx: number) => {
-    setActiveCell({ row: rowIdx, col: colIdx });
-    requestAnimationFrame(() => {
-      const container = gridContainerRef.current;
-      if (!container) return;
-      const cellEl = container.querySelector<HTMLElement>(
-        `[data-grid-row="${rowIdx}"][data-grid-col="${colIdx}"]`
-      );
-      if (!cellEl) return;
-      cellEl.scrollIntoView({ block: "nearest", inline: "nearest" });
-      const targetInput =
-        cellEl.querySelector<HTMLElement>("input, button") || cellEl;
-      targetInput.focus();
-      if (targetInput instanceof HTMLInputElement && targetInput.type === "text") {
-        targetInput.select();
-      }
-    });
-  }, []);
-
-  // Apply matched catalog entry to a specific Excel row
-  const applyCatalogEntryToRow = useCallback(
-    (rowIdx: number, entry: CatalogSearchEntry) => {
-      setGridRows((prev) =>
-        prev.map((row, idx) => {
-          if (idx !== rowIdx) return row;
-          return {
-            ...row,
-            company: entry.company || row.company,
-            barcode: entry.barcode || row.barcode,
-            brandId: entry.brandId || row.brandId,
-            brandName: entry.brandName || row.brandName,
-            designNo: entry.designNo || entry.title || row.designNo,
-            size: entry.size || row.size,
-            color: entry.color || row.color,
-            orgRate: entry.orgRate > 0 ? String(entry.orgRate) : row.orgRate,
-            costRate: entry.costRate > 0 ? String(entry.costRate) : row.costRate,
-            saleRate: entry.saleRate > 0 ? String(entry.saleRate) : row.saleRate,
-            existingStock: entry.existingStock,
-            matchedProductId: entry.productId,
-            matchedVariantId: entry.variantId,
-            matchedProductTitle: entry.title,
-          };
-        })
-      );
-      setToast({
-        type: "info",
-        message: `Matched existing product "${entry.title}" (Current Stock: ${entry.existingStock})`,
-      });
-    },
-    []
-  );
-
-  // Open F2 Product Search Lookup Modal
-  const openProductLookup = useCallback(
-    (rowIdx: number, initialQuery = "") => {
-      const row = gridRows[rowIdx];
-      const seed =
-        initialQuery || row?.barcode || row?.designNo || "";
-      setSearchTargetRowIdx(rowIdx);
-      setProductLookupQuery(seed);
-      setLookupSelectedIdx(0);
-      setSearchModalOpen(true);
-      requestAnimationFrame(() => {
-        lookupInputRef.current?.focus();
-        lookupInputRef.current?.select();
-      });
-    },
-    [gridRows]
-  );
-
-  const filteredLookupEntries = useMemo(() => {
-    const q = productLookupQuery.trim().toLowerCase();
-    if (!q) return catalogEntries.slice(0, 40);
-    return catalogEntries
-      .filter(
-        (e) =>
-          e.barcode.toLowerCase().includes(q) ||
-          e.shortcode.toLowerCase().includes(q) ||
-          e.designNo.toLowerCase().includes(q) ||
-          e.title.toLowerCase().includes(q) ||
-          e.brandName.toLowerCase().includes(q) ||
-          e.sku.toLowerCase().includes(q) ||
-          e.size.toLowerCase().includes(q) ||
-          e.color.toLowerCase().includes(q)
-      )
-      .slice(0, 50);
-  }, [catalogEntries, productLookupQuery]);
-
-  // Try direct exact match by barcode or shortcode when pressing Enter inside BARCODE/DESIGNNO
-  const tryDirectBarcodeMatch = useCallback(
-    (rowIdx: number, code: string): boolean => {
-      const clean = code.trim().toLowerCase();
-      if (!clean) return false;
-      const exact = catalogEntries.find(
-        (e) =>
-          e.barcode.toLowerCase() === clean ||
-          e.shortcode.toLowerCase() === clean
-      );
-      if (exact) {
-        applyCatalogEntryToRow(rowIdx, exact);
-        return true;
-      }
-      return false;
-    },
-    [applyCatalogEntryToRow, catalogEntries]
-  );
-
-  // Add / Duplicate / Delete Row Helpers
-  const handleAddRow = useCallback(
-    (copyContextFromIdx?: number) => {
-      setGridRows((prev) => {
-        const src =
-          copyContextFromIdx !== undefined ? prev[copyContextFromIdx] : prev[prev.length - 1];
-        const newRow = createBlankGridRow({
-          invDate: src?.invDate || defaultInvDate,
-          supplierId: src?.supplierId || "",
-          supplierName: src?.supplierName || "",
-          isThirdParty: src?.isThirdParty || false,
-          commissionPercentage: src?.commissionPercentage || 0,
-        });
-        const nextIdx = prev.length;
-        requestAnimationFrame(() => focusCell(nextIdx, 0));
-        return [...prev, newRow];
-      });
-    },
-    [defaultInvDate, focusCell]
-  );
-
-  const handleDuplicateRow = useCallback(
-    (rowIdx: number) => {
-      setGridRows((prev) => {
-        const src = prev[rowIdx];
-        if (!src) return prev;
-        const copy: PurchaseGridRow = {
-          ...src,
-          id: `prow_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-          barcode: src.matchedProductId ? "" : generate8DigitBarcode(),
-          matchedVariantId: undefined,
-        };
-        const next = [...prev];
-        next.splice(rowIdx + 1, 0, copy);
-        requestAnimationFrame(() => focusCell(rowIdx + 1, 4)); // Focus Size/Variant cell
-        return next;
-      });
-    },
-    [focusCell]
-  );
-
-  const handleDeleteRow = useCallback(
-    (rowIdx: number) => {
-      setGridRows((prev) => {
-        if (prev.length <= 1) {
-          return [createBlankGridRow({ invDate: defaultInvDate })];
-        }
-        const next = prev.filter((_, i) => i !== rowIdx);
-        const focusRow = Math.min(rowIdx, next.length - 1);
-        requestAnimationFrame(() => focusCell(focusRow, 0));
-        return next;
-      });
-    },
-    [defaultInvDate, focusCell]
-  );
-
-  // F4 Quick Variant Matrix Builder
-  const openVariantMatrix = useCallback(
-    (rowIdx: number) => {
-      const row = gridRows[rowIdx];
-      setVariantTargetRowIdx(rowIdx);
-      setSelectedVarColors(row?.color ? [row.color] : ["Black"]);
-      setSelectedVarSizes(row?.size ? [row.size] : ["M", "L", "XL"]);
-      setCustomColorInput("");
-      setCustomSizeInput("");
-      setVariantModalOpen(true);
-    },
-    [gridRows]
-  );
-
-  const handleApplyVariantMatrix = () => {
-    const colors = selectedVarColors.length > 0 ? selectedVarColors : ["Standard"];
-    const sizes = selectedVarSizes.length > 0 ? selectedVarSizes : ["Free"];
-    const baseRow = gridRows[variantTargetRowIdx];
-    if (!baseRow) return;
-
-    const generated: PurchaseGridRow[] = [];
-    for (const color of colors) {
-      for (const size of sizes) {
-        // Check if matching existing variant exists under matchedProductId
-        const matchedVariant = baseRow.matchedProductId
-          ? catalogEntries.find(
-              (e) =>
-                e.productId === baseRow.matchedProductId &&
-                e.color.toLowerCase() === color.toLowerCase() &&
-                e.size.toLowerCase() === size.toLowerCase()
-            )
-          : undefined;
-
-        generated.push({
-          ...baseRow,
-          id: `prow_${Date.now()}_${color}_${size}_${Math.random().toString(36).slice(2, 5)}`,
-          size,
-          color,
-          barcode: matchedVariant?.barcode || generate8DigitBarcode(),
-          matchedVariantId: matchedVariant?.variantId,
-          existingStock: matchedVariant ? matchedVariant.existingStock : 0,
-          orgRate:
-            matchedVariant && matchedVariant.orgRate > 0
-              ? String(matchedVariant.orgRate)
-              : baseRow.orgRate,
-          costRate:
-            matchedVariant && matchedVariant.costRate > 0
-              ? String(matchedVariant.costRate)
-              : baseRow.costRate,
-          saleRate:
-            matchedVariant && matchedVariant.saleRate > 0
-              ? String(matchedVariant.saleRate)
-              : baseRow.saleRate,
-        });
-      }
-    }
-
-    setGridRows((prev) => {
-      const next = [...prev];
-      next.splice(variantTargetRowIdx, 1, ...generated);
-      return next;
-    });
-    setVariantModalOpen(false);
-    setToast({
-      type: "success",
-      message: `Expanded ${generated.length} variant rows (${colors.length} color × ${sizes.length} size).`,
-    });
-    requestAnimationFrame(() => focusCell(variantTargetRowIdx, 11)); // Focus IN QTY
-  };
-
-  // Save Locally First, Then Sync to Firebase Firestore if online
-  const handleSavePurchase = useCallback(
-    async (syncIfOnline: boolean) => {
-      if (!isEditable || savingPurchase) return;
-      const targetLoc = locations.find((l) => l.id === selectedLocationId) ||
-        locations[0] || {
-          id: "loc_main_warehouse",
-          name: "Main Warehouse",
-          type: "warehouse" as const,
-        };
-
-      const built = buildPurchaseRecordFromGrid(gridRows, {
-        location: targetLoc,
-        defaultInvDate,
-        suppliers,
-      });
-
-      if (built.error || !built.record) {
-        setToast({ type: "error", message: built.error || "Invalid purchase rows" });
-        return;
-      }
-
-      const recordToSave: PurchaseRecord = {
-        ...built.record,
-        ...(editingLocalId ? { localId: editingLocalId } : {}),
-        ...(editingFirestoreId ? { firestoreId: editingFirestoreId } : {}),
-      };
-
-      setSavingPurchase(true);
-      try {
-        // 1. ALWAYS save locally first
-        const updatedLocal = upsertLocalPurchase(recordToSave);
-        setLocalPurchases(updatedLocal);
-        clearGridDraft();
-        setHasSavedDraft(false);
-
-        const onlineNow =
-          typeof navigator === "undefined" ? true : navigator.onLine;
-
-        if (syncIfOnline && onlineNow) {
-          try {
-            await syncPurchaseRecordToFirestore(recordToSave, brands);
-            setLocalPurchases(loadLocalPurchases());
-            await fetchMasterAndPurchases();
-            setToast({
-              type: "success",
-              message: `Purchase ${recordToSave.purchaseNo} saved locally & synced to Firebase (stock & products updated)!`,
-            });
-          } catch (syncErr) {
-            const msg =
-              syncErr instanceof Error ? syncErr.message : "Sync deferred";
-            upsertLocalPurchase({
-              ...recordToSave,
-              syncStatus: "error",
-              syncError: msg,
-            });
-            setLocalPurchases(loadLocalPurchases());
-            setToast({
-              type: "error",
-              message: `Saved locally (${recordToSave.purchaseNo}), but Firebase sync failed: ${msg}`,
-            });
+          if (advanceFocus) {
+            queueMicrotask(() => focusCell("cell-stockcount"));
           }
         } else {
+          setShortcodeStatus("new");
           setToast({
             type: "info",
-            message: onlineNow
-              ? `Saved locally (${recordToSave.purchaseNo}). Click "Sync Now" anytime to push to Firebase.`
-              : `Offline: Saved ${recordToSave.purchaseNo} locally. Will auto-sync when internet connects.`,
+            message: `New Shortcode "${cleanCode}" — select Product and fill details.`,
           });
+          if (advanceFocus) {
+            queueMicrotask(() => focusCell("cell-product"));
+          }
+        }
+      } catch (err) {
+        console.error("Shortcode lookup failed:", err);
+        setShortcodeStatus("idle");
+        setToast({ type: "error", message: "Failed to lookup shortcode." });
+      }
+    },
+    [focusCell, layouts, shortcode]
+  );
+
+  // Price calculation handlers
+  const handleListPriceChange = (val: string) => {
+    setListPrice(val);
+    const lp = parseFloat(val);
+    const disc = parseFloat(discountRupees) || 0;
+    if (!Number.isNaN(lp)) {
+      setSalePrice(String(Math.max(0, lp - disc)));
+    } else if (val === "") {
+      setSalePrice("");
+    }
+  };
+
+  const handleDiscountChange = (val: string) => {
+    setDiscountRupees(val);
+    const lp = parseFloat(listPrice);
+    const disc = parseFloat(val) || 0;
+    if (!Number.isNaN(lp)) {
+      setSalePrice(String(Math.max(0, lp - disc)));
+    }
+  };
+
+  const handleSalePriceChange = (val: string) => {
+    setSalePrice(val);
+    const lp = parseFloat(listPrice);
+    const sp = parseFloat(val);
+    if (!Number.isNaN(lp) && !Number.isNaN(sp)) {
+      setDiscountRupees(String(Math.max(0, lp - sp)));
+    }
+  };
+
+  const selectedProduct = useMemo(
+    () => products.find((p) => p.id === productId) || null,
+    [products, productId]
+  );
+
+  const selectedLayout = useMemo(
+    () => layouts.find((l) => l.id === layoutId) || layouts[0] || DEFAULT_BARCODE_LAYOUT,
+    [layoutId, layouts]
+  );
+
+  const openSaveConfirm = useCallback(() => {
+    if (!isEditable) {
+      setToast({ type: "error", message: "You have view-only permission on Purchases." });
+      return;
+    }
+    const cleanCode = shortcode.trim().toUpperCase();
+    if (!cleanCode) {
+      setToast({ type: "error", message: "Please enter a Shortcode." });
+      focusCell("cell-shortcode");
+      return;
+    }
+    if (!selectedProduct) {
+      setToast({ type: "error", message: "Please select a Product (SKU, Name)." });
+      focusCell("cell-product");
+      return;
+    }
+    const countNum = parseInt(stockCount, 10);
+    if (!countNum || countNum < 1) {
+      setToast({ type: "error", message: "Stock Count must be at least 1." });
+      focusCell("cell-stockcount");
+      return;
+    }
+    setIsConfirmModalOpen(true);
+  }, [focusCell, isEditable, selectedProduct, shortcode, stockCount]);
+
+  // Execute Save (and optionally Print unique barcodes)
+  const executeSavePurchase = useCallback(
+    async (shouldPrint: boolean) => {
+      if (!selectedProduct || saving) return;
+
+      const cleanCode = shortcode.trim().toUpperCase();
+      const cleanBrand = brand.trim();
+      const cleanSize = size.trim();
+      const cleanColor = color.trim();
+      const cleanDesign = design.trim();
+      const lpNum = parseFloat(listPrice) || 0;
+      const discNum = parseFloat(discountRupees) || 0;
+      const spNum =
+        salePrice !== "" ? parseFloat(salePrice) || 0 : Math.max(0, lpNum - discNum);
+      const countNum = Math.max(1, parseInt(stockCount, 10) || 1);
+
+      setSaving(true);
+      try {
+        const nowIso = new Date().toISOString();
+
+        // Auto-add new brand to brands master collection if missing
+        if (
+          cleanBrand &&
+          !brands.some((b) => b.name.toLowerCase() === cleanBrand.toLowerCase())
+        ) {
+          try {
+            const bRef = await addDoc(collection(db, "brands"), {
+              name: cleanBrand,
+              status: "Active",
+              createdAt: nowIso,
+            });
+            setBrands((prev) =>
+              [...prev, { id: bRef.id, name: cleanBrand }].sort((a, b) =>
+                a.name.localeCompare(b.name)
+              )
+            );
+          } catch {
+            // Non-blocking
+          }
         }
 
-        // Reset grid cleanly after save
-        setEditingLocalId(null);
-        setEditingFirestoreId(null);
-        setGridRows([
-          createBlankGridRow({ invDate: defaultInvDate }),
-          createBlankGridRow({ invDate: defaultInvDate }),
-          createBlankGridRow({ invDate: defaultInvDate }),
-        ]);
-        setViewMode("list");
+        const uniqueBarcodes = generateUnique8DigitBarcodes(countNum);
+        const scDocRef = doc(db, "shortcodes", cleanCode);
+        const existingScSnap = await getDoc(scDocRef);
+        const isNewShortcode = !existingScSnap.exists();
+        const existingScData = existingScSnap.exists() ? existingScSnap.data() : {};
+
+        const purchasePayload = {
+          shortcode: cleanCode,
+          productId: selectedProduct.id,
+          productSku: selectedProduct.sku,
+          productName: selectedProduct.name,
+          categoryId: selectedProduct.categoryId,
+          categoryName: selectedProduct.categoryName,
+          brand: cleanBrand,
+          size: cleanSize,
+          color: cleanColor,
+          design: cleanDesign,
+          listPrice: lpNum,
+          discountRupees: discNum,
+          salePrice: spNum,
+          layoutId: selectedLayout.id,
+          layoutName: selectedLayout.name,
+          stockCount: countNum,
+          barcodes: uniqueBarcodes,
+          isNewShortcode,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        };
+
+        const purRef = await addDoc(collection(db, "purchases"), purchasePayload);
+
+        await setDoc(scDocRef, {
+          shortcode: cleanCode,
+          productId: selectedProduct.id,
+          productSku: selectedProduct.sku,
+          productName: selectedProduct.name,
+          categoryId: selectedProduct.categoryId,
+          categoryName: selectedProduct.categoryName,
+          brand: cleanBrand,
+          size: cleanSize,
+          color: cleanColor,
+          design: cleanDesign,
+          listPrice: lpNum,
+          discountRupees: discNum,
+          salePrice: spNum,
+          layoutId: selectedLayout.id,
+          layoutName: selectedLayout.name,
+          totalStock: (Number(existingScData.totalStock) || 0) + countNum,
+          purchaseCount: (Number(existingScData.purchaseCount) || 0) + 1,
+          isNew: isNewShortcode,
+          latestPurchaseId: purRef.id,
+          createdAt:
+            typeof existingScData.createdAt === "string" && existingScData.createdAt
+              ? existingScData.createdAt
+              : nowIso,
+          updatedAt: nowIso,
+        });
+
+        let printedBytes = 0;
+        let printErrorMsg = "";
+        if (shouldPrint && isBarcodePrinterConnected()) {
+          setPrinting(true);
+          try {
+            const stickerConfigs = uniqueBarcodes.map((bc) =>
+              buildStickerConfigFromLayout({
+                layout: selectedLayout,
+                barcode: bc,
+                businessName,
+                productName: selectedProduct.name,
+                shortcode: cleanCode,
+                brand: cleanBrand,
+                size: cleanSize,
+                color: cleanColor,
+                design: cleanDesign,
+                categoryName: selectedProduct.categoryName,
+                listPrice: lpNum,
+                discountRupees: discNum,
+                salePrice: spNum,
+                gapMm: printerState.gapMm,
+              })
+            );
+            const payloadBytes = buildBatchUniqueBarcodePrinterPayload(
+              stickerConfigs,
+              printerState.commandLanguage
+            );
+            printedBytes = await sendBarcodePrinterBytes(payloadBytes);
+          } catch (printErr) {
+            printErrorMsg =
+              printErr instanceof Error ? printErr.message : "Failed to send stickers to printer.";
+          } finally {
+            setPrinting(false);
+          }
+        }
+
+        setIsConfirmModalOpen(false);
+        handleClearForm();
+        pageSnapshotsRef.current = {};
+        setCurrentPage(1);
+        const newCount = await queryPurchasesCount();
+        setTotalCount(newCount);
+        await fetchPage(1);
+
+        if (printErrorMsg) {
+          setToast({
+            type: "error",
+            message: `Purchase saved, but printing failed: ${printErrorMsg}`,
+          });
+        } else if (shouldPrint && printedBytes > 0) {
+          setToast({
+            type: "success",
+            message: `Saved purchase & printed ${countNum} unique barcode stickers (${selectedLayout.name})!`,
+          });
+        } else {
+          setToast({
+            type: "success",
+            message: `Purchase saved (${countNum} unique barcodes generated for ${cleanCode})!`,
+          });
+        }
+      } catch (err) {
+        console.error("Failed saving purchase:", err);
+        setToast({
+          type: "error",
+          message: err instanceof Error ? err.message : "Failed to save purchase.",
+        });
       } finally {
-        setSavingPurchase(false);
+        setSaving(false);
       }
     },
     [
+      brand,
       brands,
-      defaultInvDate,
-      editingFirestoreId,
-      editingLocalId,
-      fetchMasterAndPurchases,
-      gridRows,
-      isEditable,
-      locations,
-      savingPurchase,
-      selectedLocationId,
-      suppliers,
+      businessName,
+      color,
+      design,
+      discountRupees,
+      fetchPage,
+      handleClearForm,
+      listPrice,
+      printerState.commandLanguage,
+      printerState.gapMm,
+      salePrice,
+      saving,
+      selectedLayout,
+      selectedProduct,
+      shortcode,
+      size,
+      stockCount,
     ]
   );
 
-  // Open Add Purchase Grid (fresh or resume draft)
-  const openAddPurchaseGrid = useCallback(
-    (resumeDraft = false) => {
-      setEditingLocalId(null);
-      setEditingFirestoreId(null);
-      if (resumeDraft) {
-        const draft = loadGridDraft();
-        if (draft && Array.isArray(draft.rows) && draft.rows.length > 0) {
-          setGridRows(draft.rows);
-          if (draft.locationId) setSelectedLocationId(draft.locationId);
-          if (draft.invDate) setDefaultInvDate(draft.invDate);
-        }
-      } else {
-        setGridRows([
-          createBlankGridRow({ invDate: defaultInvDate }),
-          createBlankGridRow({ invDate: defaultInvDate }),
-          createBlankGridRow({ invDate: defaultInvDate }),
-        ]);
-      }
-      setViewMode("grid");
-      requestAnimationFrame(() => focusCell(0, 0));
-    },
-    [defaultInvDate, focusCell]
-  );
+  // Reprint unique barcodes for a saved purchase row
+  const handleReprintPurchase = async (rec: PurchaseEntryRecord) => {
+    if (!isBarcodePrinterConnected()) {
+      setIsPrinterModalOpen(true);
+      setToast({ type: "info", message: "Connect your Barcode Sticker Printer first." });
+      return;
+    }
+    const targetLayout =
+      layouts.find((l) => l.id === rec.layoutId) || layouts[0] || DEFAULT_BARCODE_LAYOUT;
+    const codes =
+      rec.barcodes.length > 0
+        ? rec.barcodes
+        : generateUnique8DigitBarcodes(rec.stockCount || 1);
 
-  // Load saved purchase into grid (for pending local edits or viewing)
-  const loadPurchaseIntoGrid = (rec: PurchaseRecord) => {
-    setEditingLocalId(rec.localId);
-    setEditingFirestoreId(rec.firestoreId || null);
-    setSelectedLocationId(rec.locationId || selectedLocationId);
-    setDefaultInvDate(rec.invDate || getTodayYMD());
-    setGridRows(
-      rec.rows.map((r) => ({
-        id: r.rowId || `prow_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        company: r.company,
-        barcode: r.barcode,
-        brandId: r.brandId,
-        brandName: r.brandName,
-        designNo: r.designNo,
-        size: r.size,
-        color: r.color,
-        invDate: r.invDate,
-        supplierId: r.supplierId,
-        supplierName: r.supplierName,
-        isThirdParty: r.isThirdParty,
-        commissionPercentage: r.commissionPercentage,
-        orgRate: String(r.orgRate),
-        costRate: String(r.costRate),
-        saleRate: String(r.saleRate),
-        inQty: String(r.inQty),
-        outQty: String(r.outQty),
-        existingStock: r.existingStock,
-        matchedProductId: r.matchedProductId,
-        matchedVariantId: r.matchedVariantId,
-      }))
-    );
-    setViewMode("grid");
-    requestAnimationFrame(() => focusCell(0, 0));
+    setPrinting(true);
+    try {
+      const stickerConfigs = codes.map((bc) =>
+        buildStickerConfigFromLayout({
+          layout: targetLayout,
+          barcode: bc,
+          businessName,
+          productName: rec.productName,
+          shortcode: rec.shortcode,
+          brand: rec.brand,
+          size: rec.size,
+          color: rec.color,
+          design: rec.design,
+          categoryName: rec.categoryName,
+          listPrice: rec.listPrice,
+          discountRupees: rec.discountRupees,
+          salePrice: rec.salePrice,
+          gapMm: printerState.gapMm,
+        })
+      );
+      const bytes = buildBatchUniqueBarcodePrinterPayload(
+        stickerConfigs,
+        printerState.commandLanguage
+      );
+      await sendBarcodePrinterBytes(bytes);
+      setToast({
+        type: "success",
+        message: `Printed ${codes.length} unique stickers for ${rec.shortcode} (${targetLayout.name}).`,
+      });
+    } catch (err) {
+      setToast({
+        type: "error",
+        message: err instanceof Error ? err.message : "Failed to print barcodes.",
+      });
+    } finally {
+      setPrinting(false);
+    }
   };
 
-  // Global Keyboard Shortcuts
-  useEffect(() => {
-    const handleGlobalKey = (e: KeyboardEvent) => {
-      if (searchModalOpen || variantModalOpen || viewingPurchase || deletingPurchase) {
-        return;
+  const handleDeletePurchase = async (rec: PurchaseEntryRecord) => {
+    if (!confirm(`Delete purchase entry for "${rec.shortcode}" (${rec.productName})?`)) {
+      return;
+    }
+    try {
+      await deleteDoc(doc(db, "purchases", rec.id));
+      const remaining = purchases.filter((p) => p.id !== rec.id);
+      setTotalCount((c) => Math.max(0, c - 1));
+      if (remaining.length === 0 && currentPage > 1) {
+        const prev = currentPage - 1;
+        setCurrentPage(prev);
+        await fetchPage(prev);
+      } else {
+        setPurchases(remaining);
       }
+      setToast({ type: "success", message: `Deleted purchase ${rec.shortcode}.` });
+    } catch {
+      setToast({ type: "error", message: "Failed to delete purchase." });
+    }
+  };
 
-      if (e.altKey && e.key.toLowerCase() === "l") {
-        e.preventDefault();
-        setViewMode("list");
-        return;
-      }
-
-      if (viewMode === "list") {
-        if (e.altKey && e.key.toLowerCase() === "n" && isEditable) {
-          e.preventDefault();
-          openAddPurchaseGrid(false);
-        }
-        return;
-      }
-
-      // Grid Mode shortcuts
-      if (e.key === "F2") {
-        e.preventDefault();
-        openProductLookup(activeCell.row);
-      } else if (e.key === "F4") {
-        e.preventDefault();
-        openVariantMatrix(activeCell.row);
-      } else if (e.altKey && e.key.toLowerCase() === "n") {
-        e.preventDefault();
-        handleAddRow(activeCell.row);
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "d") {
-        e.preventDefault();
-        handleDuplicateRow(activeCell.row);
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
-        e.preventDefault();
-        void handleSavePurchase(false);
-      } else if (e.key === "F9" || ((e.ctrlKey || e.metaKey) && e.key === "Enter")) {
-        e.preventDefault();
-        void handleSavePurchase(true);
-      }
-    };
-
-    window.addEventListener("keydown", handleGlobalKey);
-    return () => window.removeEventListener("keydown", handleGlobalKey);
-  }, [
-    activeCell.row,
-    deletingPurchase,
-    handleAddRow,
-    handleDuplicateRow,
-    handleSavePurchase,
-    isEditable,
-    openAddPurchaseGrid,
-    openProductLookup,
-    openVariantMatrix,
-    searchModalOpen,
-    variantModalOpen,
-    viewMode,
-    viewingPurchase,
-  ]);
-
-  // Cell Keyboard Navigation Handler
+  // Excel-like keyboard navigation handler across the 2-row form
   const handleCellKeyDown = (
-    e: React.KeyboardEvent<HTMLElement>,
-    rowIdx: number,
-    colIdx: number,
-    options?: { isBarcode?: boolean; isDesignNo?: boolean; isNumeric?: boolean; isButton?: boolean }
+    cellId: string,
+    e: React.KeyboardEvent<HTMLElement>
   ) => {
-    const maxCol = GRID_COLUMNS.length - 1;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
 
-    if (e.key === "ArrowUp") {
+    const row0Idx = ROW_0_IDS.indexOf(cellId as (typeof ROW_0_IDS)[number]);
+    const row1Idx = ROW_1_IDS.indexOf(cellId as (typeof ROW_1_IDS)[number]);
+    const flatIdx = ALL_CELL_IDS.indexOf(cellId as (typeof ALL_CELL_IDS)[number]);
+
+    if (e.key === "Enter") {
+      if (cellId === "cell-shortcode") {
+        e.preventDefault();
+        void handleLookupShortcode(true);
+        return;
+      }
+      if (cellId === "cell-savebtn") {
+        e.preventDefault();
+        openSaveConfirm();
+        return;
+      }
       e.preventDefault();
-      if (rowIdx > 0) focusCell(rowIdx - 1, colIdx);
+      const nextId = ALL_CELL_IDS[flatIdx + 1];
+      if (nextId) focusCell(nextId);
       return;
     }
 
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      if (rowIdx < gridRows.length - 1) {
-        focusCell(rowIdx + 1, colIdx);
-      } else {
-        handleAddRow(rowIdx);
+      if (row0Idx !== -1 && ROW_1_IDS[row0Idx]) {
+        focusCell(ROW_1_IDS[row0Idx]);
       }
       return;
     }
 
-    if (e.key === "ArrowLeft") {
-      const target = e.target as HTMLInputElement;
-      const atStart =
-        options?.isButton ||
-        options?.isNumeric ||
-        e.altKey ||
-        (target instanceof HTMLInputElement &&
-          target.selectionStart === 0 &&
-          target.selectionEnd === 0);
-      if (atStart && colIdx > 0) {
-        e.preventDefault();
-        focusCell(rowIdx, colIdx - 1);
+    if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (row1Idx !== -1 && ROW_0_IDS[row1Idx]) {
+        focusCell(ROW_0_IDS[row1Idx]);
       }
       return;
     }
 
     if (e.key === "ArrowRight") {
-      const target = e.target as HTMLInputElement;
+      const target = e.currentTarget;
       const atEnd =
-        options?.isButton ||
-        options?.isNumeric ||
-        e.altKey ||
-        (target instanceof HTMLInputElement &&
-          target.selectionStart === target.value.length &&
-          target.selectionEnd === target.value.length);
-      if (atEnd && colIdx < maxCol) {
+        !(target instanceof HTMLInputElement) ||
+        target.type === "number" ||
+        target.selectionStart === target.value.length;
+      if (atEnd && flatIdx < ALL_CELL_IDS.length - 1) {
         e.preventDefault();
-        focusCell(rowIdx, colIdx + 1);
+        focusCell(ALL_CELL_IDS[flatIdx + 1]);
       }
       return;
     }
 
-    if (e.key === "Enter" && !e.ctrlKey && !e.metaKey) {
-      if (options?.isButton) return; // Let dropdown/datepicker button handle Enter to open
-      e.preventDefault();
-      if (options?.isBarcode) {
-        const curBarcode = gridRows[rowIdx]?.barcode || "";
-        const matched = tryDirectBarcodeMatch(rowIdx, curBarcode);
-        if (matched) {
-          focusCell(rowIdx, 11); // Jump straight to IN QTY on barcode scan match!
+    if (e.key === "ArrowLeft") {
+      const target = e.currentTarget;
+      const atStart =
+        !(target instanceof HTMLInputElement) ||
+        target.type === "number" ||
+        target.selectionStart === 0;
+      if (atStart && flatIdx > 0) {
+        e.preventDefault();
+        focusCell(ALL_CELL_IDS[flatIdx - 1]);
+      }
+    }
+  };
+
+  // Page-level keyboard shortcuts for every button (F2, F3, F4, F7, F8, F9, Alt+ArrowLeft/Right)
+  useEffect(() => {
+    const handleShortcut = (e: KeyboardEvent) => {
+      if (isConfirmModalOpen) {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          setIsConfirmModalOpen(false);
           return;
         }
+        if (e.key === "Enter") {
+          e.preventDefault();
+          void executeSavePurchase(isBarcodePrinterConnected());
+          return;
+        }
+        if (e.key.toLowerCase() === "y" && isBarcodePrinterConnected()) {
+          e.preventDefault();
+          void executeSavePurchase(true);
+          return;
+        }
+        if (e.key.toLowerCase() === "n" || e.key.toLowerCase() === "s") {
+          e.preventDefault();
+          void executeSavePurchase(false);
+          return;
+        }
+        if (e.key.toLowerCase() === "c" && !isBarcodePrinterConnected()) {
+          e.preventDefault();
+          setIsPrinterModalOpen(true);
+          return;
+        }
+        return;
       }
-      if (colIdx < maxCol) {
-        focusCell(rowIdx, colIdx + 1);
-      } else if (rowIdx < gridRows.length - 1) {
-        focusCell(rowIdx + 1, 0);
-      } else {
-        handleAddRow(rowIdx);
+
+      if (isPrinterModalOpen) return;
+
+      if (e.key === "F2") {
+        e.preventDefault();
+        focusCell("cell-shortcode");
+      } else if (e.key === "F3") {
+        e.preventDefault();
+        void handleLookupShortcode(true);
+      } else if (e.key === "F4") {
+        e.preventDefault();
+        handleClearForm();
+      } else if (e.key === "F7") {
+        e.preventDefault();
+        void handleRefreshList();
+      } else if (e.key === "F8") {
+        e.preventDefault();
+        setIsPrinterModalOpen(true);
+      } else if (e.key === "F9") {
+        e.preventDefault();
+        openSaveConfirm();
+      } else if (e.altKey && e.key === "ArrowLeft") {
+        e.preventDefault();
+        handlePageChange(currentPage - 1);
+      } else if (e.altKey && e.key === "ArrowRight") {
+        e.preventDefault();
+        handlePageChange(currentPage + 1);
       }
-      return;
-    }
+    };
 
-    if ((e.ctrlKey || e.metaKey) && e.key === "Backspace") {
-      e.preventDefault();
-      handleDeleteRow(rowIdx);
-    }
-  };
+    window.addEventListener("keydown", handleShortcut);
+    return () => {
+      window.removeEventListener("keydown", handleShortcut);
+    };
+  }, [
+    currentPage,
+    executeSavePurchase,
+    focusCell,
+    handleClearForm,
+    handleLookupShortcode,
+    handlePageChange,
+    handleRefreshList,
+    isConfirmModalOpen,
+    isPrinterModalOpen,
+    openSaveConfirm,
+  ]);
 
-  // Update a field on a specific grid row
-  const updateGridRow = (rowIdx: number, patch: Partial<PurchaseGridRow>) => {
-    setGridRows((prev) =>
-      prev.map((row, idx) => (idx === rowIdx ? { ...row, ...patch } : row))
+  const productOptions: DropdownOption[] = useMemo(
+    () =>
+      products.map((p) => ({
+        value: p.id,
+        label: p.sku ? `${p.sku} — ${p.name}` : p.name,
+        sublabel: p.categoryName,
+      })),
+    [products]
+  );
+
+  const brandOptions: DropdownOption[] = useMemo(
+    () => brands.map((b) => ({ value: b.name, label: b.name })),
+    [brands]
+  );
+
+  const layoutOptions: DropdownOption[] = useMemo(
+    () =>
+      layouts.map((l) => ({
+        value: l.id,
+        label: l.name,
+        sublabel: `${l.stickerWidthMm}×${l.stickerHeightMm}mm • ${l.symbology.toUpperCase()}`,
+      })),
+    [layouts]
+  );
+
+  const qLower = listSearch.trim().toLowerCase();
+  const displayedPurchases = purchases.filter((p) => {
+    if (!qLower) return true;
+    return (
+      p.shortcode.toLowerCase().includes(qLower) ||
+      p.productName.toLowerCase().includes(qLower) ||
+      p.productSku.toLowerCase().includes(qLower) ||
+      p.brand.toLowerCase().includes(qLower) ||
+      p.design.toLowerCase().includes(qLower)
     );
-  };
+  });
 
-  // Grid Footer Live Summary Totals
-  const gridTotals = useMemo(() => {
-    let activeRows = 0;
-    let totalIn = 0;
-    let totalOut = 0;
-    let totalCur = 0;
-    let totalValue = 0;
-    let totalCommission = 0;
-
-    for (const r of gridRows) {
-      if (!isRowNonEmpty(r)) continue;
-      activeRows++;
-      const m = computeGridRowMetrics(r);
-      totalIn += m.inQty;
-      totalOut += m.outQty;
-      totalCur += m.currentQty;
-      totalValue += m.purValue;
-      totalCommission += m.commissionAmount;
-    }
-
-    return {
-      activeRows,
-      totalIn,
-      totalOut,
-      totalCur,
-      totalValue: Number(totalValue.toFixed(2)),
-      totalCommission: Number(totalCommission.toFixed(2)),
-    };
-  }, [gridRows]);
-
-  // Ledger Delete Handler
-  const handleConfirmDeletePurchase = async () => {
-    if (!deletingPurchase || !isEditable) return;
-    setDeleting(true);
-    try {
-      if (deletingPurchase.firestoreId && isOnline) {
-        await deleteDoc(doc(db, "purchases", deletingPurchase.firestoreId));
-      }
-      const nextLocal = removeLocalPurchase(deletingPurchase.localId);
-      setLocalPurchases(nextLocal);
-      setFirestorePurchases((prev) =>
-        prev.filter((p) => p.localId !== deletingPurchase.localId)
-      );
-      setToast({
-        type: "success",
-        message: `Purchase ${deletingPurchase.purchaseNo} deleted.`,
-      });
-      setDeletingPurchase(null);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to delete purchase";
-      setToast({ type: "error", message: msg });
-    } finally {
-      setDeleting(false);
-    }
-  };
-
-  // Ledger Filtered List & KPIs
-  const filteredPurchases = useMemo(() => {
-    const q = listSearch.trim().toLowerCase();
-    return mergedPurchases.filter((p) => {
-      if (syncFilter === "pending" && p.syncStatus === "synced") return false;
-      if (syncFilter === "synced" && p.syncStatus !== "synced") return false;
-      if (!q) return true;
-      return (
-        p.purchaseNo.toLowerCase().includes(q) ||
-        p.invDate.toLowerCase().includes(q) ||
-        p.locationName.toLowerCase().includes(q) ||
-        p.rows.some(
-          (r) =>
-            r.supplierName.toLowerCase().includes(q) ||
-            r.brandName.toLowerCase().includes(q) ||
-            r.designNo.toLowerCase().includes(q) ||
-            r.barcode.toLowerCase().includes(q) ||
-            r.company.toLowerCase().includes(q)
-        )
-      );
-    });
-  }, [listSearch, mergedPurchases, syncFilter]);
-
-  const currentMonthPrefix = todayYmd.slice(0, 7);
-  const ledgerKpis = useMemo(() => {
-    let monthSpend = 0;
-    let totalCommission = 0;
-    let totalUnits = 0;
-    for (const p of mergedPurchases) {
-      if (currentMonthPrefix && (p.invDate || "").startsWith(currentMonthPrefix)) {
-        monthSpend += Number(p.totalPurValue || 0);
-      }
-      totalCommission += Number(p.totalCommission || 0);
-      totalUnits += Number(p.totalNetQty || 0);
-    }
-    return {
-      totalBills: mergedPurchases.length,
-      monthSpend,
-      totalCommission,
-      totalUnits,
-    };
-  }, [currentMonthPrefix, mergedPurchases]);
+  const startItem = totalCount === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
+  const endItem =
+    totalCount === 0 ? 0 : Math.min((currentPage - 1) * PAGE_SIZE + purchases.length, totalCount);
 
   return (
-    <div className="flex-1 flex flex-col h-[calc(100vh-3rem)] overflow-hidden bg-white select-none font-sans">
-      {/* Top Header */}
-      <div className="border-b border-zinc-200 bg-white px-5 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+    <div className="flex-1 flex flex-col h-[calc(100vh-3rem)] overflow-y-auto bg-zinc-50/40 font-sans select-none">
+      <Toast toast={toast} onClose={() => setToast(null)} />
+
+      <BarcodePrinterModal
+        isOpen={isPrinterModalOpen}
+        onClose={() => setIsPrinterModalOpen(false)}
+        businessName={businessName}
+      />
+
+      {/* Save & Print Confirmation Modal */}
+      {isConfirmModalOpen && selectedProduct && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+          onClick={() => !saving && setIsConfirmModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white shadow-2xl overflow-hidden text-zinc-900"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="border-b border-zinc-100 bg-zinc-50 px-5 py-4 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-[#107548] border border-emerald-200">
+                  <Printer className="h-4 w-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-zinc-900">
+                    Do you want to print barcode stickers?
+                  </h3>
+                  <p className="text-[11px] text-zinc-500">
+                    {stockCount} unique 8-digit barcodes will be saved
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsConfirmModalOpen(false)}
+                disabled={saving}
+                className="rounded-md p-1 text-zinc-400 hover:bg-zinc-200 hover:text-zinc-700 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-3 text-xs">
+              <div className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-3.5 space-y-1.5">
+                <div className="flex justify-between">
+                  <span className="text-zinc-500">Shortcode:</span>
+                  <span className="font-mono font-bold text-emerald-700">
+                    {shortcode.trim().toUpperCase()}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <span className="text-zinc-500">Product:</span>
+                  <span className="font-semibold text-zinc-900 text-right truncate">
+                    {selectedProduct.sku ? `${selectedProduct.sku} — ` : ""}
+                    {selectedProduct.name}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-zinc-500">Price / Stock:</span>
+                  <span className="font-mono font-semibold text-zinc-900">
+                    ₹{(parseFloat(salePrice) || 0).toFixed(2)} • {stockCount} unique barcodes
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-zinc-500">Sticker Layout:</span>
+                  <span className="font-semibold text-zinc-800">{selectedLayout.name}</span>
+                </div>
+              </div>
+
+              <div
+                className={`rounded-lg border px-3 py-2 flex items-center justify-between ${
+                  printerState.isConnected
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                    : "border-amber-200 bg-amber-50 text-amber-800"
+                }`}
+              >
+                <span className="font-medium">
+                  {printerState.isConnected
+                    ? `Printer Connected: ${printerState.deviceName}`
+                    : "No barcode sticker printer connected"}
+                </span>
+                {!printerState.isConnected && (
+                  <button
+                    type="button"
+                    onClick={() => setIsPrinterModalOpen(true)}
+                    className="rounded border border-amber-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-amber-900 hover:bg-amber-100 cursor-pointer"
+                  >
+                    Connect [C]
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="border-t border-zinc-100 bg-zinc-50 px-5 py-3.5 flex flex-wrap items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => setIsConfirmModalOpen(false)}
+                className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-100 cursor-pointer"
+              >
+                Cancel <kbd className="ml-1 text-[10px] text-zinc-400 font-mono">[Esc]</kbd>
+              </button>
+
+              {printerState.isConnected ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => void executeSavePurchase(false)}
+                    className="rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-800 hover:bg-zinc-100 cursor-pointer"
+                  >
+                    Save Only <kbd className="ml-1 text-[10px] text-zinc-400 font-mono">[N]</kbd>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => void executeSavePurchase(true)}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0d603a] px-4 py-2 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+                  >
+                    {saving || printing ? (
+                      <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Printer className="h-3.5 w-3.5" />
+                    )}
+                    <span>Save &amp; Print</span>
+                    <kbd className="ml-1 rounded bg-white/20 px-1 text-[10px] font-mono">[Enter]</kbd>
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void executeSavePurchase(false)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0d603a] px-4 py-2 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+                >
+                  {saving ? (
+                    <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Check className="h-3.5 w-3.5" />
+                  )}
+                  <span>Save Purchase</span>
+                  <kbd className="ml-1 rounded bg-white/20 px-1 text-[10px] font-mono">[Enter]</kbd>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Page Header */}
+      <div className="border-b border-zinc-200 bg-white px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div>
           <div className="flex items-center gap-2 text-xs text-zinc-500 mb-0.5">
             <span>Purchase Manager</span>
             <span className="text-zinc-300">/</span>
-            <span className="font-semibold text-zinc-800">
-              {viewMode === "grid" ? "Add Purchase (Excel Sheet)" : "Purchases"}
+            <span className="font-semibold text-zinc-800">Purchases</span>
+            <span className="rounded border border-emerald-500/30 bg-emerald-50 px-1.5 py-0.2 text-[10px] font-mono font-medium text-emerald-700">
+              {totalCount} Total
             </span>
-            <span
-              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
-                isOnline
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                  : "border-amber-200 bg-amber-50 text-amber-700"
-              }`}
-            >
-              {isOnline ? <Wifi className="h-2.5 w-2.5" /> : <WifiOff className="h-2.5 w-2.5" />}
-              <span>{isOnline ? "Online" : "Offline Local Mode"}</span>
-            </span>
-            {pendingSyncCount > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
-                <HardDrive className="h-2.5 w-2.5" />
-                <span>{pendingSyncCount} Pending Sync</span>
-              </span>
-            )}
           </div>
           <h1 className="text-base font-bold text-zinc-900 tracking-tight">
-            {viewMode === "grid" ? "Add Purchase — Fast Excel Entry" : "Purchases & Inward Register"}
+            Add Purchase &amp; Purchase History
           </h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {pendingSyncCount > 0 && (
-            <button
-              type="button"
-              disabled={syncingAll}
-              onClick={() => void handleSyncPending(false)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 px-3 py-1.5 text-xs font-semibold text-amber-800 transition-colors cursor-pointer disabled:opacity-50"
-            >
-              {syncingAll ? (
-                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <UploadCloud className="h-3.5 w-3.5" />
-              )}
-              <span>{syncingAll ? "Syncing..." : `Sync Pending (${pendingSyncCount})`}</span>
-            </button>
-          )}
-
-          <Link
-            href="/purchases/analytics"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors"
+          <button
+            type="button"
+            onClick={() => focusCell("cell-shortcode")}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
           >
-            <TrendingUp className="h-3.5 w-3.5 text-[#107548]" />
-            <span>Purchase Analytics</span>
-          </Link>
+            <Plus className="h-3.5 w-3.5 text-[#107548]" />
+            <span>New Entry</span>
+            <kbd className="rounded bg-zinc-100 border border-zinc-200 px-1 text-[10px] font-mono text-zinc-500">
+              F2
+            </kbd>
+          </button>
 
-          {viewMode === "list" ? (
-            <>
-              <button
-                type="button"
-                onClick={() => void fetchMasterAndPurchases()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors cursor-pointer"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 text-zinc-500 ${loadingList ? "animate-spin" : ""}`} />
-                <span className="hidden sm:inline">Refresh</span>
-              </button>
+          <button
+            type="button"
+            onClick={() => void handleRefreshList()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 text-zinc-500 ${loadingList ? "animate-spin" : ""}`} />
+            <span>Refresh</span>
+            <kbd className="rounded bg-zinc-100 border border-zinc-200 px-1 text-[10px] font-mono text-zinc-500">
+              F7
+            </kbd>
+          </button>
 
-              {showResumeDraft && isEditable && (
-                <button
-                  type="button"
-                  onClick={() => openAddPurchaseGrid(true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 text-xs font-semibold text-emerald-800 transition-colors cursor-pointer"
-                >
-                  <FileSpreadsheet className="h-3.5 w-3.5" />
-                  <span>Resume Draft</span>
-                </button>
-              )}
-
-              {isEditable && (
-                <button
-                  type="button"
-                  onClick={() => openAddPurchaseGrid(false)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0e633d] px-3.5 py-1.5 text-xs font-medium text-white shadow-xs transition-colors cursor-pointer"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>Add Purchase (Excel)</span>
-                </button>
-              )}
-            </>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setViewMode("list")}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors cursor-pointer"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Back to Register (Alt+L)</span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setIsPrinterModalOpen(true)}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+              printerState.isConnected
+                ? "border-emerald-200 bg-emerald-50 text-[#107548]"
+                : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
+            }`}
+          >
+            <Printer className="h-3.5 w-3.5" />
+            <span>
+              {printerState.isConnected ? printerState.deviceName : "Connect Printer"}
+            </span>
+            <kbd className="rounded bg-white/80 border border-zinc-200 px-1 text-[10px] font-mono text-zinc-500">
+              F8
+            </kbd>
+          </button>
         </div>
       </div>
 
-      {/* VIEW MODE 1: PURCHASES REGISTER LIST */}
-      {viewMode === "list" ? (
-        <div className="flex-1 flex flex-col overflow-hidden">
-          {/* KPI Strip */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 border-b border-zinc-200 bg-zinc-50/60 px-5 py-3 shrink-0">
-            <div className="rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5">
-              <div className="text-[11px] font-medium text-zinc-500">Total Purchase Bills</div>
-              <div className="mt-0.5 text-lg font-bold text-zinc-900 font-mono">
-                {ledgerKpis.totalBills}
-              </div>
-            </div>
-            <div className="rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5">
-              <div className="text-[11px] font-medium text-zinc-500">This Month Purchase</div>
-              <div className="mt-0.5 text-lg font-bold text-[#107548] font-mono">
-                {formatCurrency(ledgerKpis.monthSpend)}
-              </div>
-            </div>
-            <div className="rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5">
-              <div className="text-[11px] font-medium text-zinc-500">Net Stock Units Added</div>
-              <div className="mt-0.5 text-lg font-bold text-zinc-900 font-mono">
-                {ledgerKpis.totalUnits}
-              </div>
-            </div>
-            <div className="rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5">
-              <div className="text-[11px] font-medium text-zinc-500">Third-Party Commission</div>
-              <div className="mt-0.5 text-lg font-bold text-amber-700 font-mono">
-                {formatCurrency(ledgerKpis.totalCommission)}
-              </div>
-            </div>
-          </div>
-
-          {/* Search & Sync Filter Toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 bg-white px-5 py-2.5 shrink-0">
-            <div className="relative flex-1 min-w-[240px] max-w-md">
-              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-zinc-400" />
-              <input
-                type="text"
-                placeholder="Search by Purchase No, Supplier, Design No, Barcode, Brand..."
-                value={listSearch}
-                onChange={(e) => setListSearch(e.target.value)}
-                className="w-full rounded-lg border border-zinc-200 bg-zinc-50/70 pl-8 pr-3 py-1.5 text-xs text-zinc-800 focus:border-emerald-500 focus:bg-white focus:outline-hidden"
-              />
-            </div>
-
-            <div className="inline-flex rounded-lg border border-zinc-200 bg-zinc-50 p-0.5 text-xs">
-              {(
-                [
-                  { id: "all", label: "All" },
-                  { id: "synced", label: "Synced" },
-                  { id: "pending", label: "Pending Local" },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setSyncFilter(tab.id)}
-                  className={`rounded-md px-3 py-1 font-medium transition-colors cursor-pointer ${
-                    syncFilter === tab.id
-                      ? "bg-white text-zinc-900 shadow-2xs"
-                      : "text-zinc-500 hover:text-zinc-800"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Ledger Table */}
-          <div className="flex-1 overflow-auto bg-white">
-            {loadingList && mergedPurchases.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-64 gap-3 text-zinc-400">
-                <RefreshCw className="h-6 w-6 animate-spin text-emerald-600" />
-                <span className="text-xs">Loading purchase register...</span>
-              </div>
-            ) : filteredPurchases.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-72 text-center p-6">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-[#107548] mb-3 border border-emerald-200">
-                  <ShoppingBag className="h-6 w-6" />
+      <div className="p-5 space-y-5 max-w-[1500px] w-full mx-auto">
+        {/* SECTION 1: ADD PURCHASE (Single Item, Excel-style medium inputs) */}
+        {isEditable && (
+          <div className="rounded-xl border border-zinc-200 bg-white shadow-2xs overflow-hidden">
+            <div className="border-b border-zinc-200 bg-zinc-50/80 px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#107548] text-white">
+                  <ShoppingBag className="h-3.5 w-3.5" />
                 </div>
-                <h3 className="text-sm font-semibold text-zinc-900">No purchase entries yet</h3>
-                <p className="text-xs text-zinc-500 max-w-sm mt-1">
-                  Click &quot;Add Purchase (Excel)&quot; or press <kbd className="rounded border border-zinc-300 bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px]">Alt+N</kbd> to record purchases rapidly with keyboard navigation and offline sync.
-                </p>
-                {isEditable && (
-                  <button
-                    type="button"
-                    onClick={() => openAddPurchaseGrid(false)}
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0e633d] px-4 py-2 text-xs font-medium text-white cursor-pointer"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>Open Add Purchase Grid</span>
-                  </button>
+                <div>
+                  <h2 className="text-xs font-bold text-zinc-900 uppercase tracking-wider">
+                    Add Purchase (Single Item Entry)
+                  </h2>
+                  <p className="text-[11px] text-zinc-500 flex items-center gap-1.5">
+                    <Keyboard className="h-3 w-3 text-zinc-400" />
+                    <span>
+                      Enter Shortcode &amp; press Enter to auto-fetch, or navigate cells with Arrows / Enter
+                    </span>
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {shortcodeStatus === "existing" && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-semibold text-[#107548]">
+                    <Check className="h-3 w-3" />
+                    <span>Existing Shortcode Loaded</span>
+                  </span>
                 )}
+                {shortcodeStatus === "new" && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700">
+                    <Sparkles className="h-3 w-3" />
+                    <span>New Shortcode</span>
+                  </span>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => void handleLookupShortcode(true)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+                >
+                  <Search className="h-3 w-3" />
+                  <span>Lookup</span>
+                  <kbd className="rounded bg-zinc-100 border border-zinc-200 px-1 text-[10px] font-mono text-zinc-500">
+                    F3
+                  </kbd>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleClearForm}
+                  className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+                >
+                  <Eraser className="h-3 w-3" />
+                  <span>Clear</span>
+                  <kbd className="rounded bg-zinc-100 border border-zinc-200 px-1 text-[10px] font-mono text-zinc-500">
+                    F4
+                  </kbd>
+                </button>
+              </div>
+            </div>
+
+            {/* 2-Row Excel-style Medium Input Grid */}
+            <div className="p-4 space-y-3 bg-white">
+              {/* Row 1: Shortcode, Product, Brand, Size, Color, Design */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+                {/* 1. Shortcode */}
+                <div className="lg:col-span-2 space-y-1">
+                  <label className="block text-xs font-semibold text-zinc-700">
+                    Shortcode <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    id="cell-shortcode"
+                    type="text"
+                    placeholder="e.g. 1101BG"
+                    value={shortcode}
+                    onChange={(e) => {
+                      setShortcode(e.target.value.toUpperCase());
+                      if (shortcodeStatus !== "idle") setShortcodeStatus("idle");
+                    }}
+                    onKeyDown={(e) => handleCellKeyDown("cell-shortcode", e)}
+                    autoFocus
+                    className="h-9 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm font-mono font-semibold uppercase text-zinc-900 focus:border-[#107548] focus:bg-emerald-50/20 focus:outline-hidden focus:ring-2 focus:ring-[#107548]/20"
+                  />
+                </div>
+
+                {/* 2. Product (SKU, Name) */}
+                <div className="lg:col-span-4 space-y-1">
+                  <label className="block text-xs font-semibold text-zinc-700">
+                    Product (SKU, Name) <span className="text-rose-500">*</span>
+                  </label>
+                  <SearchableDropdown
+                    triggerId="cell-product"
+                    options={productOptions}
+                    value={productId}
+                    onChange={(val) => setProductId(val)}
+                    onSelectComplete={() => focusCell("cell-brand")}
+                    onTriggerKeyDown={(e) => handleCellKeyDown("cell-product", e)}
+                    placeholder="Press Enter to search SKU or Name..."
+                    searchPlaceholder="Type SKU or product name..."
+                    triggerClassName="h-9 text-sm border-zinc-300"
+                    minMenuWidth={320}
+                  />
+                </div>
+
+                {/* 3. Brand */}
+                <div className="lg:col-span-2 space-y-1">
+                  <label className="block text-xs font-semibold text-zinc-700">Brand</label>
+                  <SearchableDropdown
+                    triggerId="cell-brand"
+                    allowCustom
+                    allowClear
+                    options={brandOptions}
+                    value={brand}
+                    onChange={(val) => setBrand(val)}
+                    onSelectComplete={() => focusCell("cell-size")}
+                    onTriggerKeyDown={(e) => handleCellKeyDown("cell-brand", e)}
+                    placeholder="Select or type brand..."
+                    searchPlaceholder="Search or type brand..."
+                    triggerClassName="h-9 text-sm border-zinc-300"
+                  />
+                </div>
+
+                {/* 4. Size */}
+                <div className="lg:col-span-1 space-y-1">
+                  <label className="block text-xs font-semibold text-zinc-700">Size</label>
+                  <input
+                    id="cell-size"
+                    type="text"
+                    placeholder="M, L"
+                    value={size}
+                    onChange={(e) => setSize(e.target.value)}
+                    onKeyDown={(e) => handleCellKeyDown("cell-size", e)}
+                    className="h-9 w-full rounded-lg border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus:border-[#107548] focus:bg-emerald-50/20 focus:outline-hidden focus:ring-2 focus:ring-[#107548]/20"
+                  />
+                </div>
+
+                {/* 5. Color */}
+                <div className="lg:col-span-1 space-y-1">
+                  <label className="block text-xs font-semibold text-zinc-700">Color</label>
+                  <input
+                    id="cell-color"
+                    type="text"
+                    placeholder="Black"
+                    value={color}
+                    onChange={(e) => setColor(e.target.value)}
+                    onKeyDown={(e) => handleCellKeyDown("cell-color", e)}
+                    className="h-9 w-full rounded-lg border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus:border-[#107548] focus:bg-emerald-50/20 focus:outline-hidden focus:ring-2 focus:ring-[#107548]/20"
+                  />
+                </div>
+
+                {/* 6. Design */}
+                <div className="lg:col-span-2 space-y-1">
+                  <label className="block text-xs font-semibold text-zinc-700">Design</label>
+                  <input
+                    id="cell-design"
+                    type="text"
+                    placeholder="e.g. Floral, Plain"
+                    value={design}
+                    onChange={(e) => setDesign(e.target.value)}
+                    onKeyDown={(e) => handleCellKeyDown("cell-design", e)}
+                    className="h-9 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-[#107548] focus:bg-emerald-50/20 focus:outline-hidden focus:ring-2 focus:ring-[#107548]/20"
+                  />
+                </div>
+              </div>
+
+              {/* Row 2: List Price, Discount, Sale Price, Sticker Print Format, Stock Count, Save Button */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+                {/* 7. List Price */}
+                <div className="lg:col-span-2 space-y-1">
+                  <label className="block text-xs font-semibold text-zinc-700">
+                    List Price (₹)
+                  </label>
+                  <input
+                    id="cell-listprice"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="599"
+                    value={listPrice}
+                    onChange={(e) => handleListPriceChange(e.target.value)}
+                    onKeyDown={(e) => handleCellKeyDown("cell-listprice", e)}
+                    className="h-9 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm font-mono text-zinc-900 focus:border-[#107548] focus:bg-emerald-50/20 focus:outline-hidden focus:ring-2 focus:ring-[#107548]/20"
+                  />
+                </div>
+
+                {/* 8. Discount Rupees */}
+                <div className="lg:col-span-2 space-y-1">
+                  <label className="block text-xs font-semibold text-zinc-700">
+                    Discount (₹)
+                  </label>
+                  <input
+                    id="cell-discount"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="100"
+                    value={discountRupees}
+                    onChange={(e) => handleDiscountChange(e.target.value)}
+                    onKeyDown={(e) => handleCellKeyDown("cell-discount", e)}
+                    className="h-9 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm font-mono text-zinc-900 focus:border-[#107548] focus:bg-emerald-50/20 focus:outline-hidden focus:ring-2 focus:ring-[#107548]/20"
+                  />
+                </div>
+
+                {/* 9. Sale Price */}
+                <div className="lg:col-span-2 space-y-1">
+                  <label className="block text-xs font-semibold text-zinc-700">
+                    Sale Price (₹)
+                  </label>
+                  <input
+                    id="cell-saleprice"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="499"
+                    value={salePrice}
+                    onChange={(e) => handleSalePriceChange(e.target.value)}
+                    onKeyDown={(e) => handleCellKeyDown("cell-saleprice", e)}
+                    className="h-9 w-full rounded-lg border border-zinc-300 bg-emerald-50/30 px-3 text-sm font-mono font-bold text-emerald-800 focus:border-[#107548] focus:bg-emerald-50/40 focus:outline-hidden focus:ring-2 focus:ring-[#107548]/20"
+                  />
+                </div>
+
+                {/* 10. Sticker Print Format */}
+                <div className="lg:col-span-3 space-y-1">
+                  <label className="block text-xs font-semibold text-zinc-700">
+                    Sticker Print Format
+                  </label>
+                  <SearchableDropdown
+                    triggerId="cell-layout"
+                    options={layoutOptions}
+                    value={layoutId}
+                    onChange={(val) => setLayoutId(val)}
+                    onSelectComplete={() => focusCell("cell-stockcount")}
+                    onTriggerKeyDown={(e) => handleCellKeyDown("cell-layout", e)}
+                    placeholder="Select sticker layout..."
+                    searchPlaceholder="Search layouts..."
+                    triggerClassName="h-9 text-sm border-zinc-300"
+                    minMenuWidth={280}
+                  />
+                </div>
+
+                {/* 11. Stock Count */}
+                <div className="lg:col-span-1 space-y-1">
+                  <label className="block text-xs font-semibold text-zinc-700">
+                    Stock Count <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    id="cell-stockcount"
+                    type="number"
+                    min="1"
+                    max="2000"
+                    placeholder="100"
+                    value={stockCount}
+                    onChange={(e) => setStockCount(e.target.value)}
+                    onKeyDown={(e) => handleCellKeyDown("cell-stockcount", e)}
+                    className="h-9 w-full rounded-lg border border-zinc-300 bg-white px-2.5 text-sm font-mono font-bold text-zinc-900 focus:border-[#107548] focus:bg-emerald-50/20 focus:outline-hidden focus:ring-2 focus:ring-[#107548]/20"
+                  />
+                </div>
+
+                {/* Save Purchase Button */}
+                <div className="lg:col-span-2">
+                  <button
+                    id="cell-savebtn"
+                    type="button"
+                    disabled={saving}
+                    onClick={openSaveConfirm}
+                    onKeyDown={(e) => handleCellKeyDown("cell-savebtn", e)}
+                    className="h-9 w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0d603a] px-3 text-xs font-bold text-white shadow-xs transition-colors cursor-pointer disabled:opacity-50 focus:outline-hidden focus:ring-2 focus:ring-[#107548]/40"
+                  >
+                    <Check className="h-3.5 w-3.5" />
+                    <span>Save Purchase</span>
+                    <kbd className="rounded bg-white/20 px-1 text-[10px] font-mono">F9</kbd>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* SECTION 2: LIST OF PURCHASES (Limit 24 + Pagination + Count) */}
+        <div className="rounded-xl border border-zinc-200 bg-white shadow-2xs overflow-hidden">
+          <div className="border-b border-zinc-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 bg-white text-xs">
+            <div className="flex items-center gap-2 flex-1 max-w-sm">
+              <div className="relative w-full">
+                <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-zinc-400" />
+                <input
+                  type="text"
+                  placeholder="Filter loaded purchases by shortcode, SKU, product, brand..."
+                  value={listSearch}
+                  onChange={(e) => setListSearch(e.target.value)}
+                  className="w-full rounded-md border border-zinc-200 bg-zinc-50/70 pl-8 pr-3 py-1.5 text-xs text-zinc-800 focus:border-emerald-500 focus:bg-white focus:outline-hidden"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 text-xs text-zinc-500 font-mono">
+              <span>
+                Limit: <strong className="text-zinc-800">{PAGE_SIZE} / page</strong>
+              </span>
+              <span className="text-zinc-300">|</span>
+              <span>
+                Total Count: <strong className="text-emerald-700">{totalCount}</strong>
+              </span>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            {loadingList ? (
+              <div className="flex items-center justify-center py-14 gap-2 text-xs text-zinc-500">
+                <RefreshCw className="h-4 w-4 animate-spin text-[#107548]" />
+                <span>Loading latest {PAGE_SIZE} purchases...</span>
+              </div>
+            ) : displayedPurchases.length === 0 ? (
+              <div className="py-14 text-center text-xs text-zinc-500">
+                No purchase records found.
               </div>
             ) : (
-              <table className="w-full text-left text-xs border-collapse">
-                <thead className="sticky top-0 bg-zinc-50 border-b border-zinc-200 text-zinc-500 font-mono text-[11px] uppercase z-10">
+              <table className="w-full min-w-[980px] text-left text-xs border-collapse">
+                <thead className="bg-zinc-50 border-b border-zinc-200 text-zinc-500 font-mono text-[11px] uppercase tracking-wider">
                   <tr>
-                    <th className="px-4 py-2.5 border-r border-zinc-200/60">Purchase No</th>
-                    <th className="px-4 py-2.5 border-r border-zinc-200/60">Inv Date</th>
-                    <th className="px-4 py-2.5 border-r border-zinc-200/60">Location</th>
-                    <th className="px-4 py-2.5 border-r border-zinc-200/60">Suppliers</th>
-                    <th className="px-4 py-2.5 border-r border-zinc-200/60 text-center">Items</th>
-                    <th className="px-4 py-2.5 border-r border-zinc-200/60 text-right">Net Qty</th>
-                    <th className="px-4 py-2.5 border-r border-zinc-200/60 text-right">Pur Value</th>
-                    <th className="px-4 py-2.5 border-r border-zinc-200/60 text-right">Commission</th>
-                    <th className="px-4 py-2.5 border-r border-zinc-200/60 text-center">Sync Status</th>
-                    <th className="px-4 py-2.5 text-right">Actions</th>
+                    <th className="px-3 py-2.5 border-r border-zinc-200/60 w-10 text-center">#</th>
+                    <th className="px-3.5 py-2.5 border-r border-zinc-200/60">Shortcode</th>
+                    <th className="px-3.5 py-2.5 border-r border-zinc-200/60">Product (SKU &amp; Name)</th>
+                    <th className="px-3.5 py-2.5 border-r border-zinc-200/60">Brand / Attrs</th>
+                    <th className="px-3.5 py-2.5 border-r border-zinc-200/60 text-right">List</th>
+                    <th className="px-3.5 py-2.5 border-r border-zinc-200/60 text-right">Disc</th>
+                    <th className="px-3.5 py-2.5 border-r border-zinc-200/60 text-right">Sale</th>
+                    <th className="px-3.5 py-2.5 border-r border-zinc-200/60 text-center">Stock</th>
+                    <th className="px-3.5 py-2.5 border-r border-zinc-200/60">Layout</th>
+                    <th className="px-3.5 py-2.5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-100 text-zinc-700">
-                  {filteredPurchases.map((rec) => {
-                    const supplierNames = Array.from(
-                      new Set(rec.rows.map((r) => r.supplierName).filter(Boolean))
-                    );
+                <tbody className="divide-y divide-zinc-100 text-[11px]">
+                  {displayedPurchases.map((rec, idx) => {
+                    const rowNum = (currentPage - 1) * PAGE_SIZE + idx + 1;
+                    const attrs = [rec.size, rec.color, rec.design].filter(Boolean).join(" · ");
                     return (
-                      <tr key={rec.localId} className="hover:bg-zinc-50/80 transition-colors">
-                        <td className="px-4 py-2.5 border-r border-zinc-200/60 font-mono font-semibold text-zinc-900">
-                          {rec.purchaseNo}
+                      <tr key={rec.id} className="hover:bg-zinc-50/80 transition-colors">
+                        <td className="px-3 py-2.5 text-center border-r border-zinc-200/60 font-mono text-zinc-400">
+                          {rowNum}
                         </td>
-                        <td className="px-4 py-2.5 border-r border-zinc-200/60 font-mono">
-                          {rec.invDate}
+                        <td className="px-3.5 py-2.5 border-r border-zinc-200/60 font-mono">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-bold text-emerald-700">{rec.shortcode}</span>
+                            {rec.isNewShortcode && (
+                              <span className="rounded bg-blue-50 border border-blue-200 px-1 py-0.2 text-[9px] font-semibold text-blue-700">
+                                NEW
+                              </span>
+                            )}
+                          </div>
                         </td>
-                        <td className="px-4 py-2.5 border-r border-zinc-200/60">
-                          {rec.locationName}
-                        </td>
-                        <td className="px-4 py-2.5 border-r border-zinc-200/60 max-w-[200px] truncate">
-                          {supplierNames.join(", ") || "—"}
-                        </td>
-                        <td className="px-4 py-2.5 border-r border-zinc-200/60 text-center font-mono">
-                          {rec.rowCount}
-                        </td>
-                        <td className="px-4 py-2.5 border-r border-zinc-200/60 text-right font-mono font-medium">
-                          {rec.totalNetQty}
-                        </td>
-                        <td className="px-4 py-2.5 border-r border-zinc-200/60 text-right font-mono font-semibold text-zinc-900">
-                          {formatCurrency(rec.totalPurValue)}
-                        </td>
-                        <td className="px-4 py-2.5 border-r border-zinc-200/60 text-right font-mono text-amber-700">
-                          {rec.totalCommission > 0 ? formatCurrency(rec.totalCommission) : "—"}
-                        </td>
-                        <td className="px-4 py-2.5 border-r border-zinc-200/60 text-center">
-                          {rec.syncStatus === "synced" ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                              <Cloud className="h-3 w-3" />
-                              Synced
-                            </span>
-                          ) : rec.syncStatus === "error" ? (
-                            <span
-                              title={rec.syncError || "Sync error"}
-                              className="inline-flex items-center gap-1 rounded-full bg-rose-50 border border-rose-200 px-2 py-0.5 text-[10px] font-semibold text-rose-700"
-                            >
-                              <CloudOff className="h-3 w-3" />
-                              Sync Error
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
-                              <HardDrive className="h-3 w-3" />
-                              Saved Local
-                            </span>
+                        <td className="px-3.5 py-2.5 border-r border-zinc-200/60">
+                          <div className="font-semibold text-zinc-900">{rec.productName}</div>
+                          {rec.productSku && (
+                            <div className="text-[10px] font-mono text-zinc-500">
+                              SKU: {rec.productSku}
+                            </div>
                           )}
                         </td>
-                        <td className="px-4 py-2.5 text-right">
-                          <div className="inline-flex items-center justify-end gap-1">
+                        <td className="px-3.5 py-2.5 border-r border-zinc-200/60 text-zinc-700">
+                          <div className="font-medium">{rec.brand || "—"}</div>
+                          {attrs && <div className="text-[10px] text-zinc-500">{attrs}</div>}
+                        </td>
+                        <td className="px-3.5 py-2.5 border-r border-zinc-200/60 text-right font-mono text-zinc-500">
+                          ₹{rec.listPrice.toFixed(0)}
+                        </td>
+                        <td className="px-3.5 py-2.5 border-r border-zinc-200/60 text-right font-mono text-amber-700">
+                          -₹{rec.discountRupees.toFixed(0)}
+                        </td>
+                        <td className="px-3.5 py-2.5 border-r border-zinc-200/60 text-right font-mono font-bold text-emerald-700">
+                          ₹{rec.salePrice.toFixed(2)}
+                        </td>
+                        <td className="px-3.5 py-2.5 border-r border-zinc-200/60 text-center font-mono">
+                          <span className="inline-flex items-center gap-1 rounded bg-emerald-50 border border-emerald-200 px-2 py-0.5 font-semibold text-emerald-800">
+                            <Barcode className="h-3 w-3" />
+                            <span>{rec.stockCount}</span>
+                          </span>
+                        </td>
+                        <td className="px-3.5 py-2.5 border-r border-zinc-200/60 text-zinc-600">
+                          {rec.layoutName}
+                        </td>
+                        <td className="px-3.5 py-2.5 text-right">
+                          <div className="flex items-center justify-end gap-1">
                             <button
                               type="button"
-                              onClick={() => setViewingPurchase(rec)}
-                              className="h-7 w-7 rounded-md flex items-center justify-center text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 cursor-pointer"
-                              title="View purchase rows"
-                              aria-label="View purchase rows"
+                              onClick={() => void handleReprintPurchase(rec)}
+                              disabled={printing}
+                              className="rounded p-1 text-zinc-500 hover:text-emerald-700 hover:bg-emerald-50 cursor-pointer"
+                              title="Print unique barcodes"
                             >
-                              <Eye className="h-3.5 w-3.5" />
+                              <Printer className="h-3.5 w-3.5" />
                             </button>
                             {isEditable && (
                               <button
                                 type="button"
-                                onClick={() => loadPurchaseIntoGrid(rec)}
-                                className="h-7 w-7 rounded-md flex items-center justify-center text-zinc-500 hover:text-[#107548] hover:bg-emerald-50 cursor-pointer"
-                                title="Edit in Excel grid"
-                                aria-label="Edit in Excel grid"
-                              >
-                                <Edit3 className="h-3.5 w-3.5" />
-                              </button>
-                            )}
-                            {isEditable && (
-                              <button
-                                type="button"
-                                onClick={() => setDeletingPurchase(rec)}
-                                className="h-7 w-7 rounded-md flex items-center justify-center text-zinc-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                                onClick={() => void handleDeletePurchase(rec)}
+                                className="rounded p-1 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
                                 title="Delete purchase"
-                                aria-label="Delete purchase"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
@@ -1397,1064 +1604,54 @@ export default function PurchasesView() {
               </table>
             )}
           </div>
-        </div>
-      ) : (
-        /* VIEW MODE 2: EXCEL-STYLE ADD PURCHASE GRID */
-        <div className="flex-1 flex flex-col overflow-hidden bg-zinc-50/40">
-          {/* Grid Top Control & Keyboard Bar */}
-          <div className="border-b border-zinc-200 bg-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
+
+          {/* Pagination Footer */}
+          <div className="border-t border-zinc-200 px-4 py-2.5 bg-zinc-50 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 font-mono">
             <div className="flex flex-wrap items-center gap-3">
-              <div className="w-52">
-                <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">
-                  Target Stock Location
-                </label>
-                <SearchableDropdown
-                  options={locationOptions}
-                  value={selectedLocationId}
-                  onChange={setSelectedLocationId}
-                  placeholder="Select location..."
-                  searchPlaceholder="Search warehouse/store..."
-                  size="sm"
-                />
-              </div>
-
-              <div className="w-40">
-                <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">
-                  Default Inv Date
-                </label>
-                <CustomDateTimePicker
-                  mode="date"
-                  valueFormat="date"
-                  value={defaultInvDate}
-                  onChange={(d) => setDefaultInvDate(d)}
-                  size="sm"
-                />
-              </div>
-
-              <div className="pt-4 flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => openProductLookup(activeCell.row)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 px-2.5 py-1.5 text-xs font-medium text-zinc-700 cursor-pointer"
-                  title="Search existing product by Barcode, Shortcode or Name (F2)"
-                >
-                  <Search className="h-3.5 w-3.5 text-[#107548]" />
-                  <span>Search Product (F2)</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => openVariantMatrix(activeCell.row)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 px-2.5 py-1.5 text-xs font-medium text-zinc-700 cursor-pointer"
-                  title="Generate Size & Color variants into rows (F4)"
-                >
-                  <Layers className="h-3.5 w-3.5 text-emerald-700" />
-                  <span>+ Variants (F4)</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleAddRow(activeCell.row)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 cursor-pointer"
-                  title="Append new row (Alt+N)"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>Row (Alt+N)</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 pt-3 sm:pt-0">
-              <button
-                type="button"
-                disabled={savingPurchase}
-                onClick={() => void handleSavePurchase(false)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white hover:bg-zinc-50 px-3 py-1.5 text-xs font-semibold text-zinc-800 cursor-pointer disabled:opacity-50"
-                title="Save draft purchase locally in browser storage (Ctrl+S)"
-              >
-                <Save className="h-3.5 w-3.5 text-zinc-600" />
-                <span>Save Local (Ctrl+S)</span>
-              </button>
-
-              <button
-                type="button"
-                disabled={savingPurchase}
-                onClick={() => void handleSavePurchase(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0e633d] px-4 py-1.5 text-xs font-semibold text-white shadow-xs cursor-pointer disabled:opacity-50"
-                title="Save locally first, then sync products, variants & stock to Firebase Firestore (F9 / Ctrl+Enter)"
-              >
-                {savingPurchase ? (
-                  <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Check className="h-3.5 w-3.5" />
-                )}
-                <span>
-                  {savingPurchase
-                    ? "Saving..."
-                    : isOnline
-                    ? "Save & Sync Firebase (F9)"
-                    : "Save Offline Queue (F9)"}
-                </span>
-              </button>
-            </div>
-          </div>
-
-          {/* Compact Keyboard Hints Strip */}
-          <div className="border-b border-zinc-200 bg-emerald-50/50 px-4 py-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-zinc-600 shrink-0">
-            <span className="inline-flex items-center gap-1 font-semibold text-[#107548]">
-              <Keyboard className="h-3.5 w-3.5" />
-              Keyboard Controls:
-            </span>
-            <span><kbd className="font-mono bg-white border border-zinc-200 rounded px-1">Enter</kbd> Next cell / New row</span>
-            <span><kbd className="font-mono bg-white border border-zinc-200 rounded px-1">Arrows</kbd> Navigate grid</span>
-            <span><kbd className="font-mono bg-white border border-zinc-200 rounded px-1">F2</kbd> Search Product</span>
-            <span><kbd className="font-mono bg-white border border-zinc-200 rounded px-1">F4</kbd> Sizes &amp; Colors</span>
-            <span><kbd className="font-mono bg-white border border-zinc-200 rounded px-1">Ctrl+D</kbd> Duplicate row</span>
-            <span><kbd className="font-mono bg-white border border-zinc-200 rounded px-1">Ctrl+Backspace</kbd> Remove row</span>
-            <span><kbd className="font-mono bg-white border border-zinc-200 rounded px-1">F9</kbd> Save &amp; Sync</span>
-          </div>
-
-          {/* Excel Spreadsheet Table Container */}
-          <div ref={gridContainerRef} className="flex-1 overflow-auto bg-white">
-            <table className="min-w-[1640px] w-full text-left text-xs border-collapse">
-              <thead className="sticky top-0 z-20 bg-zinc-100 border-b-2 border-zinc-300 text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-700">
-                <tr>
-                  <th className="w-20 px-2 py-2 border-r border-zinc-300 text-center bg-zinc-100">
-                    SNO
-                  </th>
-                  <th className="w-32 px-2 py-2 border-r border-zinc-300">COMPANY</th>
-                  <th className="w-36 px-2 py-2 border-r border-zinc-300">BARCODE</th>
-                  <th className="w-40 px-2 py-2 border-r border-zinc-300">BRAND NAME</th>
-                  <th className="w-40 px-2 py-2 border-r border-zinc-300">DESIGNNO</th>
-                  <th className="w-24 px-2 py-2 border-r border-zinc-300">SIZE</th>
-                  <th className="w-28 px-2 py-2 border-r border-zinc-300">COLOR</th>
-                  <th className="w-34 px-2 py-2 border-r border-zinc-300">INVDATE</th>
-                  <th className="w-44 px-2 py-2 border-r border-zinc-300">SUPPLIER NAME</th>
-                  <th className="w-24 px-2 py-2 border-r border-zinc-300 text-right">ORG RATE</th>
-                  <th className="w-24 px-2 py-2 border-r border-zinc-300 text-right">COST RATE</th>
-                  <th className="w-24 px-2 py-2 border-r border-zinc-300 text-right">SALE RATE</th>
-                  <th className="w-22 px-2 py-2 border-r border-zinc-300 text-right bg-emerald-50/70 text-emerald-900">
-                    IN QTY
-                  </th>
-                  <th className="w-22 px-2 py-2 border-r border-zinc-300 text-right">OUT QTY</th>
-                  <th className="w-28 px-2 py-2 border-r border-zinc-300 text-right bg-zinc-200/60">
-                    CURRENT QTY
-                  </th>
-                  <th className="w-32 px-2 py-2 text-right bg-emerald-50/70 text-emerald-900">
-                    PUR VALUE
-                  </th>
-                </tr>
-              </thead>
-
-              <tbody className="divide-y divide-zinc-200 text-xs">
-                {gridRows.map((row, rIdx) => {
-                  const metrics = computeGridRowMetrics(row);
-                  const isActiveRow = activeCell.row === rIdx;
-                  const cellRing = (cIdx: number) =>
-                    isActiveRow && activeCell.col === cIdx
-                      ? "ring-2 ring-inset ring-[#107548] bg-emerald-50/20"
-                      : "";
-
-                  return (
-                    <tr
-                      key={row.id}
-                      className={`group transition-colors ${
-                        isActiveRow ? "bg-emerald-50/15" : "hover:bg-zinc-50/70"
-                      }`}
-                    >
-                      {/* 0: SNO + Row Status & Quick Actions */}
-                      <td className="px-1.5 py-1 border-r border-zinc-200 bg-zinc-50/70 font-mono text-[11px]">
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="font-semibold text-zinc-600 pl-1">{rIdx + 1}</span>
-                          <span
-                            title={
-                              row.matchedProductId
-                                ? `Matched existing product (${row.matchedProductTitle || row.designNo}) — will update stock`
-                                : "New product will be created on sync"
-                            }
-                            className={`rounded px-1 py-0.2 text-[9px] font-bold uppercase ${
-                              row.matchedProductId
-                                ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
-                                : "bg-blue-50 text-blue-700 border border-blue-200"
-                            }`}
-                          >
-                            {row.matchedProductId ? "UPD" : "NEW"}
-                          </span>
-                          <div className="flex items-center opacity-40 group-hover:opacity-100 transition-opacity">
-                            <button
-                              type="button"
-                              onClick={() => handleDuplicateRow(rIdx)}
-                              title="Duplicate row (Ctrl+D)"
-                              className="p-0.5 text-zinc-500 hover:text-zinc-900 cursor-pointer"
-                            >
-                              <Copy className="h-3 w-3" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteRow(rIdx)}
-                              title="Delete row (Ctrl+Backspace)"
-                              className="p-0.5 text-zinc-400 hover:text-rose-600 cursor-pointer"
-                            >
-                              <X className="h-3 w-3" />
-                            </button>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* 1 (col 0): COMPANY */}
-                      <td
-                        data-grid-row={rIdx}
-                        data-grid-col={0}
-                        className={`p-0 border-r border-zinc-200 ${cellRing(0)}`}
-                      >
-                        <input
-                          type="text"
-                          value={row.company}
-                          placeholder="Company"
-                          onFocus={() => setActiveCell({ row: rIdx, col: 0 })}
-                          onChange={(e) => updateGridRow(rIdx, { company: e.target.value })}
-                          onKeyDown={(e) => handleCellKeyDown(e, rIdx, 0)}
-                          className="w-full h-8 px-2 text-xs bg-transparent text-zinc-900 focus:outline-hidden"
-                        />
-                      </td>
-
-                      {/* 2 (col 1): BARCODE + Lookup Button */}
-                      <td
-                        data-grid-row={rIdx}
-                        data-grid-col={1}
-                        className={`p-0 border-r border-zinc-200 ${cellRing(1)}`}
-                      >
-                        <div className="flex items-center h-8">
-                          <input
-                            type="text"
-                            value={row.barcode}
-                            placeholder="Scan / Enter"
-                            onFocus={() => setActiveCell({ row: rIdx, col: 1 })}
-                            onChange={(e) => updateGridRow(rIdx, { barcode: e.target.value })}
-                            onKeyDown={(e) =>
-                              handleCellKeyDown(e, rIdx, 1, { isBarcode: true })
-                            }
-                            className="w-full h-full pl-2 pr-1 text-xs font-mono bg-transparent text-zinc-900 focus:outline-hidden"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => openProductLookup(rIdx, row.barcode)}
-                            title="Search product by barcode or shortcode (F2)"
-                            className="h-full px-1.5 text-zinc-400 hover:text-[#107548] hover:bg-emerald-50 cursor-pointer shrink-0"
-                            tabIndex={-1}
-                          >
-                            <Search className="h-3 w-3" />
-                          </button>
-                        </div>
-                      </td>
-
-                      {/* 3 (col 2): BRAND NAME (Custom SearchableDropdown) */}
-                      <td
-                        data-grid-row={rIdx}
-                        data-grid-col={2}
-                        className={`p-0.5 border-r border-zinc-200 ${cellRing(2)}`}
-                        onFocusCapture={() => setActiveCell({ row: rIdx, col: 2 })}
-                        onKeyDown={(e) =>
-                          handleCellKeyDown(e, rIdx, 2, { isButton: true })
-                        }
-                      >
-                        <SearchableDropdown
-                          options={brandOptions}
-                          value={row.brandName}
-                          onChange={(val) => {
-                            const found = brands.find(
-                              (b) => b.name.toLowerCase() === val.toLowerCase()
-                            );
-                            updateGridRow(rIdx, {
-                              brandName: val,
-                              brandId: found?.id || "",
-                            });
-                          }}
-                          placeholder="Brand..."
-                          searchPlaceholder="Search or type brand..."
-                          allowCustom
-                          allowClear
-                          size="sm"
-                          triggerClassName="border-transparent bg-transparent rounded-none px-1.5 py-1"
-                        />
-                      </td>
-
-                      {/* 4 (col 3): DESIGNNO + Search Button */}
-                      <td
-                        data-grid-row={rIdx}
-                        data-grid-col={3}
-                        className={`p-0 border-r border-zinc-200 ${cellRing(3)}`}
-                      >
-                        <div className="flex items-center h-8">
-                          <input
-                            type="text"
-                            value={row.designNo}
-                            placeholder="Design / Shortcode"
-                            onFocus={() => setActiveCell({ row: rIdx, col: 3 })}
-                            onChange={(e) => updateGridRow(rIdx, { designNo: e.target.value })}
-                            onKeyDown={(e) =>
-                              handleCellKeyDown(e, rIdx, 3, { isDesignNo: true })
-                            }
-                            className="w-full h-full pl-2 pr-1 text-xs font-medium bg-transparent text-zinc-900 focus:outline-hidden"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => openProductLookup(rIdx, row.designNo)}
-                            title="Search product by Design No / Shortcode (F2)"
-                            className="h-full px-1.5 text-zinc-400 hover:text-[#107548] hover:bg-emerald-50 cursor-pointer shrink-0"
-                            tabIndex={-1}
-                          >
-                            <Search className="h-3 w-3" />
-                          </button>
-                        </div>
-                      </td>
-
-                      {/* 5 (col 4): SIZE */}
-                      <td
-                        data-grid-row={rIdx}
-                        data-grid-col={4}
-                        className={`p-0 border-r border-zinc-200 ${cellRing(4)}`}
-                      >
-                        <div className="flex items-center h-8">
-                          <input
-                            type="text"
-                            value={row.size}
-                            placeholder="M, L..."
-                            onFocus={() => setActiveCell({ row: rIdx, col: 4 })}
-                            onChange={(e) => updateGridRow(rIdx, { size: e.target.value })}
-                            onKeyDown={(e) => handleCellKeyDown(e, rIdx, 4)}
-                            className="w-full h-full px-2 text-xs bg-transparent text-zinc-900 focus:outline-hidden"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => openVariantMatrix(rIdx)}
-                            title="Multi-size & color matrix (F4)"
-                            className="h-full px-1 text-zinc-400 hover:text-[#107548] hover:bg-emerald-50 cursor-pointer shrink-0"
-                            tabIndex={-1}
-                          >
-                            <Layers className="h-3 w-3" />
-                          </button>
-                        </div>
-                      </td>
-
-                      {/* 6 (col 5): COLOR */}
-                      <td
-                        data-grid-row={rIdx}
-                        data-grid-col={5}
-                        className={`p-0 border-r border-zinc-200 ${cellRing(5)}`}
-                      >
-                        <input
-                          type="text"
-                          value={row.color}
-                          placeholder="Color"
-                          onFocus={() => setActiveCell({ row: rIdx, col: 5 })}
-                          onChange={(e) => updateGridRow(rIdx, { color: e.target.value })}
-                          onKeyDown={(e) => handleCellKeyDown(e, rIdx, 5)}
-                          className="w-full h-8 px-2 text-xs bg-transparent text-zinc-900 focus:outline-hidden"
-                        />
-                      </td>
-
-                      {/* 7 (col 6): INVDATE (CustomDateTimePicker) */}
-                      <td
-                        data-grid-row={rIdx}
-                        data-grid-col={6}
-                        className={`p-0.5 border-r border-zinc-200 ${cellRing(6)}`}
-                        onFocusCapture={() => setActiveCell({ row: rIdx, col: 6 })}
-                        onKeyDown={(e) =>
-                          handleCellKeyDown(e, rIdx, 6, { isButton: true })
-                        }
-                      >
-                        <CustomDateTimePicker
-                          mode="date"
-                          valueFormat="date"
-                          value={row.invDate}
-                          onChange={(val) => updateGridRow(rIdx, { invDate: val })}
-                          size="sm"
-                          allowClear={false}
-                          triggerClassName="border-transparent bg-transparent rounded-none px-1.5 py-1"
-                        />
-                      </td>
-
-                      {/* 8 (col 7): SUPPLIER NAME (SearchableDropdown with auto Commission snapshot) */}
-                      <td
-                        data-grid-row={rIdx}
-                        data-grid-col={7}
-                        className={`p-0.5 border-r border-zinc-200 ${cellRing(7)}`}
-                        onFocusCapture={() => setActiveCell({ row: rIdx, col: 7 })}
-                        onKeyDown={(e) =>
-                          handleCellKeyDown(e, rIdx, 7, { isButton: true })
-                        }
-                      >
-                        <SearchableDropdown
-                          options={supplierOptions}
-                          value={row.supplierId || row.supplierName}
-                          onChange={(val) => {
-                            const found = suppliers.find(
-                              (s) => s.id === val || s.name.toLowerCase() === val.toLowerCase()
-                            );
-                            if (found) {
-                              updateGridRow(rIdx, {
-                                supplierId: found.id,
-                                supplierName: found.name,
-                                isThirdParty: found.isThirdParty,
-                                commissionPercentage: found.isThirdParty
-                                  ? found.commissionPercentage
-                                  : 0,
-                              });
-                            } else {
-                              updateGridRow(rIdx, {
-                                supplierId: "",
-                                supplierName: val,
-                                isThirdParty: false,
-                                commissionPercentage: 0,
-                              });
-                            }
-                          }}
-                          placeholder="Supplier..."
-                          searchPlaceholder="Search supplier..."
-                          allowCustom
-                          allowClear
-                          size="sm"
-                          minMenuWidth={240}
-                          triggerClassName="border-transparent bg-transparent rounded-none px-1.5 py-1"
-                        />
-                      </td>
-
-                      {/* 9 (col 8): ORG RATE */}
-                      <td
-                        data-grid-row={rIdx}
-                        data-grid-col={8}
-                        className={`p-0 border-r border-zinc-200 ${cellRing(8)}`}
-                      >
-                        <input
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          value={row.orgRate}
-                          placeholder="0"
-                          onFocus={() => setActiveCell({ row: rIdx, col: 8 })}
-                          onChange={(e) => updateGridRow(rIdx, { orgRate: e.target.value })}
-                          onKeyDown={(e) =>
-                            handleCellKeyDown(e, rIdx, 8, { isNumeric: true })
-                          }
-                          className="w-full h-8 px-2 text-right font-mono text-xs bg-transparent text-zinc-900 focus:outline-hidden"
-                        />
-                      </td>
-
-                      {/* 10 (col 9): COST RATE */}
-                      <td
-                        data-grid-row={rIdx}
-                        data-grid-col={9}
-                        className={`p-0 border-r border-zinc-200 ${cellRing(9)}`}
-                      >
-                        <input
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          value={row.costRate}
-                          placeholder="0"
-                          onFocus={() => setActiveCell({ row: rIdx, col: 9 })}
-                          onChange={(e) => updateGridRow(rIdx, { costRate: e.target.value })}
-                          onKeyDown={(e) =>
-                            handleCellKeyDown(e, rIdx, 9, { isNumeric: true })
-                          }
-                          className="w-full h-8 px-2 text-right font-mono text-xs bg-transparent text-zinc-900 focus:outline-hidden"
-                        />
-                      </td>
-
-                      {/* 11 (col 10): SALE RATE */}
-                      <td
-                        data-grid-row={rIdx}
-                        data-grid-col={10}
-                        className={`p-0 border-r border-zinc-200 ${cellRing(10)}`}
-                      >
-                        <input
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          value={row.saleRate}
-                          placeholder="0"
-                          onFocus={() => setActiveCell({ row: rIdx, col: 10 })}
-                          onChange={(e) => updateGridRow(rIdx, { saleRate: e.target.value })}
-                          onKeyDown={(e) =>
-                            handleCellKeyDown(e, rIdx, 10, { isNumeric: true })
-                          }
-                          className="w-full h-8 px-2 text-right font-mono text-xs bg-transparent text-zinc-900 focus:outline-hidden"
-                        />
-                      </td>
-
-                      {/* 12 (col 11): IN QTY */}
-                      <td
-                        data-grid-row={rIdx}
-                        data-grid-col={11}
-                        className={`p-0 border-r border-zinc-200 bg-emerald-50/20 ${cellRing(11)}`}
-                      >
-                        <input
-                          type="number"
-                          min="0"
-                          step="1"
-                          value={row.inQty}
-                          placeholder="0"
-                          onFocus={() => setActiveCell({ row: rIdx, col: 11 })}
-                          onChange={(e) => updateGridRow(rIdx, { inQty: e.target.value })}
-                          onKeyDown={(e) =>
-                            handleCellKeyDown(e, rIdx, 11, { isNumeric: true })
-                          }
-                          className="w-full h-8 px-2 text-right font-mono font-semibold text-xs bg-transparent text-emerald-900 focus:outline-hidden"
-                        />
-                      </td>
-
-                      {/* 13 (col 12): OUT QTY */}
-                      <td
-                        data-grid-row={rIdx}
-                        data-grid-col={12}
-                        className={`p-0 border-r border-zinc-200 ${cellRing(12)}`}
-                      >
-                        <input
-                          type="number"
-                          min="0"
-                          step="1"
-                          value={row.outQty}
-                          placeholder="0"
-                          onFocus={() => setActiveCell({ row: rIdx, col: 12 })}
-                          onChange={(e) => updateGridRow(rIdx, { outQty: e.target.value })}
-                          onKeyDown={(e) =>
-                            handleCellKeyDown(e, rIdx, 12, { isNumeric: true })
-                          }
-                          className="w-full h-8 px-2 text-right font-mono text-xs bg-transparent text-zinc-700 focus:outline-hidden"
-                        />
-                      </td>
-
-                      {/* 14: CURRENT QTY (Auto-computed: Existing Stock + In Qty - Out Qty) */}
-                      <td className="px-2 py-1 border-r border-zinc-200 bg-zinc-50/80 text-right font-mono text-xs">
-                        <div className="flex items-center justify-end gap-1.5">
-                          {row.existingStock > 0 && (
-                            <span className="text-[10px] text-zinc-400">
-                              ({row.existingStock})
-                            </span>
-                          )}
-                          <span className="font-bold text-zinc-900">
-                            {metrics.currentQty}
-                          </span>
-                        </div>
-                      </td>
-
-                      {/* 15: PUR VALUE + Optional Commission Sub-tag */}
-                      <td className="px-2 py-1 bg-emerald-50/20 text-right font-mono text-xs">
-                        <div className="font-bold text-zinc-900">
-                          {formatCurrency(metrics.purValue)}
-                        </div>
-                        {row.isThirdParty && metrics.commissionAmount > 0 && (
-                          <div className="text-[9px] text-amber-700 font-semibold">
-                            Comm ({row.commissionPercentage}%): {formatCurrency(metrics.commissionAmount)}
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Sticky Totals Footer */}
-          <div className="border-t border-zinc-200 bg-zinc-50 px-5 py-2.5 flex flex-wrap items-center justify-between gap-4 text-xs font-mono shrink-0">
-            <div className="flex flex-wrap items-center gap-4 text-zinc-600">
               <span>
-                Filled Rows: <strong className="text-zinc-900">{gridTotals.activeRows}</strong>
+                Showing <strong className="text-zinc-800">{startItem}–{endItem}</strong> of{" "}
+                <strong className="text-emerald-700">{totalCount}</strong> purchases
               </span>
+              <span className="text-zinc-300">|</span>
               <span>
-                In Qty: <strong className="text-emerald-700">{gridTotals.totalIn}</strong>
-              </span>
-              <span>
-                Out Qty: <strong className="text-zinc-800">{gridTotals.totalOut}</strong>
-              </span>
-              <span>
-                Current Qty Sum: <strong className="text-zinc-900">{gridTotals.totalCur}</strong>
+                Page {currentPage} of {totalPages}
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-5">
-              {gridTotals.totalCommission > 0 && (
-                <span className="text-amber-700">
-                  Third-Party Commission:{" "}
-                  <strong className="font-bold">{formatCurrency(gridTotals.totalCommission)}</strong>
-                </span>
-              )}
-              <span className="text-sm text-zinc-900">
-                Total Purchase Value:{" "}
-                <strong className="font-bold text-[#107548]">
-                  {formatCurrency(gridTotals.totalValue)}
-                </strong>
+            <div className="flex items-center gap-1 font-sans">
+              <button
+                type="button"
+                onClick={() => handlePageChange(currentPage - 1)}
+                disabled={currentPage <= 1 || loadingList}
+                className="flex items-center gap-1 rounded border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+                <span>Prev</span>
+                <kbd className="ml-0.5 rounded bg-zinc-100 border border-zinc-200 px-1 text-[9px] font-mono text-zinc-500">
+                  Alt+←
+                </kbd>
+              </button>
+
+              <span className="px-2 py-1 text-xs font-mono font-medium text-zinc-800">
+                {currentPage} / {totalPages}
               </span>
-            </div>
-          </div>
-        </div>
-      )}
 
-      {/* F2: PRODUCT SEARCH LOOKUP MODAL */}
-      {searchModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4"
-          onClick={() => setSearchModalOpen(false)}
-        >
-          <div
-            className="w-full max-w-3xl rounded-xl border border-zinc-200 bg-white shadow-2xl overflow-hidden flex flex-col max-h-[82vh]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-zinc-200 bg-zinc-50 px-5 py-3.5">
-              <div>
-                <h3 className="text-sm font-bold text-zinc-900">
-                  Search Existing Product / Variant (Row {searchTargetRowIdx + 1})
-                </h3>
-                <p className="text-[11px] text-zinc-500">
-                  Search by Barcode, Shortcode, Design No, Product Name, or Brand • Use ↑↓ and Enter to apply
-                </p>
-              </div>
               <button
                 type="button"
-                onClick={() => setSearchModalOpen(false)}
-                className="rounded-md p-1 text-zinc-400 hover:bg-zinc-200 hover:text-zinc-700 cursor-pointer"
+                onClick={() => handlePageChange(currentPage + 1)}
+                disabled={currentPage >= totalPages || loadingList || !hasNextPage}
+                className="flex items-center gap-1 rounded border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
-                <X className="h-4 w-4" />
+                <span>Next</span>
+                <kbd className="ml-0.5 rounded bg-zinc-100 border border-zinc-200 px-1 text-[9px] font-mono text-zinc-500">
+                  Alt+→
+                </kbd>
+                <ChevronRight className="h-3.5 w-3.5" />
               </button>
-            </div>
-
-            <div className="p-3 border-b border-zinc-200 bg-white">
-              <div className="relative">
-                <Search className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
-                <input
-                  ref={lookupInputRef}
-                  type="text"
-                  value={productLookupQuery}
-                  onChange={(e) => {
-                    setProductLookupQuery(e.target.value);
-                    setLookupSelectedIdx(0);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Escape") {
-                      e.preventDefault();
-                      setSearchModalOpen(false);
-                      focusCell(searchTargetRowIdx, 1);
-                    } else if (e.key === "ArrowDown") {
-                      e.preventDefault();
-                      setLookupSelectedIdx((prev) =>
-                        Math.min(prev + 1, Math.max(0, filteredLookupEntries.length - 1))
-                      );
-                    } else if (e.key === "ArrowUp") {
-                      e.preventDefault();
-                      setLookupSelectedIdx((prev) => Math.max(prev - 1, 0));
-                    } else if (e.key === "Enter") {
-                      e.preventDefault();
-                      const chosen = filteredLookupEntries[lookupSelectedIdx];
-                      if (chosen) {
-                        applyCatalogEntryToRow(searchTargetRowIdx, chosen);
-                        setSearchModalOpen(false);
-                        focusCell(searchTargetRowIdx, 11); // Move to IN QTY
-                      }
-                    }
-                  }}
-                  placeholder="Type barcode, shortcode, design no, brand, or product name..."
-                  className="w-full rounded-lg border border-zinc-300 pl-9 pr-3 py-2 text-xs text-zinc-900 focus:border-[#107548] focus:outline-hidden focus:ring-1 focus:ring-[#107548]"
-                />
-              </div>
-            </div>
-
-            <div className="flex-1 overflow-auto divide-y divide-zinc-100">
-              {filteredLookupEntries.length === 0 ? (
-                <div className="py-12 text-center text-xs text-zinc-500">
-                  No existing product matches &quot;{productLookupQuery}&quot;. Close to create as a new product row.
-                </div>
-              ) : (
-                filteredLookupEntries.map((entry, idx) => (
-                  <button
-                    key={entry.key}
-                    type="button"
-                    onClick={() => {
-                      applyCatalogEntryToRow(searchTargetRowIdx, entry);
-                      setSearchModalOpen(false);
-                      focusCell(searchTargetRowIdx, 11);
-                    }}
-                    className={`w-full text-left px-4 py-2.5 flex items-center justify-between gap-4 transition-colors cursor-pointer ${
-                      idx === lookupSelectedIdx
-                        ? "bg-emerald-50 border-l-4 border-[#107548]"
-                        : "hover:bg-zinc-50"
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold text-zinc-900 truncate">
-                          {entry.title}
-                        </span>
-                        {(entry.size || entry.color) && (
-                          <span className="rounded bg-zinc-100 border border-zinc-200 px-1.5 py-0.2 text-[10px] font-medium text-zinc-700">
-                            {[entry.color, entry.size].filter(Boolean).join(" / ")}
-                          </span>
-                        )}
-                      </div>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-3 text-[11px] font-mono text-zinc-500">
-                        <span>Barcode: {entry.barcode || "—"}</span>
-                        <span>Code/Design: {entry.shortcode || entry.designNo || "—"}</span>
-                        {entry.brandName && <span>Brand: {entry.brandName}</span>}
-                      </div>
-                    </div>
-
-                    <div className="text-right font-mono shrink-0">
-                      <div className="text-xs font-bold text-[#107548]">
-                        Sale: {formatCurrency(entry.saleRate)}
-                      </div>
-                      <div className="text-[11px] text-zinc-500">
-                        Stock: <strong className="text-zinc-800">{entry.existingStock}</strong>
-                      </div>
-                    </div>
-                  </button>
-                ))
-              )}
             </div>
           </div>
         </div>
-      )}
-
-      {/* F4: QUICK MULTI-VARIANT BUILDER MODAL */}
-      {variantModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4"
-          onClick={() => setVariantModalOpen(false)}
-        >
-          <div
-            className="w-full max-w-lg rounded-xl border border-zinc-200 bg-white shadow-2xl overflow-hidden text-xs"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-zinc-200 bg-zinc-50 px-5 py-3.5">
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-[#107548]" />
-                <div>
-                  <h3 className="text-sm font-bold text-zinc-900">
-                    Add Size &amp; Color Variants (Row {variantTargetRowIdx + 1})
-                  </h3>
-                  <p className="text-[11px] text-zinc-500">
-                    Expands selected Color × Size combinations into separate Excel purchase rows
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setVariantModalOpen(false)}
-                className="rounded-md p-1 text-zinc-400 hover:bg-zinc-200 cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="p-5 space-y-4">
-              {/* Colors */}
-              <div>
-                <label className="block text-xs font-semibold text-zinc-800 mb-2">
-                  Select Colors ({selectedVarColors.length} selected)
-                </label>
-                <div className="flex flex-wrap gap-1.5 mb-2">
-                  {Array.from(new Set([...STANDARD_COLORS, ...selectedVarColors])).map((c) => {
-                    const active = selectedVarColors.includes(c);
-                    return (
-                      <button
-                        key={c}
-                        type="button"
-                        onClick={() =>
-                          setSelectedVarColors((prev) =>
-                            prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]
-                          )
-                        }
-                        className={`rounded-md border px-2.5 py-1 text-xs font-medium cursor-pointer transition-colors ${
-                          active
-                            ? "border-[#107548] bg-emerald-50 text-[#107548]"
-                            : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
-                        }`}
-                      >
-                        {c}
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="flex gap-1.5">
-                  <input
-                    type="text"
-                    placeholder="Custom color name..."
-                    value={customColorInput}
-                    onChange={(e) => setCustomColorInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && customColorInput.trim()) {
-                        e.preventDefault();
-                        const val = customColorInput.trim();
-                        if (!selectedVarColors.includes(val)) {
-                          setSelectedVarColors((prev) => [...prev, val]);
-                        }
-                        setCustomColorInput("");
-                      }
-                    }}
-                    className="flex-1 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs focus:border-[#107548] focus:outline-hidden"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const val = customColorInput.trim();
-                      if (val && !selectedVarColors.includes(val)) {
-                        setSelectedVarColors((prev) => [...prev, val]);
-                      }
-                      setCustomColorInput("");
-                    }}
-                    className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100 cursor-pointer"
-                  >
-                    Add
-                  </button>
-                </div>
-              </div>
-
-              {/* Sizes */}
-              <div>
-                <label className="block text-xs font-semibold text-zinc-800 mb-2">
-                  Select Sizes ({selectedVarSizes.length} selected)
-                </label>
-                <div className="flex flex-wrap gap-1.5 mb-2">
-                  {Array.from(new Set([...STANDARD_SIZES, ...selectedVarSizes])).map((s) => {
-                    const active = selectedVarSizes.includes(s);
-                    return (
-                      <button
-                        key={s}
-                        type="button"
-                        onClick={() =>
-                          setSelectedVarSizes((prev) =>
-                            prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]
-                          )
-                        }
-                        className={`rounded-md border px-2.5 py-1 text-xs font-mono font-medium cursor-pointer transition-colors ${
-                          active
-                            ? "border-[#107548] bg-emerald-50 text-[#107548]"
-                            : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
-                        }`}
-                      >
-                        {s}
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="flex gap-1.5">
-                  <input
-                    type="text"
-                    placeholder="Custom size (e.g. 38, 40, 42)..."
-                    value={customSizeInput}
-                    onChange={(e) => setCustomSizeInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && customSizeInput.trim()) {
-                        e.preventDefault();
-                        const val = customSizeInput.trim();
-                        if (!selectedVarSizes.includes(val)) {
-                          setSelectedVarSizes((prev) => [...prev, val]);
-                        }
-                        setCustomSizeInput("");
-                      }
-                    }}
-                    className="flex-1 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs focus:border-[#107548] focus:outline-hidden"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const val = customSizeInput.trim();
-                      if (val && !selectedVarSizes.includes(val)) {
-                        setSelectedVarSizes((prev) => [...prev, val]);
-                      }
-                      setCustomSizeInput("");
-                    }}
-                    className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100 cursor-pointer"
-                  >
-                    Add
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between pt-3 border-t border-zinc-100">
-                <span className="text-[11px] text-zinc-500">
-                  Will create{" "}
-                  <strong className="text-zinc-900">
-                    {Math.max(1, selectedVarColors.length) *
-                      Math.max(1, selectedVarSizes.length)}
-                  </strong>{" "}
-                  Excel rows
-                </span>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setVariantModalOpen(false)}
-                    className="rounded-lg border border-zinc-200 bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-50 cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleApplyVariantMatrix}
-                    className="rounded-lg bg-[#107548] hover:bg-[#0e633d] px-4 py-1.5 text-xs font-semibold text-white cursor-pointer"
-                  >
-                    Generate Variant Rows
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* VIEW PURCHASE DETAILS MODAL */}
-      {viewingPurchase && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4"
-          onClick={() => setViewingPurchase(null)}
-        >
-          <div
-            className="w-full max-w-5xl rounded-xl border border-zinc-200 bg-white shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-zinc-200 bg-zinc-50 px-5 py-3.5">
-              <div>
-                <h3 className="text-sm font-bold text-zinc-900">
-                  Purchase {viewingPurchase.purchaseNo} — {viewingPurchase.locationName}
-                </h3>
-                <p className="text-xs text-zinc-500 font-mono">
-                  Inv Date: {viewingPurchase.invDate} • {viewingPurchase.rowCount} items • Total:{" "}
-                  {formatCurrency(viewingPurchase.totalPurValue)}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setViewingPurchase(null)}
-                className="rounded-md p-1 text-zinc-400 hover:bg-zinc-200 cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-auto">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead className="bg-zinc-50 border-b border-zinc-200 font-mono text-[10px] uppercase text-zinc-600">
-                  <tr>
-                    <th className="px-3 py-2 border-r border-zinc-200">SNO</th>
-                    <th className="px-3 py-2 border-r border-zinc-200">Company</th>
-                    <th className="px-3 py-2 border-r border-zinc-200">Barcode</th>
-                    <th className="px-3 py-2 border-r border-zinc-200">Brand</th>
-                    <th className="px-3 py-2 border-r border-zinc-200">Design No</th>
-                    <th className="px-3 py-2 border-r border-zinc-200">Size / Color</th>
-                    <th className="px-3 py-2 border-r border-zinc-200">Supplier</th>
-                    <th className="px-3 py-2 border-r border-zinc-200 text-right">Cost</th>
-                    <th className="px-3 py-2 border-r border-zinc-200 text-right">Sale</th>
-                    <th className="px-3 py-2 border-r border-zinc-200 text-right">In/Out</th>
-                    <th className="px-3 py-2 border-r border-zinc-200 text-right">Cur Qty</th>
-                    <th className="px-3 py-2 text-right">Pur Value</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-100">
-                  {viewingPurchase.rows.map((r) => (
-                    <tr key={r.rowId} className="hover:bg-zinc-50">
-                      <td className="px-3 py-2 border-r border-zinc-100 font-mono">{r.sno}</td>
-                      <td className="px-3 py-2 border-r border-zinc-100">{r.company}</td>
-                      <td className="px-3 py-2 border-r border-zinc-100 font-mono">{r.barcode}</td>
-                      <td className="px-3 py-2 border-r border-zinc-100">{r.brandName || "—"}</td>
-                      <td className="px-3 py-2 border-r border-zinc-100 font-medium">{r.designNo}</td>
-                      <td className="px-3 py-2 border-r border-zinc-100">
-                        {[r.size, r.color].filter(Boolean).join(" / ") || "—"}
-                      </td>
-                      <td className="px-3 py-2 border-r border-zinc-100">
-                        {r.supplierName}
-                        {r.isThirdParty && (
-                          <span className="ml-1 text-[10px] text-amber-700 font-mono">
-                            ({r.commissionPercentage}%)
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-3 py-2 border-r border-zinc-100 text-right font-mono">
-                        {formatCurrency(r.costRate)}
-                      </td>
-                      <td className="px-3 py-2 border-r border-zinc-100 text-right font-mono">
-                        {formatCurrency(r.saleRate)}
-                      </td>
-                      <td className="px-3 py-2 border-r border-zinc-100 text-right font-mono">
-                        +{r.inQty} / -{r.outQty}
-                      </td>
-                      <td className="px-3 py-2 border-r border-zinc-100 text-right font-mono font-bold">
-                        {r.currentQty}
-                      </td>
-                      <td className="px-3 py-2 text-right font-mono font-semibold text-[#107548]">
-                        {formatCurrency(r.purValue)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* DELETE PURCHASE CONFIRMATION MODAL */}
-      {deletingPurchase && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4"
-          onClick={() => !deleting && setDeletingPurchase(null)}
-        >
-          <div
-            className="w-full max-w-md rounded-xl border border-zinc-200 bg-white shadow-2xl overflow-hidden text-xs"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-zinc-200 bg-rose-50/70 px-5 py-3.5">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-100 text-rose-600">
-                  <AlertTriangle className="h-4 w-4" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-zinc-900">Delete Purchase Record?</h3>
-                  <p className="text-[11px] text-zinc-500">{deletingPurchase.purchaseNo}</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                disabled={deleting}
-                onClick={() => setDeletingPurchase(null)}
-                className="rounded-md p-1 text-zinc-400 hover:bg-zinc-200 cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="p-5 space-y-4">
-              <p className="text-zinc-600 leading-relaxed">
-                Are you sure you want to remove purchase{" "}
-                <strong className="text-zinc-900">{deletingPurchase.purchaseNo}</strong> from local &amp; Firestore purchase logs?
-              </p>
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-100">
-                <button
-                  type="button"
-                  disabled={deleting}
-                  onClick={() => setDeletingPurchase(null)}
-                  className="rounded-lg border border-zinc-200 bg-white px-4 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  disabled={deleting}
-                  onClick={() => void handleConfirmDeletePurchase()}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 px-4 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
-                >
-                  {deleting ? (
-                    <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Trash2 className="h-3.5 w-3.5" />
-                  )}
-                  <span>{deleting ? "Deleting..." : "Confirm Delete"}</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <Toast toast={toast} onClose={() => setToast(null)} />
+      </div>
     </div>
   );
 }

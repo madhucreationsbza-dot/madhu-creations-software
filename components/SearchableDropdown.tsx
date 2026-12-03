@@ -25,6 +25,9 @@ interface SearchableDropdownProps {
   allowCustom?: boolean;
   size?: "sm" | "md";
   minMenuWidth?: number;
+  triggerId?: string;
+  onSelectComplete?: (selectedValue: string) => void;
+  onTriggerKeyDown?: (e: React.KeyboardEvent<HTMLButtonElement>) => void;
 }
 
 export default function SearchableDropdown({
@@ -41,6 +44,9 @@ export default function SearchableDropdown({
   allowCustom = false,
   size = "md",
   minMenuWidth = 210,
+  triggerId,
+  onSelectComplete,
+  onTriggerKeyDown,
 }: SearchableDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -175,6 +181,11 @@ export default function SearchableDropdown({
   const selectValue = (nextVal: string) => {
     onChange(nextVal);
     setIsOpen(false);
+    if (onSelectComplete) {
+      queueMicrotask(() => onSelectComplete(nextVal));
+    } else {
+      triggerRef.current?.focus();
+    }
   };
 
   const sizeClasses =
@@ -313,10 +324,21 @@ export default function SearchableDropdown({
     <div className={`relative inline-block w-full text-xs font-sans ${className}`}>
       {/* Trigger Button */}
       <button
+        id={triggerId}
         ref={triggerRef}
         type="button"
         disabled={disabled}
         onClick={handleToggle}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            if (!isOpen) {
+              handleToggle();
+            }
+            return;
+          }
+          onTriggerKeyDown?.(e);
+        }}
         className={`flex w-full items-center justify-between rounded-lg border border-zinc-200 bg-white ${sizeClasses} text-left transition-all ${
           disabled
             ? "opacity-50 cursor-not-allowed bg-zinc-50"
