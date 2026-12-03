@@ -217,10 +217,13 @@ export default function PurchasesView() {
   const [layoutId, setLayoutId] = useState(DEFAULT_BARCODE_LAYOUT.id);
   const [stockCount, setStockCount] = useState("1");
 
-  // Save / Print Prompt Modal State
+  // Post-Save Print Prompt Modal State
   const [saving, setSaving] = useState(false);
   const [printing, setPrinting] = useState(false);
-  const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+  const [pendingPrintPurchase, setPendingPrintPurchase] =
+    useState<PurchaseEntryRecord | null>(null);
+  const [openedPrinterFromPrintPrompt, setOpenedPrinterFromPrintPrompt] =
+    useState(false);
 
   // Barcode Printer State
   const [printerState, setPrinterState] = useState<BarcodePrinterState>(() =>
@@ -502,11 +505,14 @@ export default function PurchasesView() {
     [layoutId, layouts]
   );
 
-  const openSaveConfirm = useCallback(() => {
+  // Save Purchase immediately to Firestore, then open Print / Connect Printer prompt
+  const handleSavePurchase = useCallback(async () => {
     if (!isEditable) {
       setToast({ type: "error", message: "You have view-only permission on Purchases." });
       return;
     }
+    if (saving) return;
+
     const cleanCode = shortcode.trim().toUpperCase();
     if (!cleanCode) {
       setToast({ type: "error", message: "Please enter a Shortcode." });
@@ -524,252 +530,233 @@ export default function PurchasesView() {
       focusCell("cell-stockcount");
       return;
     }
-    setIsConfirmModalOpen(true);
-  }, [focusCell, isEditable, selectedProduct, shortcode, stockCount]);
 
-  // Execute Save (and optionally Print unique barcodes)
-  const executeSavePurchase = useCallback(
-    async (shouldPrint: boolean) => {
-      if (!selectedProduct || saving) return;
+    const cleanBrand = brand.trim();
+    const cleanSize = size.trim();
+    const cleanColor = color.trim();
+    const cleanDesign = design.trim();
+    const lpNum = parseFloat(listPrice) || 0;
+    const discNum = parseFloat(discountRupees) || 0;
+    const spNum =
+      salePrice !== "" ? parseFloat(salePrice) || 0 : Math.max(0, lpNum - discNum);
 
-      const cleanCode = shortcode.trim().toUpperCase();
-      const cleanBrand = brand.trim();
-      const cleanSize = size.trim();
-      const cleanColor = color.trim();
-      const cleanDesign = design.trim();
-      const lpNum = parseFloat(listPrice) || 0;
-      const discNum = parseFloat(discountRupees) || 0;
-      const spNum =
-        salePrice !== "" ? parseFloat(salePrice) || 0 : Math.max(0, lpNum - discNum);
-      const countNum = Math.max(1, parseInt(stockCount, 10) || 1);
-
-      setSaving(true);
-      try {
-        const nowIso = new Date().toISOString();
-
-        // Auto-add new brand to brands master collection if missing
-        if (
-          cleanBrand &&
-          !brands.some((b) => b.name.toLowerCase() === cleanBrand.toLowerCase())
-        ) {
-          try {
-            const bRef = await addDoc(collection(db, "brands"), {
-              name: cleanBrand,
-              status: "Active",
-              createdAt: nowIso,
-            });
-            setBrands((prev) =>
-              [...prev, { id: bRef.id, name: cleanBrand }].sort((a, b) =>
-                a.name.localeCompare(b.name)
-              )
-            );
-          } catch {
-            // Non-blocking
-          }
-        }
-
-        const uniqueBarcodes = generateUnique8DigitBarcodes(countNum);
-        const scDocRef = doc(db, "shortcodes", cleanCode);
-        const existingScSnap = await getDoc(scDocRef);
-        const isNewShortcode = !existingScSnap.exists();
-        const existingScData = existingScSnap.exists() ? existingScSnap.data() : {};
-
-        const purchasePayload = {
-          shortcode: cleanCode,
-          productId: selectedProduct.id,
-          productSku: selectedProduct.sku,
-          productName: selectedProduct.name,
-          categoryId: selectedProduct.categoryId,
-          categoryName: selectedProduct.categoryName,
-          brand: cleanBrand,
-          size: cleanSize,
-          color: cleanColor,
-          design: cleanDesign,
-          listPrice: lpNum,
-          discountRupees: discNum,
-          salePrice: spNum,
-          layoutId: selectedLayout.id,
-          layoutName: selectedLayout.name,
-          stockCount: countNum,
-          barcodes: uniqueBarcodes,
-          isNewShortcode,
-          createdAt: nowIso,
-          updatedAt: nowIso,
-        };
-
-        const purRef = await addDoc(collection(db, "purchases"), purchasePayload);
-
-        await setDoc(scDocRef, {
-          shortcode: cleanCode,
-          productId: selectedProduct.id,
-          productSku: selectedProduct.sku,
-          productName: selectedProduct.name,
-          categoryId: selectedProduct.categoryId,
-          categoryName: selectedProduct.categoryName,
-          brand: cleanBrand,
-          size: cleanSize,
-          color: cleanColor,
-          design: cleanDesign,
-          listPrice: lpNum,
-          discountRupees: discNum,
-          salePrice: spNum,
-          layoutId: selectedLayout.id,
-          layoutName: selectedLayout.name,
-          totalStock: (Number(existingScData.totalStock) || 0) + countNum,
-          purchaseCount: (Number(existingScData.purchaseCount) || 0) + 1,
-          isNew: isNewShortcode,
-          latestPurchaseId: purRef.id,
-          createdAt:
-            typeof existingScData.createdAt === "string" && existingScData.createdAt
-              ? existingScData.createdAt
-              : nowIso,
-          updatedAt: nowIso,
-        });
-
-        let printedBytes = 0;
-        let printErrorMsg = "";
-        if (shouldPrint && isBarcodePrinterConnected()) {
-          setPrinting(true);
-          try {
-            const stickerConfigs = uniqueBarcodes.map((bc) =>
-              buildStickerConfigFromLayout({
-                layout: selectedLayout,
-                barcode: bc,
-                businessName,
-                productName: selectedProduct.name,
-                shortcode: cleanCode,
-                brand: cleanBrand,
-                size: cleanSize,
-                color: cleanColor,
-                design: cleanDesign,
-                categoryName: selectedProduct.categoryName,
-                listPrice: lpNum,
-                discountRupees: discNum,
-                salePrice: spNum,
-                gapMm: printerState.gapMm,
-              })
-            );
-            const payloadBytes = buildBatchUniqueBarcodePrinterPayload(
-              stickerConfigs,
-              printerState.commandLanguage
-            );
-            printedBytes = await sendBarcodePrinterBytes(payloadBytes);
-          } catch (printErr) {
-            printErrorMsg =
-              printErr instanceof Error ? printErr.message : "Failed to send stickers to printer.";
-          } finally {
-            setPrinting(false);
-          }
-        }
-
-        setIsConfirmModalOpen(false);
-        handleClearForm();
-        pageSnapshotsRef.current = {};
-        setCurrentPage(1);
-        const newCount = await queryPurchasesCount();
-        setTotalCount(newCount);
-        await fetchPage(1);
-
-        if (printErrorMsg) {
-          setToast({
-            type: "error",
-            message: `Purchase saved, but printing failed: ${printErrorMsg}`,
-          });
-        } else if (shouldPrint && printedBytes > 0) {
-          setToast({
-            type: "success",
-            message: `Saved purchase & printed ${countNum} unique barcode stickers (${selectedLayout.name})!`,
-          });
-        } else {
-          setToast({
-            type: "success",
-            message: `Purchase saved (${countNum} unique barcodes generated for ${cleanCode})!`,
-          });
-        }
-      } catch (err) {
-        console.error("Failed saving purchase:", err);
-        setToast({
-          type: "error",
-          message: err instanceof Error ? err.message : "Failed to save purchase.",
-        });
-      } finally {
-        setSaving(false);
-      }
-    },
-    [
-      brand,
-      brands,
-      businessName,
-      color,
-      design,
-      discountRupees,
-      fetchPage,
-      handleClearForm,
-      listPrice,
-      printerState.commandLanguage,
-      printerState.gapMm,
-      salePrice,
-      saving,
-      selectedLayout,
-      selectedProduct,
-      shortcode,
-      size,
-      stockCount,
-    ]
-  );
-
-  // Reprint unique barcodes for a saved purchase row
-  const handleReprintPurchase = async (rec: PurchaseEntryRecord) => {
-    if (!isBarcodePrinterConnected()) {
-      setIsPrinterModalOpen(true);
-      setToast({ type: "info", message: "Connect your Barcode Sticker Printer first." });
-      return;
-    }
-    const targetLayout =
-      layouts.find((l) => l.id === rec.layoutId) || layouts[0] || DEFAULT_BARCODE_LAYOUT;
-    const codes =
-      rec.barcodes.length > 0
-        ? rec.barcodes
-        : generateUnique8DigitBarcodes(rec.stockCount || 1);
-
-    setPrinting(true);
+    setSaving(true);
     try {
-      const stickerConfigs = codes.map((bc) =>
-        buildStickerConfigFromLayout({
-          layout: targetLayout,
-          barcode: bc,
-          businessName,
-          productName: rec.productName,
-          shortcode: rec.shortcode,
-          brand: rec.brand,
-          size: rec.size,
-          color: rec.color,
-          design: rec.design,
-          categoryName: rec.categoryName,
-          listPrice: rec.listPrice,
-          discountRupees: rec.discountRupees,
-          salePrice: rec.salePrice,
-          gapMm: printerState.gapMm,
-        })
-      );
-      const bytes = buildBatchUniqueBarcodePrinterPayload(
-        stickerConfigs,
-        printerState.commandLanguage
-      );
-      await sendBarcodePrinterBytes(bytes);
+      const nowIso = new Date().toISOString();
+
+      if (
+        cleanBrand &&
+        !brands.some((b) => b.name.toLowerCase() === cleanBrand.toLowerCase())
+      ) {
+        try {
+          const bRef = await addDoc(collection(db, "brands"), {
+            name: cleanBrand,
+            status: "Active",
+            createdAt: nowIso,
+          });
+          setBrands((prev) =>
+            [...prev, { id: bRef.id, name: cleanBrand }].sort((a, b) =>
+              a.name.localeCompare(b.name)
+            )
+          );
+        } catch {
+          // Non-blocking
+        }
+      }
+
+      const uniqueBarcodes = generateUnique8DigitBarcodes(countNum);
+      const scDocRef = doc(db, "shortcodes", cleanCode);
+      const existingScSnap = await getDoc(scDocRef);
+      const isNewShortcode = !existingScSnap.exists();
+      const existingScData = existingScSnap.exists() ? existingScSnap.data() : {};
+
+      const purchasePayload = {
+        shortcode: cleanCode,
+        productId: selectedProduct.id,
+        productSku: selectedProduct.sku,
+        productName: selectedProduct.name,
+        categoryId: selectedProduct.categoryId,
+        categoryName: selectedProduct.categoryName,
+        brand: cleanBrand,
+        size: cleanSize,
+        color: cleanColor,
+        design: cleanDesign,
+        listPrice: lpNum,
+        discountRupees: discNum,
+        salePrice: spNum,
+        layoutId: selectedLayout.id,
+        layoutName: selectedLayout.name,
+        stockCount: countNum,
+        barcodes: uniqueBarcodes,
+        isNewShortcode,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+
+      const purRef = await addDoc(collection(db, "purchases"), purchasePayload);
+
+      await setDoc(scDocRef, {
+        shortcode: cleanCode,
+        productId: selectedProduct.id,
+        productSku: selectedProduct.sku,
+        productName: selectedProduct.name,
+        categoryId: selectedProduct.categoryId,
+        categoryName: selectedProduct.categoryName,
+        brand: cleanBrand,
+        size: cleanSize,
+        color: cleanColor,
+        design: cleanDesign,
+        listPrice: lpNum,
+        discountRupees: discNum,
+        salePrice: spNum,
+        layoutId: selectedLayout.id,
+        layoutName: selectedLayout.name,
+        totalStock: (Number(existingScData.totalStock) || 0) + countNum,
+        purchaseCount: (Number(existingScData.purchaseCount) || 0) + 1,
+        isNew: isNewShortcode,
+        latestPurchaseId: purRef.id,
+        createdAt:
+          typeof existingScData.createdAt === "string" && existingScData.createdAt
+            ? existingScData.createdAt
+            : nowIso,
+        updatedAt: nowIso,
+      });
+
+      const savedRecord: PurchaseEntryRecord = {
+        id: purRef.id,
+        ...purchasePayload,
+      };
+
+      // Clear entry form and refresh list, then prompt user to print stickers
+      handleClearForm();
+      pageSnapshotsRef.current = {};
+      setCurrentPage(1);
+      const newCount = await queryPurchasesCount();
+      setTotalCount(newCount);
+      await fetchPage(1);
+
       setToast({
         type: "success",
-        message: `Printed ${codes.length} unique stickers for ${rec.shortcode} (${targetLayout.name}).`,
+        message: `Purchase saved (${countNum} unique barcodes generated for ${cleanCode})!`,
       });
+      setPendingPrintPurchase(savedRecord);
     } catch (err) {
+      console.error("Failed saving purchase:", err);
       setToast({
         type: "error",
-        message: err instanceof Error ? err.message : "Failed to print barcodes.",
+        message: err instanceof Error ? err.message : "Failed to save purchase.",
       });
     } finally {
-      setPrinting(false);
+      setSaving(false);
     }
-  };
+  }, [
+    brand,
+    brands,
+    color,
+    design,
+    discountRupees,
+    fetchPage,
+    focusCell,
+    handleClearForm,
+    isEditable,
+    listPrice,
+    salePrice,
+    saving,
+    selectedLayout.id,
+    selectedLayout.name,
+    selectedProduct,
+    shortcode,
+    size,
+    stockCount,
+  ]);
+
+  // Print unique barcodes for a saved purchase (from post-save prompt or list row)
+  const printPurchaseStickers = useCallback(
+    async (rec: PurchaseEntryRecord, closePromptAfter = false) => {
+      if (!isBarcodePrinterConnected()) {
+        setOpenedPrinterFromPrintPrompt(closePromptAfter);
+        setIsPrinterModalOpen(true);
+        setToast({ type: "info", message: "Connect your Barcode Sticker Printer first." });
+        return;
+      }
+      const targetLayout =
+        layouts.find((l) => l.id === rec.layoutId) || layouts[0] || DEFAULT_BARCODE_LAYOUT;
+      const codes =
+        rec.barcodes.length > 0
+          ? rec.barcodes
+          : generateUnique8DigitBarcodes(rec.stockCount || 1);
+
+      setPrinting(true);
+      try {
+        const stickerConfigs = codes.map((bc) =>
+          buildStickerConfigFromLayout({
+            layout: targetLayout,
+            barcode: bc,
+            businessName,
+            productName: rec.productName,
+            shortcode: rec.shortcode,
+            brand: rec.brand,
+            size: rec.size,
+            color: rec.color,
+            design: rec.design,
+            categoryName: rec.categoryName,
+            listPrice: rec.listPrice,
+            discountRupees: rec.discountRupees,
+            salePrice: rec.salePrice,
+            gapMm: printerState.gapMm,
+          })
+        );
+        const bytes = buildBatchUniqueBarcodePrinterPayload(
+          stickerConfigs,
+          printerState.commandLanguage
+        );
+        await sendBarcodePrinterBytes(bytes);
+        setToast({
+          type: "success",
+          message: `Printed ${codes.length} unique stickers for ${rec.shortcode} (${targetLayout.name}).`,
+        });
+        if (closePromptAfter) {
+          setPendingPrintPurchase(null);
+          queueMicrotask(() => focusCell("cell-shortcode"));
+        }
+      } catch (err) {
+        setToast({
+          type: "error",
+          message: err instanceof Error ? err.message : "Failed to print barcodes.",
+        });
+      } finally {
+        setPrinting(false);
+      }
+    },
+    [businessName, focusCell, layouts, printerState.commandLanguage, printerState.gapMm]
+  );
+
+  // When printer connects inside BarcodePrinterModal opened from the post-save prompt,
+  // automatically close the printer modal and return to the "Ask to Print" prompt.
+  useEffect(() => {
+    if (
+      openedPrinterFromPrintPrompt &&
+      isPrinterModalOpen &&
+      printerState.isConnected &&
+      pendingPrintPurchase
+    ) {
+      const timer = window.setTimeout(() => {
+        setIsPrinterModalOpen(false);
+        setOpenedPrinterFromPrintPrompt(false);
+        setToast({
+          type: "success",
+          message: `Printer "${printerState.deviceName}" connected! Ready to print.`,
+        });
+      }, 350);
+      return () => window.clearTimeout(timer);
+    }
+  }, [
+    isPrinterModalOpen,
+    openedPrinterFromPrintPrompt,
+    pendingPrintPurchase,
+    printerState.deviceName,
+    printerState.isConnected,
+  ]);
 
   const handleDeletePurchase = async (rec: PurchaseEntryRecord) => {
     if (!confirm(`Delete purchase entry for "${rec.shortcode}" (${rec.productName})?`)) {
@@ -811,7 +798,7 @@ export default function PurchasesView() {
       }
       if (cellId === "cell-savebtn") {
         e.preventDefault();
-        openSaveConfirm();
+        void handleSavePurchase();
         return;
       }
       e.preventDefault();
@@ -865,36 +852,32 @@ export default function PurchasesView() {
   // Page-level keyboard shortcuts for every button (F2, F3, F4, F7, F8, F9, Alt+ArrowLeft/Right)
   useEffect(() => {
     const handleShortcut = (e: KeyboardEvent) => {
-      if (isConfirmModalOpen) {
-        if (e.key === "Escape") {
+      if (isPrinterModalOpen) return;
+
+      if (pendingPrintPurchase) {
+        const connected = isBarcodePrinterConnected();
+        if (e.key === "Escape" || e.key.toLowerCase() === "n") {
           e.preventDefault();
-          setIsConfirmModalOpen(false);
+          setPendingPrintPurchase(null);
+          queueMicrotask(() => focusCell("cell-shortcode"));
           return;
         }
-        if (e.key === "Enter") {
-          e.preventDefault();
-          void executeSavePurchase(isBarcodePrinterConnected());
-          return;
-        }
-        if (e.key.toLowerCase() === "y" && isBarcodePrinterConnected()) {
-          e.preventDefault();
-          void executeSavePurchase(true);
-          return;
-        }
-        if (e.key.toLowerCase() === "n" || e.key.toLowerCase() === "s") {
-          e.preventDefault();
-          void executeSavePurchase(false);
-          return;
-        }
-        if (e.key.toLowerCase() === "c" && !isBarcodePrinterConnected()) {
-          e.preventDefault();
-          setIsPrinterModalOpen(true);
-          return;
+        if (connected) {
+          if (e.key === "Enter" || e.key.toLowerCase() === "y") {
+            e.preventDefault();
+            void printPurchaseStickers(pendingPrintPurchase, true);
+            return;
+          }
+        } else {
+          if (e.key === "Enter" || e.key.toLowerCase() === "c") {
+            e.preventDefault();
+            setOpenedPrinterFromPrintPrompt(true);
+            setIsPrinterModalOpen(true);
+            return;
+          }
         }
         return;
       }
-
-      if (isPrinterModalOpen) return;
 
       if (e.key === "F2") {
         e.preventDefault();
@@ -910,10 +893,11 @@ export default function PurchasesView() {
         void handleRefreshList();
       } else if (e.key === "F8") {
         e.preventDefault();
+        setOpenedPrinterFromPrintPrompt(false);
         setIsPrinterModalOpen(true);
       } else if (e.key === "F9") {
         e.preventDefault();
-        openSaveConfirm();
+        void handleSavePurchase();
       } else if (e.altKey && e.key === "ArrowLeft") {
         e.preventDefault();
         handlePageChange(currentPage - 1);
@@ -929,15 +913,15 @@ export default function PurchasesView() {
     };
   }, [
     currentPage,
-    executeSavePurchase,
     focusCell,
     handleClearForm,
     handleLookupShortcode,
     handlePageChange,
     handleRefreshList,
-    isConfirmModalOpen,
+    handleSavePurchase,
     isPrinterModalOpen,
-    openSaveConfirm,
+    pendingPrintPurchase,
+    printPurchaseStickers,
   ]);
 
   const productOptions: DropdownOption[] = useMemo(
@@ -987,15 +971,23 @@ export default function PurchasesView() {
 
       <BarcodePrinterModal
         isOpen={isPrinterModalOpen}
-        onClose={() => setIsPrinterModalOpen(false)}
+        onClose={() => {
+          setIsPrinterModalOpen(false);
+          setOpenedPrinterFromPrintPrompt(false);
+        }}
         businessName={businessName}
       />
 
-      {/* Save & Print Confirmation Modal */}
-      {isConfirmModalOpen && selectedProduct && (
+      {/* Post-Save Print / Connect Barcode Printer Prompt */}
+      {pendingPrintPurchase && !isPrinterModalOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
-          onClick={() => !saving && setIsConfirmModalOpen(false)}
+          onClick={() => {
+            if (!printing) {
+              setPendingPrintPurchase(null);
+              queueMicrotask(() => focusCell("cell-shortcode"));
+            }
+          }}
         >
           <div
             className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white shadow-2xl overflow-hidden text-zinc-900"
@@ -1003,22 +995,35 @@ export default function PurchasesView() {
           >
             <div className="border-b border-zinc-100 bg-zinc-50 px-5 py-4 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-[#107548] border border-emerald-200">
+                <div
+                  className={`flex h-9 w-9 items-center justify-center rounded-lg border ${
+                    printerState.isConnected
+                      ? "bg-emerald-50 text-[#107548] border-emerald-200"
+                      : "bg-amber-50 text-amber-700 border-amber-200"
+                  }`}
+                >
                   <Printer className="h-4 w-4" />
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-zinc-900">
-                    Do you want to print barcode stickers?
+                    {printerState.isConnected
+                      ? "Purchase Saved! Print Barcode Stickers?"
+                      : "Purchase Saved! Connect Barcode Printer"}
                   </h3>
                   <p className="text-[11px] text-zinc-500">
-                    {stockCount} unique 8-digit barcodes will be saved
+                    {printerState.isConnected
+                      ? `${pendingPrintPurchase.stockCount} unique barcodes ready to print`
+                      : "No barcode printer is connected right now"}
                   </p>
                 </div>
               </div>
               <button
                 type="button"
-                onClick={() => setIsConfirmModalOpen(false)}
-                disabled={saving}
+                onClick={() => {
+                  setPendingPrintPurchase(null);
+                  queueMicrotask(() => focusCell("cell-shortcode"));
+                }}
+                disabled={printing}
                 className="rounded-md p-1 text-zinc-400 hover:bg-zinc-200 hover:text-zinc-700 cursor-pointer"
               >
                 <X className="h-4 w-4" />
@@ -1030,101 +1035,90 @@ export default function PurchasesView() {
                 <div className="flex justify-between">
                   <span className="text-zinc-500">Shortcode:</span>
                   <span className="font-mono font-bold text-emerald-700">
-                    {shortcode.trim().toUpperCase()}
+                    {pendingPrintPurchase.shortcode}
                   </span>
                 </div>
                 <div className="flex justify-between gap-3">
                   <span className="text-zinc-500">Product:</span>
                   <span className="font-semibold text-zinc-900 text-right truncate">
-                    {selectedProduct.sku ? `${selectedProduct.sku} — ` : ""}
-                    {selectedProduct.name}
+                    {pendingPrintPurchase.productSku
+                      ? `${pendingPrintPurchase.productSku} — `
+                      : ""}
+                    {pendingPrintPurchase.productName}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-zinc-500">Price / Stock:</span>
                   <span className="font-mono font-semibold text-zinc-900">
-                    ₹{(parseFloat(salePrice) || 0).toFixed(2)} • {stockCount} unique barcodes
+                    ₹{pendingPrintPurchase.salePrice.toFixed(2)} •{" "}
+                    {pendingPrintPurchase.stockCount} unique barcodes
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-zinc-500">Sticker Layout:</span>
-                  <span className="font-semibold text-zinc-800">{selectedLayout.name}</span>
+                  <span className="font-semibold text-zinc-800">
+                    {pendingPrintPurchase.layoutName}
+                  </span>
                 </div>
               </div>
 
-              <div
-                className={`rounded-lg border px-3 py-2 flex items-center justify-between ${
-                  printerState.isConnected
-                    ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                    : "border-amber-200 bg-amber-50 text-amber-800"
-                }`}
-              >
-                <span className="font-medium">
-                  {printerState.isConnected
-                    ? `Printer Connected: ${printerState.deviceName}`
-                    : "No barcode sticker printer connected"}
-                </span>
-                {!printerState.isConnected && (
-                  <button
-                    type="button"
-                    onClick={() => setIsPrinterModalOpen(true)}
-                    className="rounded border border-amber-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-amber-900 hover:bg-amber-100 cursor-pointer"
-                  >
-                    Connect [C]
-                  </button>
-                )}
-              </div>
+              {printerState.isConnected ? (
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-800 font-medium">
+                  Connected: {printerState.deviceName}
+                </div>
+              ) : (
+                <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-800 font-medium">
+                  Connect your barcode sticker printer to print these{" "}
+                  {pendingPrintPurchase.stockCount} stickers. Once connected, you will be asked to print immediately.
+                </div>
+              )}
             </div>
 
             <div className="border-t border-zinc-100 bg-zinc-50 px-5 py-3.5 flex flex-wrap items-center justify-end gap-2">
               <button
                 type="button"
-                disabled={saving}
-                onClick={() => setIsConfirmModalOpen(false)}
-                className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-100 cursor-pointer"
+                disabled={printing}
+                onClick={() => {
+                  setPendingPrintPurchase(null);
+                  queueMicrotask(() => focusCell("cell-shortcode"));
+                }}
+                className="rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 cursor-pointer"
               >
-                Cancel <kbd className="ml-1 text-[10px] text-zinc-400 font-mono">[Esc]</kbd>
+                {printerState.isConnected ? "No, Skip" : "Skip Printing"}{" "}
+                <kbd className="ml-1 text-[10px] text-zinc-400 font-mono">[N / Esc]</kbd>
               </button>
 
               {printerState.isConnected ? (
-                <>
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() => void executeSavePurchase(false)}
-                    className="rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-800 hover:bg-zinc-100 cursor-pointer"
-                  >
-                    Save Only <kbd className="ml-1 text-[10px] text-zinc-400 font-mono">[N]</kbd>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() => void executeSavePurchase(true)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0d603a] px-4 py-2 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
-                  >
-                    {saving || printing ? (
-                      <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Printer className="h-3.5 w-3.5" />
-                    )}
-                    <span>Save &amp; Print</span>
-                    <kbd className="ml-1 rounded bg-white/20 px-1 text-[10px] font-mono">[Enter]</kbd>
-                  </button>
-                </>
+                <button
+                  type="button"
+                  disabled={printing}
+                  onClick={() => void printPurchaseStickers(pendingPrintPurchase, true)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0d603a] px-4 py-2 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+                >
+                  {printing ? (
+                    <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Printer className="h-3.5 w-3.5" />
+                  )}
+                  <span>Yes, Print Stickers</span>
+                  <kbd className="ml-1 rounded bg-white/20 px-1 text-[10px] font-mono">
+                    [Enter / Y]
+                  </kbd>
+                </button>
               ) : (
                 <button
                   type="button"
-                  disabled={saving}
-                  onClick={() => void executeSavePurchase(false)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0d603a] px-4 py-2 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+                  onClick={() => {
+                    setOpenedPrinterFromPrintPrompt(true);
+                    setIsPrinterModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0d603a] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
                 >
-                  {saving ? (
-                    <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Check className="h-3.5 w-3.5" />
-                  )}
-                  <span>Save Purchase</span>
-                  <kbd className="ml-1 rounded bg-white/20 px-1 text-[10px] font-mono">[Enter]</kbd>
+                  <Printer className="h-3.5 w-3.5" />
+                  <span>Connect Barcode Printer</span>
+                  <kbd className="ml-1 rounded bg-white/20 px-1 text-[10px] font-mono">
+                    [Enter / C]
+                  </kbd>
                 </button>
               )}
             </div>
@@ -1458,7 +1452,7 @@ export default function PurchasesView() {
                     id="cell-savebtn"
                     type="button"
                     disabled={saving}
-                    onClick={openSaveConfirm}
+                    onClick={() => void handleSavePurchase()}
                     onKeyDown={(e) => handleCellKeyDown("cell-savebtn", e)}
                     className="h-9 w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0d603a] px-3 text-xs font-bold text-white shadow-xs transition-colors cursor-pointer disabled:opacity-50 focus:outline-hidden focus:ring-2 focus:ring-[#107548]/40"
                   >
@@ -1578,7 +1572,7 @@ export default function PurchasesView() {
                           <div className="flex items-center justify-end gap-1">
                             <button
                               type="button"
-                              onClick={() => void handleReprintPurchase(rec)}
+                              onClick={() => void printPurchaseStickers(rec, false)}
                               disabled={printing}
                               className="rounded p-1 text-zinc-500 hover:text-emerald-700 hover:bg-emerald-50 cursor-pointer"
                               title="Print unique barcodes"
