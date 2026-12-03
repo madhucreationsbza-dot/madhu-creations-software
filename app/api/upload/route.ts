@@ -11,7 +11,8 @@ export async function POST(req: NextRequest) {
     if (
       session.role === "staff" &&
       session.permissions["/products"] !== "edit" &&
-      session.permissions["/employees"] !== "edit"
+      session.permissions["/employees"] !== "edit" &&
+      session.permissions["/settings"] !== "edit"
     ) {
       return NextResponse.json({ error: "Forbidden: Edit permission required." }, { status: 403 });
     }

@@ -719,6 +719,20 @@ class EscPosBuilder {
     return this;
   }
 
+  rasterImage(mono: { widthBytes: number; height: number; data: Uint8Array }): this {
+    const xL = mono.widthBytes & 0xff;
+    const xH = (mono.widthBytes >> 8) & 0xff;
+    const yL = mono.height & 0xff;
+    const yH = (mono.height >> 8) & 0xff;
+    // GS v 0 m xL xH yL yH d1...dk
+    this.bytes.push(GS, 0x76, 0x30, 0x00, xL, xH, yL, yH);
+    for (let i = 0; i < mono.data.length; i++) {
+      this.bytes.push(mono.data[i]);
+    }
+    this.bytes.push(0x0a);
+    return this;
+  }
+
   cut(action: AutoCutterAction): this {
     if (action === "none") return this;
     // GS V m n: 65 = full cut with feed, 66 = partial cut with feed
@@ -755,6 +769,7 @@ export interface EscPosReceiptConfig {
   footerGreeting?: string;
   returnPolicy?: string;
   terminalTag?: string;
+  logoRaster?: { widthBytes: number; height: number; data: Uint8Array } | null;
 }
 
 export function buildEscPosReceipt(
@@ -769,7 +784,7 @@ export function buildEscPosReceipt(
   const dateStr = dateObj.toLocaleDateString("en-IN");
   const timeStr = dateObj.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
 
-  const cfg: Required<EscPosReceiptConfig> = {
+  const cfg: Required<Omit<EscPosReceiptConfig, "logoRaster">> = {
     businessName: config?.businessName?.trim() || "Madhu Creations",
     tagline: config?.tagline?.trim() || "Fashion & Apparel Superstore",
     address: config?.address?.trim() || "Main Road, Secunderabad - 500003",
@@ -792,8 +807,11 @@ export function buildEscPosReceipt(
     terminalTag: config?.terminalTag?.trim() || "*** MADHU CREATIONS POS ***",
   };
 
-  b.align("center")
-    .bold(true)
+  b.align("center");
+  if (config?.logoRaster) {
+    b.rasterImage(config.logoRaster);
+  }
+  b.bold(true)
     .size("double-height")
     .wrapText(cfg.businessName.toUpperCase())
     .size("normal")

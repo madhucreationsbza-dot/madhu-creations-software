@@ -1,7 +1,12 @@
 import { SettledBill } from "./salesTypes";
-import { formatBusinessAddressLine, getStoreSettings } from "./storeSettings";
+import {
+  formatBusinessAddressLine,
+  getStoreSettings,
+  loadStoreSettingsFromFirestore,
+} from "./storeSettings";
 import {
   EscPosReceiptConfig,
+  PaperWidth,
   buildEscPosReceipt,
   getPrinterState,
   isHardwarePrinterConnected,
@@ -18,13 +23,176 @@ function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
+interface ThermalLogoAssets {
+  dataUrl: string | null;
+  logoRaster: { widthBytes: number; height: number; data: Uint8Array } | null;
+}
+
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") resolve(reader.result);
+      else reject(new Error("Invalid image data"));
+    };
+    reader.onerror = () => reject(new Error("Failed to read image blob"));
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function fetchLogoBlob(logoUrl: string): Promise<Blob | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3500);
+  try {
+    // Use same-origin proxy for ImageKit URLs to bypass Chrome's cached CORS mismatch
+    if (logoUrl.startsWith("https://")) {
+      try {
+        const parsed = new URL(logoUrl);
+        const host = parsed.hostname.toLowerCase();
+        if (host === "ik.imagekit.io" || host.endsWith(".imagekit.io")) {
+          const proxyRes = await fetch(`/api/image-proxy?url=${encodeURIComponent(logoUrl)}`, {
+            signal: controller.signal,
+          });
+          if (proxyRes.ok) {
+            return await proxyRes.blob();
+          }
+        }
+      } catch {
+        // Fall through to direct fetch
+      }
+    }
+
+    const directRes = await fetch(logoUrl, { mode: "cors", cache: "no-store", signal: controller.signal });
+    if (directRes.ok) {
+      return await directRes.blob();
+    }
+    return null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function renderDataUrlToEscPosRaster(
+  dataUrl: string,
+  paperWidth: PaperWidth
+): Promise<{ widthBytes: number; height: number; data: Uint8Array } | null> {
+  if (typeof document === "undefined") return null;
+
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const maxWidth = paperWidth === "58mm" ? 352 : 512;
+        const maxHeight = paperWidth === "58mm" ? 150 : 200;
+        const naturalW = img.naturalWidth || img.width || 160;
+        const naturalH = img.naturalHeight || img.height || 64;
+        const scale = Math.min(maxWidth / naturalW, maxHeight / naturalH, 3);
+
+        const drawW = Math.max(32, Math.round(naturalW * scale));
+        const drawH = Math.max(32, Math.round(naturalH * scale));
+        // ESC/POS raster line width must be a multiple of 8 dots
+        const alignedW = Math.ceil(drawW / 8) * 8;
+
+        const canvas = document.createElement("canvas");
+        canvas.width = alignedW;
+        canvas.height = drawH;
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        if (!ctx) {
+          resolve(null);
+          return;
+        }
+
+        // Composite transparent logos onto solid white thermal background
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, alignedW, drawH);
+        const offsetX = Math.floor((alignedW - drawW) / 2);
+        ctx.drawImage(img, offsetX, 0, drawW, drawH);
+
+        const widthBytes = alignedW / 8;
+        const imgData = ctx.getImageData(0, 0, alignedW, drawH).data;
+        const out = new Uint8Array(widthBytes * drawH);
+
+        for (let y = 0; y < drawH; y++) {
+          for (let x = 0; x < alignedW; x++) {
+            const idx = (y * alignedW + x) * 4;
+            const lum = imgData[idx] * 0.299 + imgData[idx + 1] * 0.587 + imgData[idx + 2] * 0.114;
+            if (lum < 170) {
+              out[y * widthBytes + (x >> 3)] |= 0x80 >> (x & 7);
+            }
+          }
+        }
+
+        resolve({ widthBytes, height: drawH, data: out });
+      } catch {
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = dataUrl;
+  });
+}
+
+async function loadThermalLogoAssets(
+  logoUrl: string,
+  paperWidth: PaperWidth
+): Promise<ThermalLogoAssets> {
+  if (!logoUrl) return { dataUrl: null, logoRaster: null };
+
+  if (logoUrl.startsWith("data:")) {
+    const logoRaster = await renderDataUrlToEscPosRaster(logoUrl, paperWidth);
+    return { dataUrl: logoUrl, logoRaster };
+  }
+
+  const blob = await fetchLogoBlob(logoUrl);
+  if (!blob) return { dataUrl: null, logoRaster: null };
+
+  try {
+    const dataUrl = await blobToDataUrl(blob);
+    const logoRaster = await renderDataUrlToEscPosRaster(dataUrl, paperWidth);
+    return { dataUrl, logoRaster };
+  } catch {
+    return { dataUrl: null, logoRaster: null };
+  }
+}
+
 export async function printThermalReceipt(bill: SettledBill): Promise<void> {
+  const hardwareConnected = isHardwarePrinterConnected();
+  // Open browser print popup synchronously before awaits so browsers never block the user gesture
+  const preOpenedWindow = !hardwareConnected
+    ? window.open("", "_blank", "width=420,height=650")
+    : null;
+
+  if (!hardwareConnected && !preOpenedWindow) {
+    alert("Please allow popups to print receipt");
+    return;
+  }
+
+  if (preOpenedWindow) {
+    preOpenedWindow.document.open();
+    preOpenedWindow.document.write(
+      "<!DOCTYPE html><html><body style='font-family:monospace;padding:16px;font-size:12px;'>Preparing receipt...</body></html>"
+    );
+  }
+
+  await loadStoreSettingsFromFirestore();
+
   const printerState = getPrinterState();
   const settings = getStoreSettings();
   const { profile, thermal } = settings;
 
   const receiptHeaderName = thermal.headerTitle.trim() || profile.businessName.trim() || "Madhu Creations";
   const addressLine = formatBusinessAddressLine(profile);
+  const paperWidth = thermal.paperWidth || printerState.paperWidth;
+  const autoCutter = thermal.autoCutter || printerState.autoCutter;
+
+  const activeLogoUrl = thermal.showLogo !== false ? thermal.logoUrl?.trim() || "" : "";
+  const logoAssets = activeLogoUrl
+    ? await loadThermalLogoAssets(activeLogoUrl, paperWidth)
+    : { dataUrl: null, logoRaster: null };
 
   const escConfig: EscPosReceiptConfig = {
     businessName: receiptHeaderName,
@@ -46,12 +214,10 @@ export async function printThermalReceipt(bill: SettledBill): Promise<void> {
     footerGreeting: thermal.footerGreeting,
     returnPolicy: thermal.returnPolicy,
     terminalTag: thermal.terminalTag,
+    logoRaster: logoAssets.logoRaster,
   };
 
-  const paperWidth = thermal.paperWidth || printerState.paperWidth;
-  const autoCutter = thermal.autoCutter || printerState.autoCutter;
-
-  if (isHardwarePrinterConnected()) {
+  if (hardwareConnected) {
     try {
       const escPosBytes = buildEscPosReceipt(bill, paperWidth, autoCutter, escConfig);
       await sendRawBytes(escPosBytes);
@@ -72,7 +238,7 @@ export async function printThermalReceipt(bill: SettledBill): Promise<void> {
   }
 
   const is58mm = paperWidth === "58mm";
-  const printWindow = window.open("", "_blank", "width=420,height=650");
+  const printWindow = preOpenedWindow || window.open("", "_blank", "width=420,height=650");
   if (!printWindow) {
     alert("Please allow popups to print receipt");
     return;
@@ -159,6 +325,17 @@ export async function printThermalReceipt(bill: SettledBill): Promise<void> {
       </head>
       <body>
         <div class="text-center">
+          ${
+            activeLogoUrl
+              ? `<div style="margin-bottom: 8px;"><img src="${escapeHtml(
+                  logoAssets.dataUrl || activeLogoUrl
+                )}" alt="Store Logo" onerror="this.style.display='none'" style="width: ${
+                  is58mm ? "48mm" : "66mm"
+                }; max-width: 100%; height: auto; max-height: ${
+                  is58mm ? "84px" : "112px"
+                }; object-fit: contain; display: block; margin: 0 auto; -webkit-print-color-adjust: exact; print-color-adjust: exact;" /></div>`
+              : ""
+          }
           <div style="font-size: 16px; font-weight: 800; letter-spacing: 0.5px;">${escapeHtml(
             receiptHeaderName.toUpperCase()
           )}</div>
@@ -292,9 +469,37 @@ export async function printThermalReceipt(bill: SettledBill): Promise<void> {
         </div>
 
         <script>
-          window.onload = function() {
-            window.print();
-          };
+          (function() {
+            var printed = false;
+            function triggerPrint() {
+              if (printed) return;
+              printed = true;
+              window.focus();
+              window.print();
+            }
+            window.onload = function() {
+              var imgs = Array.prototype.slice.call(document.images || []);
+              if (imgs.length === 0) {
+                triggerPrint();
+                return;
+              }
+              var pending = imgs.map(function(img) {
+                if (img.complete) {
+                  return typeof img.decode === "function" ? img.decode().catch(function(){}) : Promise.resolve();
+                }
+                return new Promise(function(res) {
+                  img.addEventListener("load", res, { once: true });
+                  img.addEventListener("error", res, { once: true });
+                });
+              });
+              Promise.race([
+                Promise.all(pending),
+                new Promise(function(res) { setTimeout(res, 2500); })
+              ]).then(function() {
+                setTimeout(triggerPrint, 60);
+              });
+            };
+          })();
         </script>
       </body>
     </html>
@@ -621,9 +826,37 @@ export function printA4Invoice(bill: SettledBill) {
         </div>
 
         <script>
-          window.onload = function() {
-            window.print();
-          };
+          (function() {
+            var printed = false;
+            function triggerPrint() {
+              if (printed) return;
+              printed = true;
+              window.focus();
+              window.print();
+            }
+            window.onload = function() {
+              var imgs = Array.prototype.slice.call(document.images || []);
+              if (imgs.length === 0) {
+                triggerPrint();
+                return;
+              }
+              var pending = imgs.map(function(img) {
+                if (img.complete) {
+                  return typeof img.decode === "function" ? img.decode().catch(function(){}) : Promise.resolve();
+                }
+                return new Promise(function(res) {
+                  img.addEventListener("load", res, { once: true });
+                  img.addEventListener("error", res, { once: true });
+                });
+              });
+              Promise.race([
+                Promise.all(pending),
+                new Promise(function(res) { setTimeout(res, 2500); })
+              ]).then(function() {
+                setTimeout(triggerPrint, 60);
+              });
+            };
+          })();
         </script>
       </body>
     </html>

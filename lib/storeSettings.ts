@@ -27,6 +27,8 @@ export interface ThermalSettings {
   paperWidth: PaperWidth;
   autoCutter: AutoCutterAction;
   autoPrintOnSettle: boolean;
+  logoUrl: string;
+  showLogo: boolean;
   headerTitle: string;
   showTagline: boolean;
   showAddress: boolean;
@@ -91,6 +93,8 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
     paperWidth: "80mm",
     autoCutter: "full",
     autoPrintOnSettle: false,
+    logoUrl: "",
+    showLogo: true,
     headerTitle: "",
     showTagline: true,
     showAddress: true,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Building2,
   Printer,
@@ -15,10 +15,15 @@ import {
   Mail,
   MapPin,
   Receipt,
+  Upload,
+  Image as ImageIcon,
+  Trash2,
 } from "lucide-react";
 import Toast, { ToastMessage } from "./Toast";
 import { useAuth } from "./AuthContext";
 import SearchableDropdown from "./SearchableDropdown";
+import { uploadFileToImageKit } from "@/lib/employeeUtils";
+import { compressImageTo60KB } from "@/lib/imageCompressor";
 import {
   DEFAULT_STORE_SETTINGS,
   InvoiceSettings,
@@ -55,6 +60,12 @@ export default function SettingsView() {
   const [loading, setLoading] = useState(true);
   const [savingTab, setSavingTab] = useState<SettingsTab | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  // Thermal logo chooser state (uploads to ImageKit only on Save)
+  const [pendingLogoFile, setPendingLogoFile] = useState<File | null>(null);
+  const [logoPreviewUrl, setLogoPreviewUrl] = useState<string>("");
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const logoInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const syncFromStore = () => {
@@ -109,21 +120,90 @@ export default function SettingsView() {
     }
   };
 
+  const handleLogoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      setToast({ type: "error", message: "Please select a valid image file (PNG, JPG, WebP, SVG)." });
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setToast({ type: "error", message: "Logo image must be under 10 MB." });
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setLogoPreviewUrl(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+    setPendingLogoFile(file);
+    setThermal((prev) => ({ ...prev, showLogo: true }));
+  };
+
+  const handleRemoveLogo = () => {
+    setPendingLogoFile(null);
+    setLogoPreviewUrl("");
+    setThermal((prev) => ({ ...prev, logoUrl: "" }));
+  };
+
   const handleSaveThermal = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingTab("thermal");
+    const hadPendingLogo = Boolean(pendingLogoFile);
+
     try {
-      await saveThermalSettings(thermal);
+      let nextThermal: ThermalSettings = { ...thermal };
+
+      if (pendingLogoFile) {
+        setUploadingLogo(true);
+        let fileToUpload: File = pendingLogoFile;
+
+        if (pendingLogoFile.size > 300 * 1024 && pendingLogoFile.type !== "image/svg+xml") {
+          const compressed = await compressImageTo60KB(pendingLogoFile);
+          fileToUpload = new File([compressed.blob], compressed.fileName, {
+            type: compressed.blob.type || "image/webp",
+          });
+        }
+
+        const ext = fileToUpload.name.split(".").pop() || "png";
+        const uploaded = await uploadFileToImageKit(
+          fileToUpload,
+          "/logos",
+          `thermal_logo_${Date.now()}.${ext}`
+        );
+
+        nextThermal = {
+          ...nextThermal,
+          logoUrl: uploaded.url,
+          showLogo: true,
+        };
+        setThermal(nextThermal);
+        setPendingLogoFile(null);
+        setLogoPreviewUrl("");
+      }
+
+      await saveThermalSettings(nextThermal);
       setToast({
         type: "success",
-        message: "Thermal printer print details saved! All thermal prints will use these settings.",
+        message: hadPendingLogo
+          ? "Receipt logo uploaded to ImageKit and thermal settings saved!"
+          : "Thermal printer print details saved! All thermal prints will use these settings.",
       });
-    } catch {
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to save thermal settings.";
       setToast({
         type: "error",
-        message: "Saved locally, but failed to sync with Firestore. Check connection.",
+        message: hadPendingLogo
+          ? `Logo upload failed: ${msg}`
+          : "Saved locally, but failed to sync with Firestore. Check connection.",
       });
     } finally {
+      setUploadingLogo(false);
       setSavingTab(null);
     }
   };
@@ -488,6 +568,84 @@ export default function SettingsView() {
                     </div>
                   </div>
 
+                  {/* Thermal Receipt Logo (Choose -> Upload to ImageKit & Save URL on Save) */}
+                  <div className="rounded-xl border border-zinc-200 bg-zinc-50/60 p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <label className="block font-semibold text-zinc-800">Receipt Logo</label>
+                        <p className="text-[11px] text-zinc-500">
+                          Choose a logo image to preview; it uploads to ImageKit when you click Save.
+                        </p>
+                      </div>
+                      {(logoPreviewUrl || thermal.logoUrl) && (
+                        <button
+                          type="button"
+                          onClick={handleRemoveLogo}
+                          disabled={!isEditable}
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-100 transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          <span>Remove</span>
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                      <div className="flex h-16 w-28 shrink-0 items-center justify-center rounded-lg border border-dashed border-zinc-300 bg-white p-1.5 overflow-hidden">
+                        {logoPreviewUrl || thermal.logoUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={logoPreviewUrl || thermal.logoUrl}
+                            alt="Thermal receipt logo"
+                            className="max-h-full max-w-full object-contain"
+                          />
+                        ) : (
+                          <div className="flex flex-col items-center text-zinc-400">
+                            <ImageIcon className="h-5 w-5" />
+                            <span className="text-[9px] mt-0.5">No Logo</span>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex-1 min-w-0 space-y-1.5">
+                        <input
+                          ref={logoInputRef}
+                          type="file"
+                          accept="image/*"
+                          onChange={handleLogoFileChange}
+                          className="hidden"
+                        />
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => logoInputRef.current?.click()}
+                            disabled={!isEditable}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 transition-colors cursor-pointer disabled:opacity-50"
+                          >
+                            <Upload className="h-3.5 w-3.5 text-emerald-600" />
+                            <span>{logoPreviewUrl || thermal.logoUrl ? "Change Logo" : "Choose Logo"}</span>
+                          </button>
+
+                          {pendingLogoFile && (
+                            <span className="inline-flex items-center rounded-full bg-amber-100 border border-amber-200 px-2.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                              Selected: {pendingLogoFile.name} (Click Save to upload)
+                            </span>
+                          )}
+                          {!pendingLogoFile && thermal.logoUrl && (
+                            <span className="inline-flex items-center rounded-full bg-emerald-100 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-800">
+                              Saved in ImageKit
+                            </span>
+                          )}
+                        </div>
+                        {thermal.logoUrl && !pendingLogoFile && (
+                          <p className="text-[10px] font-mono text-zinc-500 truncate" title={thermal.logoUrl}>
+                            {thermal.logoUrl}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
                   {/* Custom Receipt Header Title */}
                   <div>
                     <label className="block font-semibold text-zinc-700 mb-1.5">
@@ -509,6 +667,7 @@ export default function SettingsView() {
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {[
+                        { key: "showLogo", label: "Receipt Logo" },
                         { key: "showTagline", label: "Business Tagline / Subtitle" },
                         { key: "showAddress", label: "Business Address" },
                         { key: "showMobile", label: "Mobile Number" },
@@ -613,7 +772,13 @@ export default function SettingsView() {
                   ) : (
                     <Save className="h-3.5 w-3.5" />
                   )}
-                  <span>{savingTab === "thermal" ? "Saving..." : "Save"}</span>
+                  <span>
+                    {uploadingLogo
+                      ? "Uploading Logo..."
+                      : savingTab === "thermal"
+                      ? "Saving..."
+                      : "Save"}
+                  </span>
                 </button>
               </div>
             </div>
@@ -636,6 +801,18 @@ export default function SettingsView() {
                 }`}
               >
                 <div className="text-center space-y-0.5">
+                  {thermal.showLogo && (logoPreviewUrl || thermal.logoUrl) && (
+                    <div className="pb-2 flex justify-center">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={logoPreviewUrl || thermal.logoUrl}
+                        alt="Receipt logo preview"
+                        className={`object-contain max-w-full ${
+                          thermal.paperWidth === "58mm" ? "w-40 max-h-20" : "w-56 max-h-24"
+                        }`}
+                      />
+                    </div>
+                  )}
                   <div className="text-xs font-extrabold tracking-wide uppercase">{previewTitle}</div>
                   {thermal.showTagline && profile.tagline && (
                     <div className="text-[9px] text-zinc-500 uppercase">{profile.tagline}</div>
