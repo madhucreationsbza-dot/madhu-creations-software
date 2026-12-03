@@ -242,14 +242,48 @@ export default function PosBillingView() {
     cartItems.length,
   ]);
 
-  // Add item from scanned Purchase barcode (deduplicates/increments by shortcode!)
+  // Check whether a specific unique barcode has already been scanned into the bill
+  const isBarcodeAlreadyInCart = (rawCode: string): boolean => {
+    const codeLower = rawCode.trim().toLowerCase();
+    if (!codeLower) return false;
+    return cartItems.some((item) => {
+      if (
+        Array.isArray(item.scannedBarcodes) &&
+        item.scannedBarcodes.some((bc) => bc.trim().toLowerCase() === codeLower)
+      ) {
+        return true;
+      }
+      if (
+        item.barcode &&
+        item.barcode.trim().toLowerCase() === codeLower &&
+        item.barcode.trim().toUpperCase() !== (item.shortcode || "").trim().toUpperCase()
+      ) {
+        return true;
+      }
+      return false;
+    });
+  };
+
+  // Add item from scanned Purchase barcode (increments qty only for distinct barcodes sharing a shortcode)
   const addPurchaseRecordToCart = (
     pur: Partial<PurchaseEntryRecord>,
-    scannedCode: string
+    scannedCode: string,
+    trackUniqueBarcode = true
   ) => {
     const cleanShortcode = String(pur.shortcode || "").trim().toUpperCase();
     const itemTitle = String(pur.productName || "Untitled Product");
     const salePrice = Number(pur.salePrice) || Number(pur.listPrice) || 0;
+    const cleanScanned = scannedCode.trim();
+    const scannedLower = cleanScanned.toLowerCase();
+
+    if (trackUniqueBarcode && isBarcodeAlreadyInCart(cleanScanned)) {
+      setToast({
+        type: "error",
+        message: `Duplicate barcode (${cleanScanned}) is already selected — not acceptable!`,
+      });
+      setBarcodeInput("");
+      return;
+    }
 
     setCartItems((prev) => {
       const existingIndex = cleanShortcode
@@ -257,15 +291,28 @@ export default function PosBillingView() {
             (item) => (item.shortcode || "").trim().toUpperCase() === cleanShortcode
           )
         : prev.findIndex(
-            (item) => item.productId === pur.productId && item.barcode === scannedCode
+            (item) => item.productId === pur.productId && item.barcode === cleanScanned
           );
 
       if (existingIndex > -1) {
         const updated = [...prev];
         const existing = updated[existingIndex];
+        const prevCodes = Array.isArray(existing.scannedBarcodes)
+          ? existing.scannedBarcodes
+          : existing.barcode &&
+              existing.barcode.trim().toUpperCase() !== cleanShortcode
+            ? [existing.barcode]
+            : [];
+        if (
+          trackUniqueBarcode &&
+          prevCodes.some((bc) => bc.trim().toLowerCase() === scannedLower)
+        ) {
+          return prev;
+        }
         const newQty = existing.quantity + 1;
         updated[existingIndex] = {
           ...existing,
+          scannedBarcodes: trackUniqueBarcode ? [...prevCodes, cleanScanned] : prevCodes,
           quantity: newQty,
           total: newQty * existing.price - existing.discount,
         };
@@ -277,7 +324,8 @@ export default function PosBillingView() {
         productId: String(pur.productId || ""),
         variantId: "",
         title: itemTitle,
-        barcode: scannedCode,
+        barcode: cleanScanned,
+        scannedBarcodes: trackUniqueBarcode ? [cleanScanned] : [],
         shortcode: cleanShortcode,
         sku: String(pur.productSku || ""),
         brand: String(pur.brand || ""),
@@ -319,11 +367,22 @@ export default function PosBillingView() {
   const handleAddProductWithAmount = (
     product: ProductItem,
     unitPrice: number,
-    qty = 1
+    qty = 1,
+    scannedUniqueBarcode?: string
   ) => {
     const displayName = product.name || product.title || "Untitled Product";
     const safePrice = Number(unitPrice) || 0;
     const safeQty = Math.max(1, Math.floor(qty));
+    const cleanScanned = scannedUniqueBarcode?.trim() || "";
+
+    if (cleanScanned && isBarcodeAlreadyInCart(cleanScanned)) {
+      setToast({
+        type: "error",
+        message: `Duplicate barcode (${cleanScanned}) is already selected — not acceptable!`,
+      });
+      setBarcodeInput("");
+      return;
+    }
 
     setCartItems((prev) => {
       const existingIndex = prev.findIndex(
@@ -336,9 +395,21 @@ export default function PosBillingView() {
       if (existingIndex > -1) {
         const updated = [...prev];
         const existing = updated[existingIndex];
+        const prevCodes = Array.isArray(existing.scannedBarcodes)
+          ? existing.scannedBarcodes
+          : existing.barcode
+            ? [existing.barcode]
+            : [];
+        if (
+          cleanScanned &&
+          prevCodes.some((bc) => bc.trim().toLowerCase() === cleanScanned.toLowerCase())
+        ) {
+          return prev;
+        }
         const newQty = existing.quantity + safeQty;
         updated[existingIndex] = {
           ...existing,
+          scannedBarcodes: cleanScanned ? [...prevCodes, cleanScanned] : prevCodes,
           quantity: newQty,
           total: newQty * existing.price - existing.discount,
         };
@@ -350,7 +421,8 @@ export default function PosBillingView() {
         productId: product.id,
         variantId: "",
         title: displayName,
-        barcode: product.barcode || "",
+        barcode: cleanScanned || product.barcode || "",
+        scannedBarcodes: cleanScanned ? [cleanScanned] : [],
         shortcode: product.shortcode || "",
         sku: product.sku || "",
         categoryName: product.categoryName || "General",
@@ -401,6 +473,16 @@ export default function PosBillingView() {
     const codeUpper = code.toUpperCase();
     const codeLower = code.toLowerCase();
 
+    // Reject duplicate barcode scans immediately
+    if (isBarcodeAlreadyInCart(code)) {
+      setToast({
+        type: "error",
+        message: `Duplicate barcode (${code}) is already selected — not acceptable!`,
+      });
+      setBarcodeInput("");
+      return;
+    }
+
     // 1. Fast check in cached purchases by barcode or shortcode
     const cachedByBarcode = purchasesCacheRef.current.find(
       (pur) =>
@@ -408,7 +490,7 @@ export default function PosBillingView() {
         pur.barcodes.some((bc) => bc.trim().toLowerCase() === codeLower)
     );
     if (cachedByBarcode) {
-      addPurchaseRecordToCart(cachedByBarcode, code);
+      addPurchaseRecordToCart(cachedByBarcode, code, true);
       return;
     }
 
@@ -416,7 +498,7 @@ export default function PosBillingView() {
       (pur) => (pur.shortcode || "").trim().toUpperCase() === codeUpper
     );
     if (cachedByShortcode) {
-      addPurchaseRecordToCart(cachedByShortcode, codeUpper);
+      addPurchaseRecordToCart(cachedByShortcode, codeUpper, false);
       return;
     }
 
@@ -436,7 +518,7 @@ export default function PosBillingView() {
           ...bcSnap.docs[0].data(),
         } as PurchaseEntryRecord;
         purchasesCacheRef.current = [pur, ...purchasesCacheRef.current];
-        addPurchaseRecordToCart(pur, code);
+        addPurchaseRecordToCart(pur, code, true);
         return;
       }
 
@@ -459,7 +541,8 @@ export default function PosBillingView() {
             discountRupees: Number(scData.discountRupees) || 0,
             salePrice: Number(scData.salePrice) || 0,
           },
-          codeUpper
+          codeUpper,
+          false
         );
         return;
       }
@@ -476,7 +559,8 @@ export default function PosBillingView() {
           handleAddProductWithAmount(
             matchedProduct,
             matchedProduct.salePrice || matchedProduct.listPrice || 0,
-            1
+            1,
+            code
           );
         } else {
           setBarcodeInput("");
@@ -510,6 +594,9 @@ export default function PosBillingView() {
           ? {
               ...item,
               quantity: newQty,
+              scannedBarcodes: Array.isArray(item.scannedBarcodes)
+                ? item.scannedBarcodes.slice(0, newQty)
+                : item.scannedBarcodes,
               total: newQty * item.price - item.discount,
             }
           : item
@@ -814,6 +901,7 @@ export default function PosBillingView() {
         variantId: item.variantId || "",
         title: item.title || "Product Item",
         barcode: item.barcode || "",
+        scannedBarcodes: Array.isArray(item.scannedBarcodes) ? item.scannedBarcodes : [],
         shortcode: item.shortcode || "",
         sku: item.sku || "",
         brand: item.brand || "",

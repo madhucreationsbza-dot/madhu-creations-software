@@ -8,6 +8,7 @@ export interface PosCartItem {
   variantId?: string;
   title: string;
   barcode: string;
+  scannedBarcodes?: string[];
   shortcode?: string;
   sku?: string;
   brand?: string;
