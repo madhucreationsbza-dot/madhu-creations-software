@@ -5,6 +5,7 @@ import Link from "next/link";
 import { 
   collection, 
   getDocs, 
+  getDoc,
   addDoc, 
   doc, 
   updateDoc, 
@@ -22,6 +23,7 @@ import { useAuth } from "@/components/AuthContext";
 import type { DiscountItem } from "@/components/DiscountManagerView";
 import type { EmployeeItem } from "@/components/EmployeesView";
 import type { ProductItem } from "@/components/ProductsView";
+import type { PurchaseEntryRecord } from "@/components/PurchasesView";
 import { 
   PosCartItem, 
   DraftBill, 
@@ -90,9 +92,22 @@ export default function PosBillingView() {
 
   // Barcode / manual product input
   const [barcodeInput, setBarcodeInput] = useState<string>("");
+  const [scanningBarcode, setScanningBarcode] = useState<boolean>(false);
   const [productSearchQuery, setProductSearchQuery] = useState<string>("");
   const [showProductDropdown, setShowProductDropdown] = useState<boolean>(false);
   const barcodeInputRef = useRef<HTMLInputElement>(null);
+  const purchasesCacheRef = useRef<PurchaseEntryRecord[]>([]);
+
+  // Modal: Enter Amount after selecting product from search
+  const [pendingAmountProduct, setPendingAmountProduct] = useState<ProductItem | null>(null);
+  const [pendingAmountValue, setPendingAmountValue] = useState<string>("");
+  const [pendingAmountQty, setPendingAmountQty] = useState<string>("1");
+
+  // Modal: Apply selected employee to all line items?
+  const [pendingApplyAllEmployee, setPendingApplyAllEmployee] = useState<{
+    employee: EmployeeItem;
+    sourceLineId: string;
+  } | null>(null);
 
   // Modals & Offcanvas
   const [showAddCustomerModal, setShowAddCustomerModal] = useState<boolean>(false);
@@ -143,10 +158,33 @@ export default function PosBillingView() {
     const fetchData = async () => {
       setLoading(true);
       try {
-        // 1. Products
-        const prodSnap = await getDocs(query(collection(db, "products"), orderBy("title", "asc"), limit(200)));
-        const prodList: ProductItem[] = prodSnap.docs.map((d) => ({ id: d.id, ...d.data() } as ProductItem));
+        // 1. Products (support both name and title fields)
+        const prodSnap = await getDocs(query(collection(db, "products"), limit(500)));
+        const prodList: ProductItem[] = prodSnap.docs
+          .map((d) => {
+            const raw = d.data();
+            const displayName = String(raw.name || raw.title || "Untitled Product");
+            return {
+              ...raw,
+              id: d.id,
+              name: displayName,
+              title: displayName,
+            } as ProductItem;
+          })
+          .sort((a, b) => (a.name || a.title).localeCompare(b.name || b.title));
         setProducts(prodList);
+
+        // 1B. Recent Purchases cache for instant barcode scan matching
+        try {
+          const purSnap = await getDocs(
+            query(collection(db, "purchases"), orderBy("createdAt", "desc"), limit(300))
+          );
+          purchasesCacheRef.current = purSnap.docs.map(
+            (d) => ({ id: d.id, ...d.data() } as PurchaseEntryRecord)
+          );
+        } catch {
+          // Fallback live query handles lookup on scan
+        }
 
         // 2. Customers
         const custSnap = await getDocs(query(collection(db, "customers"), orderBy("customerName", "asc"), limit(100)));
@@ -176,114 +214,287 @@ export default function PosBillingView() {
     fetchData();
   }, []);
 
-  // Keep barcode input focused for physical USB barcode scanners
+  // Keep barcode input focused for physical USB barcode scanners when no modal/search is active
   useEffect(() => {
-    if (!showAddCustomerModal && !showCouponModal && !showDraftsDrawer && !showSettleSuccessModal) {
+    if (
+      !showAddCustomerModal &&
+      !showCouponModal &&
+      !showExchangeModal &&
+      !showDraftsDrawer &&
+      !showSettleSuccessModal &&
+      !pendingAmountProduct &&
+      !pendingApplyAllEmployee &&
+      !showProductDropdown &&
+      !showCustomerDropdown
+    ) {
       barcodeInputRef.current?.focus();
     }
-  }, [showAddCustomerModal, showCouponModal, showDraftsDrawer, showSettleSuccessModal, cartItems.length]);
+  }, [
+    showAddCustomerModal,
+    showCouponModal,
+    showExchangeModal,
+    showDraftsDrawer,
+    showSettleSuccessModal,
+    pendingAmountProduct,
+    pendingApplyAllEmployee,
+    showProductDropdown,
+    showCustomerDropdown,
+    cartItems.length,
+  ]);
 
-  // Add product to cart by barcode or item match (no employee pre-selected by default)
-  const handleAddProductToCart = (product: ProductItem, variantId?: string) => {
-    const existingIndex = cartItems.findIndex(
-      (item) => item.productId === product.id && item.variantId === variantId
-    );
+  // Add item from scanned Purchase barcode (deduplicates/increments by shortcode!)
+  const addPurchaseRecordToCart = (
+    pur: Partial<PurchaseEntryRecord>,
+    scannedCode: string
+  ) => {
+    const cleanShortcode = String(pur.shortcode || "").trim().toUpperCase();
+    const itemTitle = String(pur.productName || "Untitled Product");
+    const salePrice = Number(pur.salePrice) || Number(pur.listPrice) || 0;
 
-    let unitPrice = product.salePrice || product.listPrice || 100;
-    let variantName = "";
-    let itemBarcode = product.barcode || product.shortcode || "";
+    setCartItems((prev) => {
+      const existingIndex = cleanShortcode
+        ? prev.findIndex(
+            (item) => (item.shortcode || "").trim().toUpperCase() === cleanShortcode
+          )
+        : prev.findIndex(
+            (item) => item.productId === pur.productId && item.barcode === scannedCode
+          );
 
-    if (variantId && product.variants) {
-      const v = product.variants.find((vr) => vr.id === variantId);
-      if (v) {
-        unitPrice = v.salePrice || unitPrice;
-        variantName = ` - ${v.name}`;
-        itemBarcode = v.barcode || itemBarcode;
+      if (existingIndex > -1) {
+        const updated = [...prev];
+        const existing = updated[existingIndex];
+        const newQty = existing.quantity + 1;
+        updated[existingIndex] = {
+          ...existing,
+          quantity: newQty,
+          total: newQty * existing.price - existing.discount,
+        };
+        return updated;
       }
-    }
 
-    if (existingIndex > -1) {
-      // Increment quantity
-      const updated = [...cartItems];
-      const existing = updated[existingIndex];
-      const newQty = existing.quantity + 1;
-      updated[existingIndex] = {
-        ...existing,
-        quantity: newQty,
-        total: newQty * existing.price - existing.discount,
+      const newItem: PosCartItem = {
+        id: `item_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+        productId: String(pur.productId || ""),
+        variantId: "",
+        title: itemTitle,
+        barcode: scannedCode,
+        shortcode: cleanShortcode,
+        sku: String(pur.productSku || ""),
+        brand: String(pur.brand || ""),
+        size: String(pur.size || ""),
+        color: String(pur.color || ""),
+        design: String(pur.design || ""),
+        listPrice: Number(pur.listPrice) || 0,
+        discountRupees: Number(pur.discountRupees) || 0,
+        categoryName: String(pur.categoryName || "General"),
+        price: salePrice,
+        quantity: 1,
+        discount: 0,
+        total: salePrice,
+        gstRate: 5,
+        employeeDocId: "",
+        employeeId: "",
+        employeeName: "",
+        employeeRole: "",
       };
-      setCartItems(updated);
-      setToast({ type: "success", message: `Increased qty for ${product.title}` });
-    } else {
-      // Add new cart item without default employee
+      return [newItem, ...prev];
+    });
+
+    const alreadyInCart = cleanShortcode
+      ? cartItems.some(
+          (item) => (item.shortcode || "").trim().toUpperCase() === cleanShortcode
+        )
+      : false;
+
+    setToast({
+      type: "success",
+      message: alreadyInCart
+        ? `Increased qty for Shortcode ${cleanShortcode} (${itemTitle})`
+        : `Added ${itemTitle} (${cleanShortcode || scannedCode}) — select Staff required`,
+    });
+    setBarcodeInput("");
+  };
+
+  // Add product to cart with explicit entered amount (from SKU/Name search)
+  const handleAddProductWithAmount = (
+    product: ProductItem,
+    unitPrice: number,
+    qty = 1
+  ) => {
+    const displayName = product.name || product.title || "Untitled Product";
+    const safePrice = Number(unitPrice) || 0;
+    const safeQty = Math.max(1, Math.floor(qty));
+
+    setCartItems((prev) => {
+      const existingIndex = prev.findIndex(
+        (item) =>
+          item.productId === product.id &&
+          !item.shortcode &&
+          item.price === safePrice
+      );
+
+      if (existingIndex > -1) {
+        const updated = [...prev];
+        const existing = updated[existingIndex];
+        const newQty = existing.quantity + safeQty;
+        updated[existingIndex] = {
+          ...existing,
+          quantity: newQty,
+          total: newQty * existing.price - existing.discount,
+        };
+        return updated;
+      }
+
       const newItem: PosCartItem = {
         id: `item_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
         productId: product.id,
-        variantId: variantId,
-        title: `${product.title}${variantName}`,
-        barcode: itemBarcode,
-        sku: product.sku || product.shortcode || "",
+        variantId: "",
+        title: displayName,
+        barcode: product.barcode || "",
+        shortcode: product.shortcode || "",
+        sku: product.sku || "",
         categoryName: product.categoryName || "General",
-        price: unitPrice,
-        quantity: 1,
+        price: safePrice,
+        quantity: safeQty,
         discount: 0,
-        total: unitPrice,
+        total: safePrice * safeQty,
         gstRate: product.gstRate || 5,
         employeeDocId: "",
         employeeId: "",
         employeeName: "",
         employeeRole: "",
       };
-      setCartItems([newItem, ...cartItems]);
-      setToast({ type: "success", message: `Added ${newItem.title} to bill!` });
-    }
+      return [newItem, ...prev];
+    });
 
+    setToast({
+      type: "success",
+      message: `Added ${displayName} at ₹${safePrice.toFixed(2)} — select Staff required`,
+    });
     setBarcodeInput("");
     setProductSearchQuery("");
     setShowProductDropdown(false);
   };
 
-  // Scan or input barcode handler
-  const handleBarcodeSubmit = (e: React.FormEvent) => {
+  const openAmountPromptForProduct = (product: ProductItem) => {
+    setPendingAmountProduct(product);
+    setPendingAmountValue(
+      product.salePrice && product.salePrice > 0
+        ? String(product.salePrice)
+        : product.listPrice && product.listPrice > 0
+          ? String(product.listPrice)
+          : ""
+    );
+    setPendingAmountQty("1");
+    setShowProductDropdown(false);
+  };
+
+  // Scan or input barcode handler:
+  // 1) Look up unique 8-digit barcode in purchases (cache -> Firestore array-contains)
+  // 2) Fallback: check shortcode in purchases / shortcodes
+  // 3) Fallback: check legacy products list (if matched, prompt amount if price is 0)
+  const handleBarcodeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const code = barcodeInput.trim();
-    if (!code) return;
+    if (!code || scanningBarcode) return;
 
-    // Search product by barcode, SKU, or shortcode
-    let matchedProduct: ProductItem | undefined;
-    let matchedVariantId: string | undefined;
+    const codeUpper = code.toUpperCase();
+    const codeLower = code.toLowerCase();
 
-    for (const p of products) {
-      if (
-        p.barcode?.toLowerCase() === code.toLowerCase() ||
-        p.shortcode?.toLowerCase() === code.toLowerCase() ||
-        p.sku?.toLowerCase() === code.toLowerCase()
-      ) {
-        matchedProduct = p;
-        break;
-      }
-      if (p.variants) {
-        const v = p.variants.find(
-          (vr) =>
-            vr.barcode?.toLowerCase() === code.toLowerCase() ||
-            vr.shortcode?.toLowerCase() === code.toLowerCase()
-        );
-        if (v) {
-          matchedProduct = p;
-          matchedVariantId = v.id;
-          break;
-        }
-      }
+    // 1. Fast check in cached purchases by barcode or shortcode
+    const cachedByBarcode = purchasesCacheRef.current.find(
+      (pur) =>
+        Array.isArray(pur.barcodes) &&
+        pur.barcodes.some((bc) => bc.trim().toLowerCase() === codeLower)
+    );
+    if (cachedByBarcode) {
+      addPurchaseRecordToCart(cachedByBarcode, code);
+      return;
     }
 
-    if (matchedProduct) {
-      handleAddProductToCart(matchedProduct, matchedVariantId);
-    } else {
+    const cachedByShortcode = purchasesCacheRef.current.find(
+      (pur) => (pur.shortcode || "").trim().toUpperCase() === codeUpper
+    );
+    if (cachedByShortcode) {
+      addPurchaseRecordToCart(cachedByShortcode, codeUpper);
+      return;
+    }
+
+    // 2. Live Firestore lookup for purchase barcode or shortcode
+    setScanningBarcode(true);
+    try {
+      const bcSnap = await getDocs(
+        query(
+          collection(db, "purchases"),
+          where("barcodes", "array-contains", code),
+          limit(1)
+        )
+      );
+      if (!bcSnap.empty) {
+        const pur = {
+          id: bcSnap.docs[0].id,
+          ...bcSnap.docs[0].data(),
+        } as PurchaseEntryRecord;
+        purchasesCacheRef.current = [pur, ...purchasesCacheRef.current];
+        addPurchaseRecordToCart(pur, code);
+        return;
+      }
+
+      // Try shortcode doc lookup
+      const scDoc = await getDoc(doc(db, "shortcodes", codeUpper));
+      if (scDoc.exists()) {
+        const scData = scDoc.data();
+        addPurchaseRecordToCart(
+          {
+            shortcode: String(scData.shortcode || codeUpper),
+            productId: String(scData.productId || ""),
+            productSku: String(scData.productSku || ""),
+            productName: String(scData.productName || "Untitled Product"),
+            categoryName: String(scData.categoryName || "General"),
+            brand: String(scData.brand || ""),
+            size: String(scData.size || ""),
+            color: String(scData.color || ""),
+            design: String(scData.design || ""),
+            listPrice: Number(scData.listPrice) || 0,
+            discountRupees: Number(scData.discountRupees) || 0,
+            salePrice: Number(scData.salePrice) || 0,
+          },
+          codeUpper
+        );
+        return;
+      }
+
+      // 3. Fallback: check products catalog by barcode / SKU
+      const matchedProduct = products.find(
+        (p) =>
+          p.barcode?.toLowerCase() === codeLower ||
+          p.shortcode?.toLowerCase() === codeLower ||
+          p.sku?.toLowerCase() === codeLower
+      );
+      if (matchedProduct) {
+        if ((matchedProduct.salePrice || matchedProduct.listPrice || 0) > 0) {
+          handleAddProductWithAmount(
+            matchedProduct,
+            matchedProduct.salePrice || matchedProduct.listPrice || 0,
+            1
+          );
+        } else {
+          setBarcodeInput("");
+          openAmountPromptForProduct(matchedProduct);
+        }
+        return;
+      }
+
       setToast({
         type: "error",
-        message: `No product found matching barcode "${code}".`,
+        message: `No purchase barcode or product found matching "${code}".`,
       });
       setBarcodeInput("");
+    } catch (err) {
+      console.error("Barcode scan lookup error:", err);
+      setToast({ type: "error", message: "Failed to lookup scanned barcode." });
+    } finally {
+      setScanningBarcode(false);
     }
   };
 
@@ -311,11 +522,11 @@ export default function PosBillingView() {
     setCartItems(cartItems.filter((item) => item.id !== lineId));
   };
 
-  // Change employee assigned to an item
+  // Change employee assigned to an item + ask whether to apply same employee to all line items
   const handleItemEmployeeChange = (lineId: string, employeeDocId: string) => {
     if (!employeeDocId) {
-      setCartItems(
-        cartItems.map((item) =>
+      setCartItems((prev) =>
+        prev.map((item) =>
           item.id === lineId
             ? {
                 ...item,
@@ -333,19 +544,43 @@ export default function PosBillingView() {
     const selectedEmp = employees.find((emp) => emp.id === employeeDocId);
     if (!selectedEmp) return;
 
-    setCartItems(
-      cartItems.map((item) =>
-        item.id === lineId
-          ? {
-              ...item,
-              employeeDocId: selectedEmp.id,
-              employeeId: selectedEmp.employeeId || "00000000",
-              employeeName: selectedEmp.name,
-              employeeRole: selectedEmp.role || "Staff",
-            }
-          : item
-      )
+    const updated = cartItems.map((item) =>
+      item.id === lineId
+        ? {
+            ...item,
+            employeeDocId: selectedEmp.id,
+            employeeId: selectedEmp.employeeId || "00000000",
+            employeeName: selectedEmp.name,
+            employeeRole: selectedEmp.role || "Staff",
+          }
+        : item
     );
+    setCartItems(updated);
+
+    // If there are other line items in the cart that do not already have this employee, ask to apply to all
+    const hasOtherDifferentLines = updated.some(
+      (item) => item.id !== lineId && item.employeeDocId !== selectedEmp.id
+    );
+    if (hasOtherDifferentLines) {
+      setPendingApplyAllEmployee({ employee: selectedEmp, sourceLineId: lineId });
+    }
+  };
+
+  const applyEmployeeToAllLines = (emp: EmployeeItem) => {
+    setCartItems((prev) =>
+      prev.map((item) => ({
+        ...item,
+        employeeDocId: emp.id,
+        employeeId: emp.employeeId || "00000000",
+        employeeName: emp.name,
+        employeeRole: emp.role || "Staff",
+      }))
+    );
+    setPendingApplyAllEmployee(null);
+    setToast({
+      type: "success",
+      message: `Assigned ${emp.name} to all ${cartItems.length} line items!`,
+    });
   };
 
   // Calculate bill totals
@@ -534,6 +769,16 @@ export default function PosBillingView() {
       return;
     }
 
+    // Require employee selection on every line item for employee sales tracking
+    const missingEmployeeItem = cartItems.find((item) => !item.employeeDocId);
+    if (missingEmployeeItem) {
+      setToast({
+        type: "error",
+        message: `Select an Employee / Staff for "${missingEmployeeItem.title}" before settling.`,
+      });
+      return;
+    }
+
     if (paymentMethod === "split") {
       const splitTotal = (splitPayment.cash || 0) + (splitPayment.upi || 0) + (splitPayment.card || 0);
       if (splitTotal !== finalTotal) {
@@ -569,7 +814,14 @@ export default function PosBillingView() {
         variantId: item.variantId || "",
         title: item.title || "Product Item",
         barcode: item.barcode || "",
+        shortcode: item.shortcode || "",
         sku: item.sku || "",
+        brand: item.brand || "",
+        size: item.size || "",
+        color: item.color || "",
+        design: item.design || "",
+        listPrice: Number(item.listPrice) || 0,
+        discountRupees: Number(item.discountRupees) || 0,
         categoryName: item.categoryName || "General",
         price: Number(item.price) || 0,
         quantity: Number(item.quantity) || 1,
@@ -714,16 +966,24 @@ export default function PosBillingView() {
         .slice(0, 8)
     : customers.slice(0, 8);
 
-  // Filter products for dropdown
+  // Filter products for dropdown by SKU, Name, Category, HSN
   const filteredProducts = productSearchQuery.trim()
-    ? products.filter(
-        (p) =>
-          p.title?.toLowerCase().includes(productSearchQuery.toLowerCase()) ||
-          p.barcode?.includes(productSearchQuery) ||
-          p.sku?.toLowerCase().includes(productSearchQuery.toLowerCase()) ||
-          p.shortcode?.toLowerCase().includes(productSearchQuery.toLowerCase())
-      ).slice(0, 8)
+    ? products
+        .filter((p) => {
+          const q = productSearchQuery.toLowerCase().trim();
+          return (
+            (p.name || p.title || "").toLowerCase().includes(q) ||
+            (p.sku || "").toLowerCase().includes(q) ||
+            (p.categoryName || "").toLowerCase().includes(q) ||
+            (p.hsnCode || "").toLowerCase().includes(q) ||
+            (p.barcode || "").includes(productSearchQuery.trim()) ||
+            (p.shortcode || "").toLowerCase().includes(q)
+          );
+        })
+        .slice(0, 10)
     : [];
+
+  const missingEmployeeCount = cartItems.filter((item) => !item.employeeDocId).length;
 
   return (
     <div className="flex flex-1 h-full flex-col bg-white font-sans text-zinc-900 select-none overflow-hidden">
@@ -819,9 +1079,10 @@ export default function PosBillingView() {
                 />
                 <button
                   type="submit"
-                  className="absolute right-1 top-1/2 -translate-y-1/2 rounded-md bg-[#107548] hover:bg-[#0e633d] px-2.5 py-1 text-[11px] font-medium text-white cursor-pointer transition-colors"
+                  disabled={scanningBarcode}
+                  className="absolute right-1 top-1/2 -translate-y-1/2 rounded-md bg-[#107548] hover:bg-[#0e633d] disabled:opacity-60 px-2.5 py-1 text-[11px] font-medium text-white cursor-pointer transition-colors"
                 >
-                  Add Item
+                  {scanningBarcode ? "Finding..." : "Add Item"}
                 </button>
               </form>
 
@@ -837,6 +1098,14 @@ export default function PosBillingView() {
                     setShowProductDropdown(true);
                   }}
                   onFocus={() => setShowProductDropdown(true)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && filteredProducts.length > 0) {
+                      e.preventDefault();
+                      openAmountPromptForProduct(filteredProducts[0]);
+                    } else if (e.key === "Escape") {
+                      setShowProductDropdown(false);
+                    }
+                  }}
                   className="w-full h-9 rounded-lg border border-zinc-200 bg-zinc-50/70 pl-8 pr-3 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500 focus:bg-white focus:outline-hidden transition-colors"
                 />
 
@@ -846,18 +1115,21 @@ export default function PosBillingView() {
                     {filteredProducts.map((p) => (
                       <div
                         key={p.id}
-                        onClick={() => handleAddProductToCart(p)}
+                        onClick={() => openAmountPromptForProduct(p)}
                         className="p-2.5 hover:bg-emerald-50/60 cursor-pointer transition-colors flex items-center justify-between"
                       >
                         <div className="min-w-0 pr-2">
                           <div className="text-xs font-semibold text-zinc-900 truncate">{p.title}</div>
                           <div className="text-[10px] text-zinc-500 font-mono truncate">
-                            {p.barcode ? `BC: ${p.barcode}` : p.sku || "No Barcode"} • {p.categoryName || "General"}
+                            {p.sku ? `SKU: ${p.sku}` : p.barcode ? `BC: ${p.barcode}` : "No SKU"} • {p.categoryName || "General"}
+                            {p.hsnCode ? ` • HSN: ${p.hsnCode}` : ""}
                           </div>
                         </div>
                         <div className="text-right shrink-0">
-                          <div className="text-xs font-mono font-bold text-emerald-700">₹{p.salePrice || p.listPrice || 0}</div>
-                          <div className="text-[9px] text-zinc-400 font-mono">Stock: {p.totalStock ?? 10}</div>
+                          <div className="text-[11px] font-semibold text-emerald-700">
+                            {(p.salePrice || p.listPrice) ? `₹${p.salePrice || p.listPrice}` : "Enter ₹"}
+                          </div>
+                          <div className="text-[9px] text-zinc-400">Select</div>
                         </div>
                       </div>
                     ))}
@@ -896,7 +1168,7 @@ export default function PosBillingView() {
                       <button
                         key={p.id}
                         type="button"
-                        onClick={() => handleAddProductToCart(p)}
+                        onClick={() => openAmountPromptForProduct(p)}
                         className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-[11px] font-medium text-zinc-700 hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-800 transition-colors cursor-pointer"
                       >
                         + {p.title.slice(0, 22)}{p.title.length > 22 ? "..." : ""}
@@ -921,26 +1193,51 @@ export default function PosBillingView() {
                         <h4 className="text-xs font-semibold text-zinc-900 truncate">{item.title}</h4>
                       </div>
 
-                      <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-zinc-500 font-mono">
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-zinc-500 font-mono">
+                        {item.shortcode && (
+                          <span className="bg-emerald-50 rounded px-1.5 py-0.5 border border-emerald-200 text-emerald-800 font-semibold">
+                            SC: {item.shortcode}
+                          </span>
+                        )}
+                        {item.sku && (
+                          <span className="bg-zinc-100 rounded px-1.5 py-0.5 border border-zinc-200 text-zinc-700">
+                            SKU: {item.sku}
+                          </span>
+                        )}
                         {item.barcode && (
-                          <span className="bg-zinc-100 rounded px-1.5 py-0.2 border border-zinc-200 text-zinc-700">
+                          <span className="bg-zinc-100 rounded px-1.5 py-0.5 border border-zinc-200 text-zinc-700">
                             BC: {item.barcode}
                           </span>
                         )}
                         <span>Rate: ₹{item.price.toFixed(2)}</span>
+                        {typeof item.listPrice === "number" && item.listPrice > item.price && (
+                          <span className="line-through text-zinc-400">MRP: ₹{item.listPrice.toFixed(0)}</span>
+                        )}
+                        {typeof item.discountRupees === "number" && item.discountRupees > 0 && (
+                          <span className="text-emerald-700">Disc: ₹{item.discountRupees.toFixed(0)}</span>
+                        )}
                         <span className="font-sans">• {item.categoryName}</span>
                       </div>
 
-                      {/* Staff Selector (Unselected by default) */}
+                      {(item.brand || item.size || item.color || item.design) && (
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-zinc-500">
+                          {item.brand && <span className="rounded bg-zinc-50 border border-zinc-200 px-1.5 py-0.5">Brand: {item.brand}</span>}
+                          {item.size && <span className="rounded bg-zinc-50 border border-zinc-200 px-1.5 py-0.5">Size: {item.size}</span>}
+                          {item.color && <span className="rounded bg-zinc-50 border border-zinc-200 px-1.5 py-0.5">Color: {item.color}</span>}
+                          {item.design && <span className="rounded bg-zinc-50 border border-zinc-200 px-1.5 py-0.5">Design: {item.design}</span>}
+                        </div>
+                      )}
+
+                      {/* Staff Selector (Required before settling bill) */}
                       <div
                         className={`mt-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 border transition-colors ${
                           item.employeeDocId
                             ? "border-emerald-200 bg-emerald-50/50"
-                            : "border-zinc-200 bg-zinc-50/70"
+                            : "border-amber-300 bg-amber-50/70"
                         }`}
                       >
-                        <User className={`h-3.5 w-3.5 shrink-0 ${item.employeeDocId ? "text-emerald-700" : "text-zinc-400"}`} />
-                        <span className="text-[10px] font-medium text-zinc-600">Staff:</span>
+                        <User className={`h-3.5 w-3.5 shrink-0 ${item.employeeDocId ? "text-emerald-700" : "text-amber-600"}`} />
+                        <span className="text-[10px] font-medium text-zinc-700">Staff:</span>
                         <SearchableDropdown
                           size="sm"
                           allowClear
@@ -1392,6 +1689,11 @@ export default function PosBillingView() {
 
           {/* Bottom Action Buttons: Park Bill & Settle Bill */}
           <div className="p-4 bg-zinc-50/70 border-t border-zinc-200 space-y-2 shrink-0">
+            {missingEmployeeCount > 0 && isEditable && (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-medium text-amber-800 flex items-center justify-between">
+                <span>Staff selection required for {missingEmployeeCount} item{missingEmployeeCount > 1 ? "s" : ""} before settling.</span>
+              </div>
+            )}
             <div className="flex gap-2">
               {/* Draft / Park Bill */}
               <button
@@ -1427,6 +1729,153 @@ export default function PosBillingView() {
           </div>
         </div>
       </div>
+
+      {/* ================= MODAL: ENTER AMOUNT FOR MANUAL PRODUCT ================= */}
+      {pendingAmountProduct && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-white border border-zinc-200 shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-200 bg-zinc-50/70">
+              <div>
+                <h3 className="text-sm font-semibold text-zinc-900">Enter Item Amount</h3>
+                <p className="text-[11px] text-zinc-500">Set sale price before adding to bill</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPendingAmountProduct(null)}
+                className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-600 hover:bg-zinc-100 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const amountNum = Number(pendingAmountValue);
+                const qtyNum = Math.max(1, Math.floor(Number(pendingAmountQty) || 1));
+                if (!Number.isFinite(amountNum) || amountNum < 0) {
+                  setToast({ type: "error", message: "Please enter a valid amount." });
+                  return;
+                }
+                handleAddProductWithAmount(pendingAmountProduct, amountNum, qtyNum);
+              }}
+              className="p-5 space-y-4"
+            >
+              <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3">
+                <div className="text-xs font-semibold text-zinc-900">{pendingAmountProduct.title}</div>
+                <div className="mt-1 flex flex-wrap gap-2 text-[11px] text-zinc-500 font-mono">
+                  {pendingAmountProduct.sku && <span>SKU: {pendingAmountProduct.sku}</span>}
+                  <span>• {pendingAmountProduct.categoryName || "General"}</span>
+                  {pendingAmountProduct.hsnCode && <span>• HSN: {pendingAmountProduct.hsnCode}</span>}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div className="col-span-2">
+                  <label className="block text-[11px] font-medium text-zinc-700 mb-1">
+                    Amount (₹) *
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    autoFocus
+                    required
+                    value={pendingAmountValue}
+                    onChange={(e) => setPendingAmountValue(e.target.value)}
+                    placeholder="0.00"
+                    className="w-full h-10 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-mono font-semibold text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-zinc-700 mb-1">
+                    Qty
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    step="1"
+                    required
+                    value={pendingAmountQty}
+                    onChange={(e) => setPendingAmountQty(e.target.value)}
+                    className="w-full h-10 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-mono font-semibold text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-100">
+                <button
+                  type="button"
+                  onClick={() => setPendingAmountProduct(null)}
+                  className="rounded-lg border border-zinc-200 bg-white px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-lg bg-[#107548] hover:bg-[#0e633d] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+                >
+                  Add to Bill
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ================= MODAL: APPLY EMPLOYEE TO ALL LINE ITEMS ================= */}
+      {pendingApplyAllEmployee && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4"
+          onKeyDown={(e) => {
+            if (e.key === "y" || e.key === "Y" || e.key === "Enter") {
+              e.preventDefault();
+              applyEmployeeToAllLines(pendingApplyAllEmployee.employee);
+            } else if (e.key === "n" || e.key === "N" || e.key === "Escape") {
+              e.preventDefault();
+              setPendingApplyAllEmployee(null);
+            }
+          }}
+        >
+          <div className="w-full max-w-sm rounded-2xl bg-white border border-zinc-200 shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-200 bg-zinc-50/70">
+              <div className="flex items-center gap-2">
+                <User className="h-4 w-4 text-emerald-700" />
+                <h3 className="text-sm font-semibold text-zinc-900">Apply Employee to All Items?</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPendingApplyAllEmployee(null)}
+                className="p-1 rounded-lg text-zinc-400 hover:text-zinc-600 hover:bg-zinc-100 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              <p className="text-xs text-zinc-700 leading-relaxed">
+                Assign <span className="font-semibold text-zinc-900">{pendingApplyAllEmployee.employee.name}</span> to all line items in this bill for employee sales calculation?
+              </p>
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-100">
+                <button
+                  type="button"
+                  onClick={() => setPendingApplyAllEmployee(null)}
+                  className="rounded-lg border border-zinc-200 bg-white px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+                >
+                  Only This Item (N)
+                </button>
+                <button
+                  type="button"
+                  autoFocus
+                  onClick={() => applyEmployeeToAllLines(pendingApplyAllEmployee.employee)}
+                  className="rounded-lg bg-[#107548] hover:bg-[#0e633d] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+                >
+                  Yes, Apply to All (Y)
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ================= MODAL: ADD CUSTOMER (Full Customers Page Form) ================= */}
       <CustomerFormModal

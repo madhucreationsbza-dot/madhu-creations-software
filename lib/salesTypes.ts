@@ -8,7 +8,14 @@ export interface PosCartItem {
   variantId?: string;
   title: string;
   barcode: string;
+  shortcode?: string;
   sku?: string;
+  brand?: string;
+  size?: string;
+  color?: string;
+  design?: string;
+  listPrice?: number;
+  discountRupees?: number;
   categoryName?: string;
   price: number;
   quantity: number;
