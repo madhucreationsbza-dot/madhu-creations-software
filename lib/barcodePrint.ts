@@ -1,4 +1,4 @@
-import { buildBarcodeSvgMarkup, encodeBarcode, type BarcodeSymbology } from "./barcodeEncoder";
+import { encodeBarcode, type BarcodeSymbology } from "./barcodeEncoder";
 import type { BarcodeCommandLanguage } from "./barcodePrinter";
 
 export type BarcodePrintDriverMode =
@@ -510,9 +510,9 @@ export function renderStickerRowCanvas(
       if (isDefaultStyle) {
         const row2Y = topY + topFs + Math.round(4 * scale);
         const row3Y = row2Y + subFs + Math.round(3 * scale);
-        const valXLeft = ox + padX + Math.round(68 * scale);
-        const colLabelX = ox + Math.round(slotW * 0.49);
-        const colValX = colLabelX + Math.round(68 * scale);
+        const valXLeft = ox + padX + Math.round(60 * scale);
+        const colLabelX = ox + Math.round(slotW * 0.48);
+        const colValX = colLabelX + Math.round(64 * scale);
 
         ctx.font = `700 ${subFs}px sans-serif`;
         ctx.textAlign = "left";
@@ -551,7 +551,7 @@ export function renderStickerRowCanvas(
         if (sizeStr) {
           ctx.textAlign = "left";
           ctx.fillText(
-            truncateCanvasText(ctx, sizeStr, Math.round(innerW * 0.36)),
+            truncateCanvasText(ctx, sizeStr, Math.round(innerW * 0.32)),
             ox + padX,
             row2Y
           );
@@ -559,7 +559,7 @@ export function renderStickerRowCanvas(
         if (designStr) {
           ctx.textAlign = "center";
           ctx.fillText(
-            truncateCanvasText(ctx, designStr, Math.round(innerW * 0.40)),
+            truncateCanvasText(ctx, designStr, Math.round(innerW * 0.36)),
             centerX,
             row2Y
           );
@@ -567,7 +567,7 @@ export function renderStickerRowCanvas(
         if (colorStr) {
           ctx.textAlign = "right";
           ctx.fillText(
-            truncateCanvasText(ctx, colorStr, Math.round(innerW * 0.24)),
+            truncateCanvasText(ctx, colorStr, Math.round(innerW * 0.22)),
             ox + slotW - padX,
             row2Y
           );
@@ -586,7 +586,7 @@ export function renderStickerRowCanvas(
 
       const digitsH = cfg.showBarcodeDigits ? digitsFs + Math.round(5 * scale) : 0;
       const availBarH = Math.max(24, bottomZoneTop - barZoneTop - digitsH - Math.round(4 * scale));
-      const barH = Math.min(Math.round(cfg.barcodeHeightPx * 1.35 * scale), availBarH);
+      const barH = Math.min(Math.round(cfg.barcodeHeightPx * 1.55 * scale), availBarH);
       const barBlockH = barH + digitsH;
       const barY = barZoneTop + Math.max(0, Math.floor((bottomZoneTop - barZoneTop - barBlockH) / 2));
 
@@ -1382,7 +1382,11 @@ export function buildGoDexEzplStickers(cfg: StickerPrintConfig): Uint8Array {
         const narrow = Math.max(1, Math.min(4, Math.floor((innerW * 0.85) / barModules)));
         const wide = Math.max(2, narrow * 2);
         const barX = originX + Math.max(padX, Math.floor((slotDotsW - barModules * narrow) / 2));
-        lines.push(`${ezplBarType},${barX},${barY},${narrow},${wide},${barH},0,1,${cleanCode}`);
+        lines.push(`${ezplBarType},${barX},${barY},${narrow},${wide},${barH},0,0,${cleanCode}`);
+        if (cfg.showBarcodeDigits !== false) {
+          const digitX = getCenteredTextX(originX, slotDotsW, padX, cleanCode, 12);
+          lines.push(`AB,${digitX},${barY + barH + 3},1,1,0,0,${cleanCode}`);
+        }
 
         if (isDefaultStyle) {
           const mrpDisplay = formatOfferPriceNumber(cfg.mrpPrice > 0 ? cfg.mrpPrice : cfg.salePrice);
@@ -1561,7 +1565,8 @@ function escapePrintHtml(text: string): string {
 
 /**
  * Opens a dedicated browser/system print dialog for a batch of unique stickers
- * rendered in the exact selected layout (Default Layout, Size Layout, Offer Layout, or Custom).
+ * rendered directly from the 406 DPI layout canvas so the print matches the
+ * selected layout (Default Layout, Size Layout, Offer Layout, or Custom) pixel-for-pixel.
  */
 export function openBrowserStickerBatchPrintWindow(
   configs: StickerPrintConfig[],
@@ -1575,98 +1580,17 @@ export function openBrowserStickerBatchPrintWindow(
   const first = configs[0];
   const labelW = Math.max(20, Math.round(first.stickerWidthMm) || 50);
   const labelH = Math.max(15, Math.round(first.stickerHeightMm) || 30);
+  const renderWidthPx = Math.max(400, labelW * 16);
 
   const labelsHtml = configs
     .map((cfg) => {
-      const styleMode = cfg.templateStyle || "standard";
-      const barH = Math.max(22, Math.min(48, Math.round(cfg.barcodeHeightPx * 0.85)));
-      const svgMarkup = buildBarcodeSvgMarkup(cfg.barcode || "11508695", {
-        symbology: cfg.symbology,
-        height: styleMode === "offer" ? Math.min(46, barH + 4) : barH,
-        color: "#09090b",
-      });
-
-      if (styleMode === "default" || styleMode === "size" || styleMode === "offer") {
-        const isDefault = styleMode === "default";
-        const isSize = styleMode === "size";
-        const initials = escapePrintHtml(getStoreInitials(cfg.businessName));
-        const itemTitle = escapePrintHtml((cfg.productTitle || "").toUpperCase());
-        const sizeVal = escapePrintHtml((cfg.size || "").toUpperCase());
-        const colorVal = escapePrintHtml((cfg.color || "").toUpperCase());
-        const designVal = escapePrintHtml((cfg.design || "").toUpperCase());
-        const mrpDisplay = formatOfferPriceNumber(
-          isDefault ? (cfg.mrpPrice > 0 ? cfg.mrpPrice : cfg.salePrice) : cfg.mrpPrice
-        );
-        const saleDisplay = formatOfferPriceNumber(cfg.salePrice);
-
-        return `
-          <div class="sticker preset">
-            <div class="row1">
-              <span class="item">ITEM: ${itemTitle}</span>
-              <span class="mc">${initials}</span>
-            </div>
-            ${
-              isDefault
-                ? `<div class="def-meta">
-                    <div class="def-row">
-                      <span class="def-pair">${sizeVal ? `<span class="lbl">SIZE:</span><span>${sizeVal}</span>` : ""}</span>
-                      <span class="def-pair">${colorVal ? `<span class="lbl-col">COLOUR:</span><span>${colorVal}</span>` : ""}</span>
-                    </div>
-                    ${designVal ? `<div class="def-pair"><span class="lbl">DESIGN:</span><span>${designVal}</span></div>` : ""}
-                  </div>`
-                : isSize
-                ? `<div class="size-meta">
-                    <span class="s-l">${sizeVal ? `SIZE: ${sizeVal}` : ""}</span>
-                    <span class="s-c">${designVal ? `DESIGN: ${designVal}` : ""}</span>
-                    <span class="s-r">${colorVal ? `C: ${colorVal}` : ""}</span>
-                  </div>`
-                : ""
-            }
-            <div class="bars">${svgMarkup}</div>
-            ${
-              cfg.showBarcodeDigits !== false
-                ? `<div class="digits">${escapePrintHtml(cfg.barcode)}</div>`
-                : ""
-            }
-            ${
-              isDefault
-                ? `<div class="def-price"><span class="mrp-lbl">MRP:</span><span class="def-val">${escapePrintHtml(mrpDisplay)}</span></div>`
-                : `<div class="offer-price-block">
-                    <div class="mrp-line">
-                      <span class="mrp-lbl">MRP:</span>
-                      <span class="mrp-box">
-                        <span>${escapePrintHtml(mrpDisplay)}</span>
-                        <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="slash">
-                          <line x1="0" y1="0" x2="100" y2="100" stroke="#09090b" stroke-width="6" />
-                        </svg>
-                      </span>
-                    </div>
-                    <div class="offer-line">
-                      <span class="offer-lbl">${isSize ? "OFFER PRICE" : "OFFER PRICE:"}</span>
-                      <span class="offer-val">${escapePrintHtml(saleDisplay)}</span>
-                    </div>
-                  </div>`
-            }
-          </div>
-        `;
-      }
-
-      // Standard / Custom Layout
-      const subLine = getSubDetailLine(cfg);
-      const showMrpLine = cfg.showMrp && cfg.mrpPrice > 0 && cfg.mrpPrice >= cfg.salePrice;
+      const wMm = Math.max(20, Math.round(cfg.stickerWidthMm) || labelW);
+      const hMm = Math.max(15, Math.round(cfg.stickerHeightMm) || labelH);
+      const canvas = renderStickerRowCanvas({ ...cfg, columns: 1, copies: 1 }, 1, renderWidthPx);
+      const dataUrl = canvas.toDataURL("image/png");
       return `
-        <div class="sticker standard">
-          ${cfg.showBusinessName && cfg.businessName ? `<div class="std-biz">${escapePrintHtml(cfg.businessName.toUpperCase())}</div>` : ""}
-          ${cfg.showProductName && cfg.productTitle ? `<div class="std-title">${escapePrintHtml(cfg.productTitle)}</div>` : ""}
-          ${subLine ? `<div class="std-sub">${escapePrintHtml(subLine)}</div>` : ""}
-          <div class="bars">${svgMarkup}</div>
-          ${cfg.showBarcodeDigits ? `<div class="digits">${escapePrintHtml(cfg.barcode)}</div>` : ""}
-          <div class="std-foot">
-            ${cfg.showShortCode && cfg.shortcode ? `<span>SC:${escapePrintHtml(cfg.shortcode)}</span>` : ""}
-            ${showMrpLine ? `<span class="strike">MRP ₹${cfg.mrpPrice.toFixed(0)}</span>` : ""}
-            ${cfg.showDiscount && (cfg.discountRupees ?? 0) > 0 ? `<span>Save ₹${Number(cfg.discountRupees).toFixed(0)}</span>` : ""}
-            ${cfg.showSalePrice ? `<span class="bold">₹${cfg.salePrice.toFixed(2)}</span>` : ""}
-          </div>
+        <div class="sticker-page" style="width:${wMm}mm;height:${Math.max(14, hMm - 0.3)}mm;">
+          <img src="${dataUrl}" alt="${escapePrintHtml(cfg.barcode)}" />
         </div>
       `;
     })
@@ -1684,127 +1608,64 @@ export function openBrowserStickerBatchPrintWindow(
       margin: 0;
     }
     html, body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      color: #09090b;
+      width: ${labelW}mm;
+      margin: 0;
+      padding: 0;
       background: #ffffff;
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
-    .sticker {
-      width: ${labelW}mm;
-      height: ${labelH}mm;
-      padding: 1.5mm 2.2mm;
+    .sticker-page {
       display: flex;
-      flex-direction: column;
-      justify-content: space-between;
+      align-items: center;
+      justify-content: center;
       overflow: hidden;
+      background: #ffffff;
       page-break-after: always;
       break-after: page;
     }
-    .sticker:last-child {
+    .sticker-page:last-child {
       page-break-after: auto;
       break-after: auto;
     }
-    .row1 {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 7.5pt;
-      font-weight: 800;
-      line-height: 1.1;
-    }
-    .row1 .item {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      padding-right: 2mm;
-    }
-    .row1 .mc { flex-shrink: 0; }
-    .def-meta {
-      font-size: 6pt;
-      font-weight: 700;
-      line-height: 1.15;
-    }
-    .def-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1.5mm;
-    }
-    .def-pair { display: flex; gap: 1.5mm; white-space: nowrap; overflow: hidden; }
-    .def-pair .lbl { min-width: 8mm; }
-    .def-pair .lbl-col { min-width: 9mm; }
-    .size-meta {
-      display: grid;
-      grid-template-columns: 1.1fr 1.1fr 0.7fr;
-      font-size: 5.8pt;
-      font-weight: 700;
-      line-height: 1.1;
-    }
-    .size-meta .s-l { text-align: left; white-space: nowrap; overflow: hidden; }
-    .size-meta .s-c { text-align: center; white-space: nowrap; overflow: hidden; }
-    .size-meta .s-r { text-align: right; white-space: nowrap; overflow: hidden; }
-    .bars { padding: 0 2mm; margin-top: 0.6mm; }
-    .digits {
-      text-align: center;
-      font-size: 7.5pt;
-      font-weight: 800;
-      letter-spacing: 0.12em;
-      line-height: 1.05;
-    }
-    .def-price {
-      display: flex;
-      justify-content: center;
-      align-items: baseline;
-      gap: 2.5mm;
-      line-height: 1;
-    }
-    .mrp-lbl { font-size: 7pt; font-weight: 800; }
-    .def-val { font-size: 11pt; font-weight: 900; }
-    .offer-price-block {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      padding-right: 2mm;
-    }
-    .mrp-line { display: flex; align-items: center; gap: 1.5mm; }
-    .mrp-box {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 11mm;
-      height: 3.8mm;
-      padding: 0 1.2mm;
-      border: 0.35mm solid #09090b;
-      font-size: 7pt;
-      font-weight: 800;
-      line-height: 1;
-    }
-    .mrp-box .slash {
-      position: absolute;
-      inset: 0;
+    .sticker-page img {
       width: 100%;
       height: 100%;
+      object-fit: contain;
+      display: block;
     }
-    .offer-line { display: flex; align-items: baseline; gap: 2mm; margin-top: 0.4mm; line-height: 1; }
-    .offer-lbl { font-size: 7pt; font-weight: 800; }
-    .offer-val { font-size: 10pt; font-weight: 900; min-width: 11mm; text-align: center; }
-    .standard { align-items: center; text-align: center; justify-content: center; gap: 0.4mm; }
-    .std-biz { font-size: 6.5pt; font-weight: 800; }
-    .std-title { font-size: 7.5pt; font-weight: 700; }
-    .std-sub { font-size: 6pt; color: #3f3f46; }
-    .std-foot { display: flex; gap: 1.8mm; font-size: 6.5pt; font-family: monospace; justify-content: center; }
-    .std-foot .strike { text-decoration: line-through; color: #71717a; }
-    .std-foot .bold { font-weight: 800; }
   </style>
 </head>
 <body>
   ${labelsHtml}
   <script>
-    window.onload = function() {
-      window.focus();
-      window.print();
-    };
+    (function() {
+      var printed = false;
+      function doPrint() {
+        if (printed) return;
+        printed = true;
+        window.focus();
+        window.print();
+      }
+      window.onload = function() {
+        var imgs = Array.prototype.slice.call(document.images || []);
+        var pending = imgs.map(function(img) {
+          if (img.complete) {
+            return typeof img.decode === "function" ? img.decode().catch(function(){}) : Promise.resolve();
+          }
+          return new Promise(function(res) {
+            img.addEventListener("load", res, { once: true });
+            img.addEventListener("error", res, { once: true });
+          });
+        });
+        Promise.race([
+          Promise.all(pending),
+          new Promise(function(res) { setTimeout(res, 2000); })
+        ]).then(function() {
+          setTimeout(doPrint, 50);
+        });
+      };
+    })();
   </script>
 </body>
 </html>`;
