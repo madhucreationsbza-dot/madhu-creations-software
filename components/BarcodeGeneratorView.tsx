@@ -812,9 +812,6 @@ export default function BarcodeGeneratorView() {
               <h1 className="text-base font-bold text-zinc-900 tracking-tight">
                 Barcode Sticker Generator
               </h1>
-              <p className="text-xs text-zinc-500 mt-0.5">
-                Search product by name, barcode ID, or short code — choose sticker fields, columns &amp; sticker count, and print
-              </p>
             </div>
           </div>
 

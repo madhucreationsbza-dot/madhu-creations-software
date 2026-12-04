@@ -256,9 +256,6 @@ export default function CategoriesView() {
               {totalCount} {totalCount === 1 ? "category" : "categories"}
             </span>
           </div>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            Organize products into merchandise hierarchies for POS quick-keys and taxation
-          </p>
         </div>
 
         {/* Action Buttons */}

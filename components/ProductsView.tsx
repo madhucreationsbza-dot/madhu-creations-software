@@ -302,9 +302,6 @@ export default function ProductsView() {
               {totalCount} {totalCount === 1 ? "product" : "products"}
             </span>
           </div>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            Manage product SKU, Name, Category, HSN Code, and Discount eligibility
-          </p>
         </div>
 
         {/* Action Buttons */}

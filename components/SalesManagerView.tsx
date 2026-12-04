@@ -194,9 +194,6 @@ export default function SalesManagerView() {
                   SETTLED BILLS
                 </span>
               </div>
-              <p className="mt-0.5 text-xs text-zinc-500">
-                A4 tax invoice printing, thermal POS receipts, employee sales tracking, and bill ledger.
-              </p>
             </div>
           </div>
 

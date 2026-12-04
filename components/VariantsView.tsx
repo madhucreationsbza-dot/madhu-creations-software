@@ -255,9 +255,6 @@ export default function VariantsView() {
               {totalCount} {totalCount === 1 ? "variant" : "variants"}
             </span>
           </div>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            Manage product variations such as package sizes, net weights, colors, and units
-          </p>
         </div>
 
         {/* Action Buttons */}

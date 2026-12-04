@@ -340,9 +340,6 @@ export default function EmployeeAttendanceView() {
                   DEFAULT: ABSENT
                 </span>
               </div>
-              <p className="mt-0.5 text-xs text-zinc-500">
-                Mark staff daily attendance across Present, Absent, and Half-Day states (24 per page with server total count).
-              </p>
             </div>
           </div>
 

@@ -340,9 +340,6 @@ export default function CustomersView() {
               {totalCount} {totalCount === 1 ? "customer" : "customers"}
             </span>
           </div>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            Central repository for member accounts, loyalty card validity, credit limits, khata balances, and promotional preferences
-          </p>
         </div>
 
         {/* Action Buttons matching ProductsView */}

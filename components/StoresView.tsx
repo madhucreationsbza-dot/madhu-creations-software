@@ -270,9 +270,6 @@ export default function StoresView() {
               {totalCount} {totalCount === 1 ? "store" : "stores"}
             </span>
           </div>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            Manage physical retail store branches, billing locations, and local POS inventory points
-          </p>
         </div>
 
         {/* Action Buttons */}

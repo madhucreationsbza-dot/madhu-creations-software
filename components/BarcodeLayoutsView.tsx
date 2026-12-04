@@ -366,9 +366,6 @@ export default function BarcodeLayoutsView() {
             <h1 className="text-base font-bold text-zinc-900 tracking-tight">
               Barcode Sticker Layouts
             </h1>
-            <p className="text-xs text-zinc-500">
-              Create reusable sticker layouts and select which values print on your barcode stickers
-            </p>
           </div>
         </div>
 

@@ -73,7 +73,6 @@ export default function ComingSoonView({
             </span>
           </div>
           <h1 className="text-lg font-bold text-zinc-900 tracking-tight">{moduleName}</h1>
-          <p className="text-xs text-zinc-500 mt-0.5">{description}</p>
         </div>
 
         {/* View Mode Switcher and Quick Actions */}

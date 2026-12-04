@@ -409,9 +409,6 @@ export default function SuppliersView() {
               {totalCount} {totalCount === 1 ? "supplier" : "suppliers"}
             </span>
           </div>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            Manage vendors, contact details, third-party status, and commission percentages
-          </p>
         </div>
 
         <div className="flex items-center gap-2">

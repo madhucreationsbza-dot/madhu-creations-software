@@ -317,9 +317,6 @@ export default function StoreRequestsView() {
               {requests.filter((r) => r.status === "Pending").length} pending
             </span>
           </div>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            Stock replenishment orders from retail branches to central warehouse and inter-outlet stock requisitions
-          </p>
         </div>
 
         {/* Action Buttons */}

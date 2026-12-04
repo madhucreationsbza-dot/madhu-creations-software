@@ -37,6 +37,7 @@ import { printThermalReceipt, printA4Invoice } from "@/lib/printReceipt";
 import { getPrinterState, isHardwarePrinterConnected } from "@/lib/thermalPrinter";
 import SearchableDropdown from "@/components/SearchableDropdown";
 import type { ExchangeRecord } from "@/lib/returnsExchanges";
+import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode";
 import { 
   Scan, 
   Barcode, 
@@ -67,6 +68,7 @@ import {
   Check, 
   Layers,
   Camera,
+  Volume2,
   FolderOpen
 } from "lucide-react";
 
@@ -90,13 +92,20 @@ export default function PosBillingView() {
   const [activeDraftId, setActiveDraftId] = useState<string | null>(null);
   const [billNotes, setBillNotes] = useState<string>("");
 
-  // Barcode / manual product input
+  // Barcode / manual product input & mobile camera scanner
   const [barcodeInput, setBarcodeInput] = useState<string>("");
   const [scanningBarcode, setScanningBarcode] = useState<boolean>(false);
+  const [cameraScannerOpen, setCameraScannerOpen] = useState<boolean>(false);
+  const [cameraError, setCameraError] = useState<string>("");
+  const [lastCameraScan, setLastCameraScan] = useState<string>("");
   const [productSearchQuery, setProductSearchQuery] = useState<string>("");
   const [showProductDropdown, setShowProductDropdown] = useState<boolean>(false);
   const barcodeInputRef = useRef<HTMLInputElement>(null);
   const purchasesCacheRef = useRef<PurchaseEntryRecord[]>([]);
+  const cartItemsRef = useRef<PosCartItem[]>([]);
+  const html5QrCodeRef = useRef<Html5Qrcode | null>(null);
+  const lastCameraDecodeRef = useRef<{ code: string; time: number }>({ code: "", time: 0 });
+  const audioCtxRef = useRef<AudioContext | null>(null);
 
   // Modal: Enter Amount after selecting product from search
   const [pendingAmountProduct, setPendingAmountProduct] = useState<ProductItem | null>(null);
@@ -214,9 +223,17 @@ export default function PosBillingView() {
     fetchData();
   }, []);
 
-  // Keep barcode input focused for physical USB barcode scanners when no modal/search is active
+  // Keep latest cart snapshot accessible inside async camera callbacks
+  useEffect(() => {
+    cartItemsRef.current = cartItems;
+  }, [cartItems]);
+
+  // Keep barcode input focused for physical USB barcode scanners on desktop when no modal/search/camera is active
   useEffect(() => {
     if (
+      typeof window !== "undefined" &&
+      window.innerWidth >= 1024 &&
+      !cameraScannerOpen &&
       !showAddCustomerModal &&
       !showCouponModal &&
       !showExchangeModal &&
@@ -230,6 +247,7 @@ export default function PosBillingView() {
       barcodeInputRef.current?.focus();
     }
   }, [
+    cameraScannerOpen,
     showAddCustomerModal,
     showCouponModal,
     showExchangeModal,
@@ -242,11 +260,64 @@ export default function PosBillingView() {
     cartItems.length,
   ]);
 
+  // Unlock shared Web Audio context on user tap so camera scans reliably play sound on mobile
+  const unlockScanAudio = () => {
+    try {
+      const Ctx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtxRef.current || audioCtxRef.current.state === "closed") {
+        audioCtxRef.current = new Ctx();
+      }
+      if (audioCtxRef.current.state === "suspended") {
+        void audioCtxRef.current.resume();
+      }
+    } catch {
+      // Audio playback not available
+    }
+  };
+
+  const playScanBeep = (tone: "success" | "error" = "success") => {
+    try {
+      unlockScanAudio();
+      const ctx = audioCtxRef.current;
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      if (tone === "success") {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(1600, now);
+        osc.frequency.exponentialRampToValueAtTime(2100, now + 0.08);
+        gain.gain.setValueAtTime(0.32, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      } else {
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.setValueAtTime(260, now + 0.09);
+        gain.gain.setValueAtTime(0.28, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.21);
+      }
+    } catch {
+      // Audio blocked or unsupported
+    }
+  };
+
   // Check whether a specific unique barcode has already been scanned into the bill
   const isBarcodeAlreadyInCart = (rawCode: string): boolean => {
     const codeLower = rawCode.trim().toLowerCase();
     if (!codeLower) return false;
-    return cartItems.some((item) => {
+    return cartItemsRef.current.some((item) => {
       if (
         Array.isArray(item.scannedBarcodes) &&
         item.scannedBarcodes.some((bc) => bc.trim().toLowerCase() === codeLower)
@@ -277,6 +348,7 @@ export default function PosBillingView() {
     const scannedLower = cleanScanned.toLowerCase();
 
     if (trackUniqueBarcode && isBarcodeAlreadyInCart(cleanScanned)) {
+      playScanBeep("error");
       setToast({
         type: "error",
         message: `Duplicate barcode (${cleanScanned}) is already selected — not acceptable!`,
@@ -349,11 +421,13 @@ export default function PosBillingView() {
     });
 
     const alreadyInCart = cleanShortcode
-      ? cartItems.some(
+      ? cartItemsRef.current.some(
           (item) => (item.shortcode || "").trim().toUpperCase() === cleanShortcode
         )
       : false;
 
+    playScanBeep("success");
+    setLastCameraScan(`${itemTitle} (${cleanShortcode || scannedCode})`);
     setToast({
       type: "success",
       message: alreadyInCart
@@ -376,6 +450,7 @@ export default function PosBillingView() {
     const cleanScanned = scannedUniqueBarcode?.trim() || "";
 
     if (cleanScanned && isBarcodeAlreadyInCart(cleanScanned)) {
+      playScanBeep("error");
       setToast({
         type: "error",
         message: `Duplicate barcode (${cleanScanned}) is already selected — not acceptable!`,
@@ -439,6 +514,8 @@ export default function PosBillingView() {
       return [newItem, ...prev];
     });
 
+    playScanBeep("success");
+    setLastCameraScan(displayName);
     setToast({
       type: "success",
       message: `Added ${displayName} at ₹${safePrice.toFixed(2)} — select Staff required`,
@@ -465,9 +542,8 @@ export default function PosBillingView() {
   // 1) Look up unique 8-digit barcode in purchases (cache -> Firestore array-contains)
   // 2) Fallback: check shortcode in purchases / shortcodes
   // 3) Fallback: check legacy products list (if matched, prompt amount if price is 0)
-  const handleBarcodeSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const code = barcodeInput.trim();
+  const processBarcodeCode = async (rawCode: string) => {
+    const code = rawCode.trim();
     if (!code || scanningBarcode) return;
 
     const codeUpper = code.toUpperCase();
@@ -475,6 +551,7 @@ export default function PosBillingView() {
 
     // Reject duplicate barcode scans immediately
     if (isBarcodeAlreadyInCart(code)) {
+      playScanBeep("error");
       setToast({
         type: "error",
         message: `Duplicate barcode (${code}) is already selected — not acceptable!`,
@@ -563,12 +640,14 @@ export default function PosBillingView() {
             code
           );
         } else {
+          playScanBeep("success");
           setBarcodeInput("");
           openAmountPromptForProduct(matchedProduct);
         }
         return;
       }
 
+      playScanBeep("error");
       setToast({
         type: "error",
         message: `No purchase barcode or product found matching "${code}".`,
@@ -576,11 +655,113 @@ export default function PosBillingView() {
       setBarcodeInput("");
     } catch (err) {
       console.error("Barcode scan lookup error:", err);
+      playScanBeep("error");
       setToast({ type: "error", message: "Failed to lookup scanned barcode." });
     } finally {
       setScanningBarcode(false);
     }
   };
+
+  const handleBarcodeSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await processBarcodeCode(barcodeInput);
+  };
+
+  const processBarcodeRef = useRef(processBarcodeCode);
+  useEffect(() => {
+    processBarcodeRef.current = processBarcodeCode;
+  });
+
+  // Start / stop live mobile camera barcode scanner when cameraScannerOpen toggles
+  useEffect(() => {
+    if (!cameraScannerOpen) {
+      const existing = html5QrCodeRef.current;
+      if (existing) {
+        if (existing.isScanning) {
+          existing
+            .stop()
+            .then(() => existing.clear())
+            .catch(() => {});
+        }
+        html5QrCodeRef.current = null;
+      }
+      return;
+    }
+
+    let cancelled = false;
+
+    const timer = window.setTimeout(async () => {
+      if (cancelled) return;
+      try {
+        const scanner = new Html5Qrcode("pos-mobile-barcode-reader", {
+          formatsToSupport: [
+            Html5QrcodeSupportedFormats.CODE_128,
+            Html5QrcodeSupportedFormats.CODE_39,
+            Html5QrcodeSupportedFormats.CODE_93,
+            Html5QrcodeSupportedFormats.EAN_13,
+            Html5QrcodeSupportedFormats.EAN_8,
+            Html5QrcodeSupportedFormats.UPC_A,
+            Html5QrcodeSupportedFormats.UPC_E,
+            Html5QrcodeSupportedFormats.ITF,
+            Html5QrcodeSupportedFormats.CODABAR,
+            Html5QrcodeSupportedFormats.QR_CODE,
+          ],
+          verbose: false,
+        });
+        html5QrCodeRef.current = scanner;
+
+        await scanner.start(
+          { facingMode: "environment" },
+          {
+            fps: 12,
+            qrbox: (viewfinderWidth: number, viewfinderHeight: number) => ({
+              width: Math.max(180, Math.floor(viewfinderWidth * 0.85)),
+              height: Math.max(90, Math.floor(Math.min(viewfinderHeight * 0.6, 150))),
+            }),
+            aspectRatio: 1.777778,
+          },
+          (decodedText) => {
+            const cleanCode = decodedText.trim();
+            if (!cleanCode) return;
+            const now = Date.now();
+            if (
+              lastCameraDecodeRef.current.code === cleanCode &&
+              now - lastCameraDecodeRef.current.time < 2200
+            ) {
+              return;
+            }
+            lastCameraDecodeRef.current = { code: cleanCode, time: now };
+            void processBarcodeRef.current(cleanCode);
+          },
+          () => {
+            // Empty frame
+          }
+        );
+      } catch (err: unknown) {
+        if (cancelled) return;
+        const msg =
+          err instanceof Error ? err.message : "Could not access camera";
+        setCameraError(
+          `${msg}. Grant camera permission or use the manual barcode box below.`
+        );
+      }
+    }, 80);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      const scanner = html5QrCodeRef.current;
+      if (scanner) {
+        if (scanner.isScanning) {
+          scanner
+            .stop()
+            .then(() => scanner.clear())
+            .catch(() => {});
+        }
+        html5QrCodeRef.current = null;
+      }
+    };
+  }, [cameraScannerOpen]);
 
   // Update item quantity
   const handleUpdateQuantity = (lineId: string, newQty: number) => {
@@ -1099,9 +1280,6 @@ export default function PosBillingView() {
               {cartItems.length} {cartItems.length === 1 ? "line" : "lines"} • {totalQuantity} pcs
             </span>
           </div>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            Fast barcode scanning, itemized staff attribution, and instant thermal or A4 billing
-          </p>
         </div>
 
         {/* Top Action Controls */}
@@ -1151,6 +1329,72 @@ export default function PosBillingView() {
       <div className="flex-1 flex flex-col lg:flex-row lg:min-h-0 lg:overflow-hidden">
         {/* ================= LEFT SIDE: BARCODE SCANNER & ITEM CART ================= */}
         <div className="flex-1 flex flex-col border-b lg:border-b-0 lg:border-r border-zinc-200 bg-zinc-50/40 min-w-0 lg:overflow-hidden">
+          {/* Mobile Top Camera Barcode Scanner Bar (Mobile-first quick scan) */}
+          <div className="lg:hidden border-b border-zinc-200 bg-white px-4 pt-3 pb-2.5 space-y-2.5 shrink-0">
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                disabled={!isEditable}
+                onClick={() => {
+                  unlockScanAudio();
+                  setCameraError("");
+                  setCameraScannerOpen((prev) => !prev);
+                }}
+                className={`flex-1 flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold shadow-xs transition-all cursor-pointer disabled:opacity-50 ${
+                  cameraScannerOpen
+                    ? "bg-rose-600 hover:bg-rose-700 text-white"
+                    : "bg-[#107548] hover:bg-[#0e633d] text-white active:scale-[0.99]"
+                }`}
+              >
+                {cameraScannerOpen ? (
+                  <>
+                    <X className="h-4 w-4" />
+                    <span>Close Barcode Scanner</span>
+                  </>
+                ) : (
+                  <>
+                    <Camera className="h-4 w-4" />
+                    <span>Scan Barcode with Camera</span>
+                    <Volume2 className="h-3.5 w-3.5 opacity-80" />
+                  </>
+                )}
+              </button>
+            </div>
+
+            {cameraScannerOpen && (
+              <div className="rounded-xl border border-zinc-200 bg-zinc-950 overflow-hidden shadow-inner">
+                <div className="flex items-center justify-between px-3 py-1.5 bg-zinc-900 text-[11px] text-zinc-200 border-b border-zinc-800">
+                  <div className="flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                    <span className="font-mono font-semibold">CAMERA SCANNER LIVE</span>
+                  </div>
+                  <div className="flex items-center gap-1 text-emerald-400 font-mono">
+                    <Volume2 className="h-3 w-3" />
+                    <span>BEEP ON</span>
+                  </div>
+                </div>
+
+                <div
+                  id="pos-mobile-barcode-reader"
+                  className="w-full min-h-[200px] bg-zinc-950"
+                />
+
+                {lastCameraScan && (
+                  <div className="px-3 py-1.5 bg-emerald-950/90 border-t border-emerald-800/60 text-[11px] text-emerald-200 flex items-center gap-1.5 truncate">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                    <span className="truncate">Added: {lastCameraScan}</span>
+                  </div>
+                )}
+
+                {cameraError && (
+                  <div className="px-3 py-2 bg-rose-950/90 border-t border-rose-800/60 text-[11px] text-rose-200">
+                    {cameraError}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
           {/* Barcode & Product Search Bar */}
           <div className="px-4 py-3 bg-white border-b border-zinc-200 space-y-2 shrink-0">
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">

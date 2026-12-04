@@ -612,9 +612,6 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                 PROMO & POS
               </span>
             </div>
-            <p className="mt-1 text-xs text-zinc-500">
-              Configure rule-based promotional discounts across Orders, Products, and Customer tiers with latest 24 limits and server counts.
-            </p>
           </div>
 
           <div className="flex items-center gap-2">

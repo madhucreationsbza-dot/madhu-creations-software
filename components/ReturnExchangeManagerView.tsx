@@ -676,11 +676,6 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
                   {activeRows.length} {isExchange ? "exchanges" : "returns"}
                 </span>
               </div>
-              <p className="text-xs text-zinc-500 mt-0.5">
-                {isExchange
-                  ? "Search bill, pick items to exchange, restore stock & issue POS exchange credits"
-                  : "Search bill, choose items returned by customer, record reason & restore inventory stock"}
-              </p>
             </div>
           </div>
 

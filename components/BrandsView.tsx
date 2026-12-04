@@ -273,9 +273,6 @@ export default function BrandsView() {
               {totalCount} {totalCount === 1 ? "brand" : "brands"}
             </span>
           </div>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            Manage product brands for catalog filtering, Add Product selection &amp; Excel bulk import
-          </p>
         </div>
 
         <div className="flex items-center gap-2">

@@ -358,9 +358,6 @@ export default function EmployeeIdCardsView() {
                   MINIMAL & CLEAN
                 </span>
               </div>
-              <p className="mt-0.5 text-xs text-zinc-500">
-                Design: Background layout with centered profile photo, name, mobile number, QR code, and 8-digit employee ID.
-              </p>
             </div>
           </div>
 

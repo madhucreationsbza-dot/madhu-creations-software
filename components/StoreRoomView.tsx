@@ -264,9 +264,6 @@ export default function StoreRoomView() {
               {selectedStoreName}
             </span>
           </div>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            Internal storage inventory, bin / rack management, and replenishment transfers to sales floor displays
-          </p>
         </div>
 
         {/* Store Selector & Actions */}

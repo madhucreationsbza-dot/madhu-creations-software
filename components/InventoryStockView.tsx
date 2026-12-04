@@ -500,9 +500,6 @@ export default function InventoryStockView() {
               {grandTotalUnits.toLocaleString()} units total
             </span>
           </div>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            Real-time stock ledger across all physical warehouses, retail store outlets, and product variant SKUs
-          </p>
         </div>
 
         {/* Action Buttons */}

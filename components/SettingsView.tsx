@@ -244,9 +244,6 @@ export default function SettingsView() {
               <span className="font-medium text-zinc-800">Settings</span>
             </div>
             <h1 className="text-xl font-bold tracking-tight text-zinc-900">Settings</h1>
-            <p className="text-xs text-zinc-500 mt-0.5">
-              Manage business profile, thermal printer receipt layout, and A4 tax invoice settings
-            </p>
           </div>
 
           {/* Connected Printer Indicator */}

@@ -336,9 +336,6 @@ export default function StockTransferView() {
               {transfers.filter((t) => t.status === "In Transit").length} in transit
             </span>
           </div>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            Inter-location stock transfers between warehouses and stores with goods dispatch notes and transit audit
-          </p>
         </div>
 
         {/* Action Buttons */}

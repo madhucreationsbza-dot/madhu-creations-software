@@ -270,9 +270,6 @@ export default function WarehousesView() {
               {totalCount} {totalCount === 1 ? "warehouse" : "warehouses"}
             </span>
           </div>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            Manage fulfillment centers, storage godowns, and bulk replenishment hubs
-          </p>
         </div>
 
         {/* Action Buttons */}

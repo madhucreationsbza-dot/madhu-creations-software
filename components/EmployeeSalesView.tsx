@@ -138,9 +138,6 @@ export default function EmployeeSalesView() {
                   STAFF PERFORMANCE
                 </span>
               </div>
-              <p className="mt-0.5 text-xs text-zinc-500">
-                Track retail revenue, units sold, and commission ledger attributed to each individual employee.
-              </p>
             </div>
           </div>
 

@@ -362,9 +362,6 @@ export default function StaffManagementView() {
               {staffList.length} {staffList.length === 1 ? "account" : "accounts"}
             </span>
           </div>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            Create staff mobile + MPIN logins and assign page-level View or Edit permissions
-          </p>
         </div>
 
         <div className="flex items-center gap-2">

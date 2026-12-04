@@ -272,9 +272,6 @@ export default function EmployeeScanAttendanceView() {
                   OPTICAL SCANNER
                 </span>
               </div>
-              <p className="mt-0.5 text-xs text-zinc-500">
-                Hold employee ID badge QR code in front of camera to mark attendance for today ({todayDate}).
-              </p>
             </div>
           </div>
 
