@@ -722,7 +722,7 @@ export default function BarcodeLayoutsView() {
                   {(layout.templateStyle === "default" ||
                     layout.templateStyle === "size" ||
                     layout.templateStyle === "offer") && (
-                    <div className="rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 shadow-2xs text-zinc-950 font-sans">
+                    <div className="rounded-lg border border-zinc-300 bg-white px-2.5 py-2 shadow-2xs text-zinc-950 font-sans">
                       {/* Row 1: ITEM + MC */}
                       <div className="flex items-center justify-between text-[11px] font-extrabold leading-tight">
                         <span className="truncate">
@@ -765,7 +765,7 @@ export default function BarcodeLayoutsView() {
                       )}
 
                       {/* Barcode + Digits */}
-                      <div className="mt-1.5 px-2">
+                      <div className="mt-1.5 px-0.5">
                         {(() => {
                           const encoded =
                             layout.templateStyle === "default"
@@ -813,11 +813,11 @@ export default function BarcodeLayoutsView() {
                           <span className="text-base font-black leading-none">230</span>
                         </div>
                       ) : (
-                        <div className="mt-1.5 flex flex-col items-end pr-3">
-                          <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-extrabold">MRP:</span>
-                            <div className="relative flex h-5 min-w-[46px] items-center justify-center border border-zinc-900 px-2 text-[10px] font-extrabold">
-                              <span>{layout.templateStyle === "size" ? "524" : "450"}</span>
+                        <div className="mt-1.5 flex justify-center">
+                          <div className="inline-grid grid-cols-[auto_auto] items-center gap-x-2.5 gap-y-1">
+                            <span className="text-right text-[10px] font-extrabold leading-none">MRP:</span>
+                            <div className="relative flex h-5 min-w-[52px] items-center justify-center border border-zinc-900 px-2.5 text-[10px] font-extrabold">
+                              <span className="leading-none">{layout.templateStyle === "size" ? "524" : "450"}</span>
                               <svg
                                 viewBox="0 0 100 100"
                                 preserveAspectRatio="none"
@@ -829,16 +829,14 @@ export default function BarcodeLayoutsView() {
                                   x2="100"
                                   y2="100"
                                   stroke="#09090b"
-                                  strokeWidth="6"
+                                  strokeWidth="4.5"
                                 />
                               </svg>
                             </div>
-                          </div>
-                          <div className="mt-0.5 flex items-baseline gap-3">
-                            <span className="text-[10px] font-extrabold tracking-tight">
+                            <span className="text-right text-[10px] font-extrabold tracking-tight leading-none">
                               {layout.templateStyle === "size" ? "OFFER PRICE" : "OFFER PRICE:"}
                             </span>
-                            <span className="min-w-[46px] text-center text-sm font-black leading-none">
+                            <span className="min-w-[52px] text-center text-sm font-black leading-none">
                               {layout.templateStyle === "size" ? "300" : "350"}
                             </span>
                           </div>
