@@ -75,3 +75,24 @@ input[type="number"] {
   -moz-appearance: textfield !important;
   appearance: textfield !important;
 }
+
+/* Compact edge-to-edge mobile POS camera barcode scanner without top/bottom black padding */
+#pos-mobile-barcode-reader {
+  position: relative !important;
+  width: 100% !important;
+  height: 136px !important;
+  min-height: 136px !important;
+  max-height: 136px !important;
+  overflow: hidden !important;
+}
+
+#pos-mobile-barcode-reader video {
+  width: 100% !important;
+  height: 136px !important;
+  object-fit: cover !important;
+  display: block !important;
+}
+
+#pos-mobile-barcode-reader #qr-shaded-region {
+  display: none !important;
+}

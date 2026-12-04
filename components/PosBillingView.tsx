@@ -713,12 +713,12 @@ export default function PosBillingView() {
         await scanner.start(
           { facingMode: "environment" },
           {
-            fps: 12,
-            qrbox: (viewfinderWidth: number, viewfinderHeight: number) => ({
-              width: Math.max(180, Math.floor(viewfinderWidth * 0.85)),
-              height: Math.max(90, Math.floor(Math.min(viewfinderHeight * 0.6, 150))),
-            }),
-            aspectRatio: 1.777778,
+            fps: 15,
+            videoConstraints: {
+              facingMode: "environment",
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+            },
           },
           (decodedText) => {
             const cleanCode = decodedText.trim();
@@ -1330,7 +1330,7 @@ export default function PosBillingView() {
         {/* ================= LEFT SIDE: BARCODE SCANNER & ITEM CART ================= */}
         <div className="flex-1 flex flex-col border-b lg:border-b-0 lg:border-r border-zinc-200 bg-zinc-50/40 min-w-0 lg:overflow-hidden">
           {/* Mobile Top Camera Barcode Scanner Bar (Mobile-first quick scan) */}
-          <div className="lg:hidden border-b border-zinc-200 bg-white px-4 pt-3 pb-2.5 space-y-2.5 shrink-0">
+          <div className="lg:hidden border-b border-zinc-200 bg-white px-3 py-2 space-y-2 shrink-0">
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
@@ -1340,7 +1340,7 @@ export default function PosBillingView() {
                   setCameraError("");
                   setCameraScannerOpen((prev) => !prev);
                 }}
-                className={`flex-1 flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold shadow-xs transition-all cursor-pointer disabled:opacity-50 ${
+                className={`flex-1 flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold shadow-xs transition-all cursor-pointer disabled:opacity-50 ${
                   cameraScannerOpen
                     ? "bg-rose-600 hover:bg-rose-700 text-white"
                     : "bg-[#107548] hover:bg-[#0e633d] text-white active:scale-[0.99]"
@@ -1363,31 +1363,38 @@ export default function PosBillingView() {
 
             {cameraScannerOpen && (
               <div className="rounded-xl border border-zinc-200 bg-zinc-950 overflow-hidden shadow-inner">
-                <div className="flex items-center justify-between px-3 py-1.5 bg-zinc-900 text-[11px] text-zinc-200 border-b border-zinc-800">
-                  <div className="flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                    <span className="font-mono font-semibold">CAMERA SCANNER LIVE</span>
+                <div className="relative h-[136px] w-full overflow-hidden bg-zinc-950">
+                  <div
+                    id="pos-mobile-barcode-reader"
+                    className="h-[136px] w-full bg-zinc-950"
+                  />
+
+                  {/* Compact edge-to-edge aim laser overlay */}
+                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-4">
+                    <div className="w-full h-[2px] bg-emerald-400/80 shadow-[0_0_8px_rgba(52,211,153,0.9)] rounded-full" />
                   </div>
-                  <div className="flex items-center gap-1 text-emerald-400 font-mono">
-                    <Volume2 className="h-3 w-3" />
-                    <span>BEEP ON</span>
+
+                  <div className="pointer-events-none absolute top-1.5 left-2 right-2 flex items-center justify-between text-[10px] font-mono text-white/90">
+                    <span className="inline-flex items-center gap-1 rounded bg-black/55 px-1.5 py-0.5 backdrop-blur-xs">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      <span>LIVE</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded bg-black/55 px-1.5 py-0.5 text-emerald-300 backdrop-blur-xs">
+                      <Volume2 className="h-2.5 w-2.5" />
+                      <span>BEEP</span>
+                    </span>
                   </div>
                 </div>
 
-                <div
-                  id="pos-mobile-barcode-reader"
-                  className="w-full min-h-[200px] bg-zinc-950"
-                />
-
                 {lastCameraScan && (
-                  <div className="px-3 py-1.5 bg-emerald-950/90 border-t border-emerald-800/60 text-[11px] text-emerald-200 flex items-center gap-1.5 truncate">
+                  <div className="px-2.5 py-1 bg-emerald-950/90 border-t border-emerald-800/60 text-[11px] text-emerald-200 flex items-center gap-1.5 truncate">
                     <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
                     <span className="truncate">Added: {lastCameraScan}</span>
                   </div>
                 )}
 
                 {cameraError && (
-                  <div className="px-3 py-2 bg-rose-950/90 border-t border-rose-800/60 text-[11px] text-rose-200">
+                  <div className="px-2.5 py-1.5 bg-rose-950/90 border-t border-rose-800/60 text-[11px] text-rose-200">
                     {cameraError}
                   </div>
                 )}
