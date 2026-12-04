@@ -649,7 +649,7 @@ export default function BarcodeGeneratorView() {
       page-break-inside: avoid;
     }
     .sticker.with-border {
-      border: 0.75px dashed #d4d4d8;
+      border: 1px dashed #18181b;
     }
     .biz {
       font-size: ${isDenseGrid ? "6pt" : "7.5pt"};

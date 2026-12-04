@@ -310,7 +310,7 @@ export default function VariantsView() {
       </div>
 
       {/* Variants Data Table */}
-      <div className="flex-1 overflow-auto bg-white">
+      <div className="flex-1 md:overflow-auto bg-white">
         {loading ? (
           <div className="flex flex-col items-center justify-center h-64 gap-3 text-zinc-400">
             <RefreshCw className="h-6 w-6 animate-spin text-emerald-600" />

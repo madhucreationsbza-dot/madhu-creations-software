@@ -706,6 +706,7 @@ export default function PosBillingView() {
             Html5QrcodeSupportedFormats.CODABAR,
             Html5QrcodeSupportedFormats.QR_CODE,
           ],
+          useBarCodeDetectorIfSupported: true,
           verbose: false,
         });
         html5QrCodeRef.current = scanner;
@@ -713,7 +714,11 @@ export default function PosBillingView() {
         await scanner.start(
           { facingMode: "environment" },
           {
-            fps: 15,
+            fps: 12,
+            qrbox: (viewfinderWidth: number, viewfinderHeight: number) => ({
+              width: Math.min(viewfinderWidth, Math.max(160, Math.floor(viewfinderWidth * 0.9))),
+              height: Math.min(viewfinderHeight, Math.max(60, Math.min(136, Math.floor(viewfinderHeight * 0.75)))),
+            }),
             videoConstraints: {
               facingMode: "environment",
               width: { ideal: 1280 },
@@ -1363,10 +1368,10 @@ export default function PosBillingView() {
 
             {cameraScannerOpen && (
               <div className="rounded-xl border border-zinc-200 bg-zinc-950 overflow-hidden shadow-inner">
-                <div className="relative h-[136px] w-full overflow-hidden bg-zinc-950">
+                <div className="relative h-[148px] w-full overflow-hidden bg-zinc-950 flex items-center justify-center">
                   <div
                     id="pos-mobile-barcode-reader"
-                    className="h-[136px] w-full bg-zinc-950"
+                    className="w-full shrink-0 bg-zinc-950"
                   />
 
                   {/* Compact edge-to-edge aim laser overlay */}

@@ -76,20 +76,16 @@ input[type="number"] {
   appearance: textfield !important;
 }
 
-/* Compact edge-to-edge mobile POS camera barcode scanner without top/bottom black padding */
+/* Keep true video aspect ratio so html5-qrcode never distorts/squashes the frame, while hiding shade bars inside our 150px viewport crop */
 #pos-mobile-barcode-reader {
   position: relative !important;
   width: 100% !important;
-  height: 136px !important;
-  min-height: 136px !important;
-  max-height: 136px !important;
-  overflow: hidden !important;
+  height: auto !important;
 }
 
 #pos-mobile-barcode-reader video {
   width: 100% !important;
-  height: 136px !important;
-  object-fit: cover !important;
+  height: auto !important;
   display: block !important;
 }
 
