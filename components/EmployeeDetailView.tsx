@@ -354,7 +354,7 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
 
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-zinc-50 font-sans">
+      <div className="flex flex-1 min-h-[60vh] md:h-screen items-center justify-center bg-zinc-50 font-sans">
         <div className="flex flex-col items-center gap-2">
           <RefreshCw className="h-6 w-6 animate-spin text-emerald-600" />
           <span className="text-xs text-zinc-500 font-mono">Loading employee profile...</span>
@@ -365,7 +365,7 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
 
   if (!employee) {
     return (
-      <div className="flex h-screen flex-col items-center justify-center bg-zinc-50 p-6 text-center font-sans">
+      <div className="flex flex-1 min-h-[60vh] md:h-screen flex-col items-center justify-center bg-zinc-50 p-6 text-center font-sans">
         <AlertCircle className="h-10 w-10 text-zinc-400 mb-2" />
         <h2 className="text-base font-bold text-zinc-900">Employee Not Found</h2>
         <p className="text-xs text-zinc-500 mt-1 max-w-sm">
@@ -383,11 +383,11 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
   }
 
   return (
-    <div className="flex h-screen flex-col bg-zinc-50 font-sans text-zinc-900 select-none">
+    <div className="flex flex-1 min-h-0 md:h-screen flex-col bg-zinc-50 font-sans text-zinc-900 select-none">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       {/* Top Breadcrumb & Header Bar */}
-      <div className="border-b border-zinc-200 bg-white px-6 py-4">
+      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <Link
@@ -461,7 +461,7 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
         </div>
 
         {/* Tab Navigation */}
-        <div className="mt-4 flex items-center gap-2 border-b border-zinc-200 text-xs font-medium">
+        <div className="mt-4 flex items-center gap-2 border-b border-zinc-200 text-xs font-medium overflow-x-auto whitespace-nowrap">
           <button
             onClick={() => setActiveTab("profile")}
             className={`flex items-center gap-2 pb-2.5 px-3 border-b-2 font-semibold transition-colors cursor-pointer ${
@@ -506,7 +506,7 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
       </div>
 
       {/* Main Tab Content */}
-      <div className="flex-1 overflow-y-auto p-6">
+      <div className="flex-1 md:overflow-y-auto p-3 sm:p-6">
         {/* ================= TAB 1: PROFILE & KYC DETAILS ================= */}
         {activeTab === "profile" && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 max-w-6xl">
@@ -930,7 +930,25 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
                             No installment payments recorded yet for this advance.
                           </p>
                         ) : (
-                          <div className="overflow-x-auto">
+                          <>
+                          {/* Mobile Installment Cards */}
+                          <div className="md:hidden space-y-2">
+                            {adv.installments.map((inst) => (
+                              <div key={inst.id} className="rounded-lg border border-zinc-200 bg-white p-2.5 flex items-center justify-between gap-2 text-xs">
+                                <div>
+                                  <span className="font-mono text-zinc-500">#{inst.installmentNo}</span>
+                                  <span className="mx-1.5 text-zinc-300">•</span>
+                                  <span className="font-mono text-zinc-700">{inst.paidDate}</span>
+                                  <p className="text-[11px] capitalize text-zinc-500 mt-0.5">
+                                    {inst.paymentMethod.replace("_", " ")} {inst.remarks ? `— ${inst.remarks}` : ""}
+                                  </p>
+                                </div>
+                                <span className="font-mono font-bold text-emerald-700 shrink-0">{formatINR(inst.amount)}</span>
+                              </div>
+                            ))}
+                          </div>
+
+                          <div className="hidden md:block overflow-x-auto">
                             <table className="w-full text-left text-xs text-zinc-700">
                               <thead>
                                 <tr className="text-[10px] uppercase font-semibold text-zinc-400 border-b border-zinc-200">
@@ -958,6 +976,7 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
                               </tbody>
                             </table>
                           </div>
+                          </>
                         )}
                       </div>
                     </div>
@@ -999,7 +1018,30 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
               </div>
             ) : (
               <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xs">
-                <table className="w-full text-left text-xs text-zinc-700">
+                {/* Mobile Attendance Cards */}
+                <div className="md:hidden p-3 space-y-2 bg-zinc-50/40">
+                  {attendanceRecords.map((rec) => (
+                    <div key={rec.id} className="rounded-xl border border-zinc-200 bg-white p-3 flex items-center justify-between gap-2 text-xs">
+                      <div>
+                        <p className="font-mono font-semibold text-zinc-900">{rec.date}</p>
+                        <p className="text-[11px] text-zinc-500 mt-0.5">
+                          {rec.markedBy === "qr_scanner" ? "QR Scanner" : "Manual Sheet"} • {rec.markedAt ? new Date(rec.markedAt).toLocaleTimeString() : "—"}
+                        </p>
+                      </div>
+                      <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold shrink-0 ${
+                        rec.status === "present"
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          : rec.status === "half_day"
+                            ? "bg-amber-50 text-amber-700 border-amber-200"
+                            : "bg-rose-50 text-rose-700 border-rose-200"
+                      }`}>
+                        {rec.status === "present" ? "PRESENT" : rec.status === "half_day" ? "HALF DAY" : "ABSENT"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <table className="hidden md:table w-full text-left text-xs text-zinc-700">
                   <thead className="bg-zinc-50 text-[10px] font-semibold uppercase text-zinc-500 border-b border-zinc-200">
                     <tr>
                       <th className="px-4 py-2.5">Date</th>

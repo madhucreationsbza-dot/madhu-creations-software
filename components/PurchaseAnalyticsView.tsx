@@ -543,9 +543,9 @@ export default function PurchaseAnalyticsView() {
   };
 
   return (
-    <div className="flex-1 flex flex-col h-[calc(100vh-3rem)] overflow-y-auto bg-zinc-50/40 select-none font-sans">
+    <div className="flex-1 flex flex-col min-h-0 md:h-[calc(100vh-3rem)] md:overflow-y-auto bg-zinc-50/40 select-none font-sans">
       {/* Header */}
-      <div className="sticky top-0 z-20 border-b border-zinc-200 bg-white px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div className="md:sticky md:top-0 z-20 border-b border-zinc-200 bg-white px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-xs text-zinc-500 mb-0.5">
             <span>Purchase Manager</span>
@@ -597,7 +597,7 @@ export default function PurchaseAnalyticsView() {
       </div>
 
       {/* Filters Toolbar */}
-      <div className="border-b border-zinc-200 bg-white px-6 py-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <div>
           <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">
             Month
@@ -911,12 +911,60 @@ export default function PurchaseAnalyticsView() {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          <div>
             {supplierRows.length === 0 ? (
               <div className="py-12 text-center text-xs text-zinc-400">
                 No supplier purchases match the selected filters.
               </div>
             ) : (
+              <>
+              {/* Mobile Card View */}
+              <div className="md:hidden p-3 space-y-2.5 bg-zinc-50/40">
+                {supplierRows.map((s) => {
+                  const sharePct =
+                    kpis.totalSpend > 0 ? (s.purValue / kpis.totalSpend) * 100 : 0;
+                  return (
+                    <div key={s.key} className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-2xs space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-zinc-900 truncate">{s.supplierName}</p>
+                          {s.mobile && (
+                            <p className="text-[11px] font-mono text-zinc-400">{s.mobile}</p>
+                          )}
+                        </div>
+                        <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold shrink-0 ${
+                          s.isThirdParty
+                            ? "bg-amber-50 border-amber-200 text-amber-700"
+                            : "bg-zinc-100 border-zinc-200 text-zinc-600"
+                        }`}>
+                          {s.isThirdParty ? `3rd Party (${s.commissionRate}%)` : "Direct"}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-zinc-100">
+                        <div>
+                          <span className="text-[10px] text-zinc-500 block">Purchase Value</span>
+                          <span className="font-mono font-bold text-[#107548]">{formatCurrency(s.purValue)}</span>
+                          <span className="ml-1 text-[10px] font-mono text-zinc-400">({sharePct.toFixed(1)}%)</span>
+                        </div>
+                        <div className="text-right">
+                          <span className="text-[10px] text-zinc-500 block">Commission</span>
+                          <span className="font-mono font-bold text-amber-700">
+                            {s.commissionAmount > 0 ? formatCurrency(s.commissionAmount) : "—"}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between text-[11px] font-mono text-zinc-500 pt-2 border-t border-zinc-100">
+                        <span>{s.billCount} bills / {s.lineCount} rows</span>
+                        <span>In +{s.inQty} / Out -{s.outQty} • Net {s.netQty}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead className="bg-zinc-50 border-b border-zinc-200 font-mono text-[10px] uppercase tracking-wider text-zinc-600">
                   <tr>
@@ -980,6 +1028,8 @@ export default function PurchaseAnalyticsView() {
                   })}
                 </tbody>
               </table>
+              </div>
+              </>
             )}
           </div>
         </div>

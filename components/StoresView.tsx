@@ -252,9 +252,9 @@ export default function StoresView() {
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
   return (
-    <div className="flex-1 flex flex-col h-[calc(100vh-3rem)] overflow-hidden bg-white select-none">
+    <div className="flex-1 flex flex-col min-h-0 md:h-[calc(100vh-3rem)] md:overflow-hidden bg-white select-none">
       {/* Top Header Bar matching Supabase Studio */}
-      <div className="border-b border-zinc-200 bg-white px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-xs text-zinc-500 mb-1">
             <span>Inventory & Locations</span>
@@ -308,7 +308,7 @@ export default function StoresView() {
       </div>
 
       {/* Table Toolbar */}
-      <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-2 bg-white text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-4 py-2 bg-white text-xs">
         <div className="flex items-center gap-2 flex-1 max-w-sm">
           <div className="relative w-full">
             <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-zinc-400" />
@@ -330,7 +330,7 @@ export default function StoresView() {
       </div>
 
       {/* Stores Data Table */}
-      <div className="flex-1 overflow-auto bg-white">
+      <div className="flex-1 md:overflow-auto bg-white">
         {loading ? (
           <div className="flex flex-col items-center justify-center h-64 gap-3 text-zinc-400">
             <RefreshCw className="h-6 w-6 animate-spin text-emerald-600" />
@@ -356,7 +356,113 @@ export default function StoresView() {
             )}
           </div>
         ) : (
-          <table className="w-full text-left text-xs border-collapse">
+          <>
+          {/* Mobile Card View */}
+          <div className="md:hidden p-3 space-y-2.5 bg-zinc-50/40">
+            {displayedStores.map((s) => (
+              <div key={s.id} className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-2xs space-y-2.5">
+                {editingStore?.id === s.id ? (
+                  <div className="space-y-2">
+                    <input
+                      type="text"
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      placeholder="Store name"
+                      className="rounded-lg border border-emerald-500 px-2.5 py-1.5 text-xs text-zinc-900 focus:outline-hidden w-full"
+                      autoFocus
+                    />
+                    <input
+                      type="text"
+                      value={editMobile}
+                      onChange={(e) => setEditMobile(e.target.value)}
+                      placeholder="Mobile number"
+                      className="rounded-lg border border-emerald-500 px-2.5 py-1.5 text-xs text-zinc-900 focus:outline-hidden w-full"
+                    />
+                    <input
+                      type="text"
+                      value={editAddress}
+                      onChange={(e) => setEditAddress(e.target.value)}
+                      placeholder="Address"
+                      className="rounded-lg border border-emerald-500 px-2.5 py-1.5 text-xs text-zinc-900 focus:outline-hidden w-full"
+                    />
+                    <div className="flex items-center justify-end gap-1.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => handleUpdateStore(s.id)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 text-white px-3 py-1.5 text-xs font-medium cursor-pointer"
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                        <span>Save</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingStore(null)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-zinc-200 text-zinc-700 px-3 py-1.5 text-xs font-medium cursor-pointer"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                        <span>Cancel</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <Building2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                          <p className="text-sm font-semibold text-zinc-900 truncate">{s.name}</p>
+                        </div>
+                        <div className="mt-1 space-y-0.5 text-xs text-zinc-600">
+                          <div className="flex items-center gap-1.5 font-mono">
+                            <Phone className="h-3 w-3 text-zinc-400 shrink-0" />
+                            <span>{s.mobile}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 text-zinc-500">
+                            <MapPin className="h-3 w-3 text-zinc-400 shrink-0" />
+                            <span className="truncate">{s.address}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/60 shrink-0">
+                        {s.status || "Active"}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-zinc-100">
+                      <span className="text-[10px] font-mono text-zinc-400">
+                        {s.createdAt ? new Date(s.createdAt).toLocaleDateString() : "—"}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingStore(s);
+                            setEditName(s.name);
+                            setEditMobile(s.mobile);
+                            setEditAddress(s.address);
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 cursor-pointer"
+                        >
+                          <Edit3 className="h-3 w-3" />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteStore(s.id, s.name)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 cursor-pointer"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          <span>Delete</span>
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <table className="hidden md:table w-full text-left text-xs border-collapse">
             <thead className="sticky top-0 bg-zinc-50/95 backdrop-blur-xs border-b border-zinc-200 text-zinc-500 font-medium">
               <tr>
                 <th className="w-10 px-3 py-2 text-center border-r border-zinc-200/60">
@@ -510,11 +616,12 @@ export default function StoresView() {
               ))}
             </tbody>
           </table>
+          </>
         )}
       </div>
 
       {/* Pagination Footer */}
-      <div className="border-t border-zinc-200 px-4 py-2 bg-zinc-50 flex items-center justify-between text-xs text-zinc-500 font-mono">
+      <div className="border-t border-zinc-200 px-4 py-2 bg-zinc-50 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 font-mono">
         <div className="flex items-center gap-3">
           <span>Page {currentPage} of {totalPages}</span>
           <span className="text-zinc-300">|</span>

@@ -322,9 +322,9 @@ export default function CustomersView() {
   });
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-white select-none">
+    <div className="flex-1 flex flex-col min-h-0 md:h-full md:overflow-hidden bg-white select-none">
       {/* Top Header Bar matching ProductsView */}
-      <div className="border-b border-zinc-200 bg-white px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-xs text-zinc-500 mb-1">
             <span>Customer Manager</span>
@@ -387,7 +387,7 @@ export default function CustomersView() {
       </div>
 
       {/* Table Toolbar matching ProductsView */}
-      <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-2 bg-white text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-4 py-2 bg-white text-xs">
         <div className="flex items-center gap-2 flex-1 max-w-sm">
           <div className="relative w-full">
             <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-zinc-400" />
@@ -409,7 +409,7 @@ export default function CustomersView() {
       </div>
 
       {/* Customers Data Table matching ProductsView */}
-      <div className="flex-1 overflow-auto bg-white">
+      <div className="flex-1 md:overflow-auto bg-white">
         {loading ? (
           <div className="flex flex-col items-center justify-center h-64 gap-3 text-zinc-400">
             <RefreshCw className="h-6 w-6 animate-spin text-emerald-600" />
@@ -435,7 +435,103 @@ export default function CustomersView() {
             )}
           </div>
         ) : (
-          <table className="w-full min-w-[1050px] text-left text-xs border-collapse">
+          <>
+          {/* Mobile Card View */}
+          <div className="md:hidden p-3 space-y-2.5 bg-zinc-50/40">
+            {displayedCustomers.map((c) => (
+              <div key={c.id} className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-2xs space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="h-9 w-9 rounded-full bg-zinc-100 border border-zinc-200 flex items-center justify-center text-zinc-700 font-bold text-xs uppercase shrink-0">
+                      {c.customerName ? c.customerName.charAt(0) : <Users className="h-4 w-4 text-zinc-400" />}
+                    </div>
+                    <div className="min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditModal(c)}
+                        className="text-sm font-semibold text-zinc-900 hover:text-emerald-700 truncate block text-left cursor-pointer"
+                      >
+                        {c.customerName}
+                      </button>
+                      <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[10px] font-mono">
+                        {c.customerCode && (
+                          <span className="rounded bg-zinc-100 px-1.5 py-0.2 border border-zinc-200 text-zinc-700 font-semibold">
+                            {c.customerCode}
+                          </span>
+                        )}
+                        {c.cardNo && (
+                          <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold bg-emerald-50 border border-emerald-200/60 px-1.5 py-0.2 rounded">
+                            <CreditCard className="h-2.5 w-2.5" />
+                            {c.cardNo}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-end gap-1 shrink-0">
+                    {c.inactive ? (
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-zinc-100 text-zinc-600 border border-zinc-200">
+                        Inactive
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+                        Active
+                      </span>
+                    )}
+                    {c.stopCredit && (
+                      <span className="rounded bg-rose-50 text-rose-700 border border-rose-200 px-1 text-[9px] font-semibold">
+                        STOP CREDIT
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-zinc-100">
+                  <div>
+                    <span className="text-[10px] text-zinc-400 block">Contact & Location</span>
+                    <p className="font-mono text-zinc-800">{c.mobile || "—"}</p>
+                    <p className="text-[11px] text-zinc-500 truncate">{c.city || "—"} • {c.branch}</p>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] text-zinc-400 block">Credit Balance / Limit</span>
+                    <p className="font-mono font-bold text-emerald-700">₹{(c.opCreditBalance || 0).toFixed(2)}</p>
+                    <p className="font-mono text-[10px] text-zinc-500">Limit: ₹{(c.creditLimit || 0).toLocaleString("en-IN")}</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-zinc-100">
+                  <span className="inline-flex items-center gap-1 rounded bg-zinc-100 text-zinc-700 px-1.5 py-0.5 text-[10px] font-medium">
+                    <Tag className="h-2.5 w-2.5 text-zinc-400" />
+                    {c.group || "General Retail"}
+                  </span>
+                  {isEditable ? (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditModal(c)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 cursor-pointer"
+                      >
+                        <Edit3 className="h-3 w-3" />
+                        <span>Edit</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteCustomer(c.id, c.customerName)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 cursor-pointer"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        <span>Delete</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="text-[10px] text-zinc-400">View only</span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <table className="hidden md:table w-full min-w-[1050px] text-left text-xs border-collapse">
             <thead className="sticky top-0 bg-zinc-50 border-b border-zinc-200 text-zinc-500 font-medium whitespace-nowrap z-10">
               <tr>
                 <th className="w-10 px-3 py-2 text-center border-r border-zinc-200/60">
@@ -603,11 +699,12 @@ export default function CustomersView() {
               ))}
             </tbody>
           </table>
+          </>
         )}
       </div>
 
       {/* Pagination Footer matching ProductsView */}
-      <div className="border-t border-zinc-200 px-4 py-2 bg-zinc-50 flex items-center justify-between text-xs text-zinc-500 font-mono">
+      <div className="border-t border-zinc-200 px-4 py-2 bg-zinc-50 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 font-mono">
         <div className="flex items-center gap-3">
           <span>Page {currentPage} of {totalPages}</span>
           <span className="text-zinc-300">|</span>

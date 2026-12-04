@@ -555,14 +555,14 @@ export default function EmployeesView() {
   };
 
   return (
-    <div className="flex h-screen flex-col bg-zinc-50 font-sans text-zinc-900 select-none">
+    <div className="flex flex-1 min-h-0 md:h-screen flex-col bg-zinc-50 font-sans text-zinc-900 select-none">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       {/* Top Header Bar */}
-      <div className="border-b border-zinc-200 bg-white px-6 py-4">
+      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200">
                 <Users className="h-4 w-4" />
               </div>
@@ -578,7 +578,7 @@ export default function EmployeesView() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/employees/scan"
               className="flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50/80 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 cursor-pointer transition-colors shadow-xs"
@@ -760,7 +760,7 @@ export default function EmployeesView() {
       </div>
 
       {/* Main Table Content */}
-      <div className="flex-1 overflow-y-auto px-6 py-4">
+      <div className="flex-1 md:overflow-y-auto px-3 sm:px-6 py-4">
         {loading ? (
           <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white">
             <RefreshCw className="h-6 w-6 animate-spin text-emerald-600" />
@@ -798,7 +798,98 @@ export default function EmployeesView() {
           </div>
         ) : (
           <div className="overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-xs">
-            <div className="overflow-x-auto">
+            {/* Mobile Card View */}
+            <div className="md:hidden p-3 space-y-2.5 bg-zinc-50/40">
+              {filteredEmployees.map((emp) => (
+                <div key={emp.id} className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-2xs space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      {emp.profilePicUrl ? (
+                        <img
+                          src={emp.profilePicUrl}
+                          alt={emp.name}
+                          className="h-10 w-10 rounded-full object-cover border border-zinc-200 shrink-0"
+                        />
+                      ) : (
+                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 text-emerald-800 font-bold border border-emerald-200 shrink-0">
+                          {emp.name.charAt(0).toUpperCase()}
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <Link
+                          href={`/employees/${emp.id}`}
+                          className="text-sm font-semibold text-zinc-900 hover:text-emerald-700 truncate block"
+                        >
+                          {emp.name}
+                        </Link>
+                        <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                          <span className="rounded bg-zinc-100 px-1.5 py-0.2 text-[10px] font-mono font-bold text-zinc-700 border border-zinc-200">
+                            ID: {emp.employeeId}
+                          </span>
+                          <span className="text-[11px] text-zinc-500 truncate">{emp.role}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize shrink-0 ${
+                      emp.status === "active"
+                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                        : "bg-zinc-100 text-zinc-600 border border-zinc-200"
+                    }`}>
+                      <span className={`h-1.5 w-1.5 rounded-full ${emp.status === "active" ? "bg-emerald-600" : "bg-zinc-400"}`} />
+                      {emp.status}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-zinc-100">
+                    <div>
+                      <span className="text-[10px] text-zinc-400 block">Store & Mobile</span>
+                      <p className="font-medium text-zinc-800 truncate">{emp.store}</p>
+                      <p className="font-mono text-[11px] text-zinc-500">{emp.mobile}</p>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[10px] text-zinc-400 block">Compensation</span>
+                      <p className="font-mono font-bold text-zinc-900">{formatINR(emp.salary)}</p>
+                      <span className="inline-block rounded px-1.5 py-0.2 text-[9px] font-semibold uppercase bg-zinc-100 text-zinc-600 border border-zinc-200">
+                        {emp.wageType === "monthly" ? "Monthly" : "Daily"}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-zinc-100">
+                    <div className="text-[10px] text-zinc-500 truncate">
+                      {emp.city} {emp.aadharNumber ? `• KYC Verified` : ""}
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <Link
+                        href={`/employees/${emp.id}`}
+                        className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700"
+                      >
+                        <Eye className="h-3 w-3" />
+                        <span>View</span>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(emp)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 cursor-pointer"
+                      >
+                        <Edit3 className="h-3 w-3" />
+                        <span>Edit</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEmployeeToDelete(emp)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-xs font-medium text-rose-700 cursor-pointer"
+                        title="Delete Employee"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs text-zinc-700">
                 <thead className="border-b border-zinc-200 bg-zinc-50/75 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
                   <tr>
@@ -1046,7 +1137,7 @@ export default function EmployeesView() {
           <div className="relative w-full max-w-3xl rounded-xl border border-zinc-200 bg-white p-6 shadow-2xl my-6 max-h-[90vh] overflow-y-auto">
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-zinc-200 pb-3">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <div className="flex h-7 w-7 items-center justify-center rounded-md bg-emerald-50 text-emerald-600 border border-emerald-200">
                   <UserPlus className="h-4 w-4" />
                 </div>
@@ -1314,7 +1405,7 @@ export default function EmployeesView() {
                     <label className="block text-xs text-zinc-600 mb-1">
                       Aadhar Front Image
                     </label>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <input
                         type="file"
                         accept="image/*"
@@ -1349,7 +1440,7 @@ export default function EmployeesView() {
                     <label className="block text-xs text-zinc-600 mb-1">
                       Aadhar Back Image
                     </label>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <input
                         type="file"
                         accept="image/*"
@@ -1401,7 +1492,7 @@ export default function EmployeesView() {
                     <label className="block text-xs text-zinc-600 mb-1">
                       PAN Card Image
                     </label>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <input
                         type="file"
                         accept="image/*"

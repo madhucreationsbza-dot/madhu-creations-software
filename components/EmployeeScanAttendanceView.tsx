@@ -247,11 +247,11 @@ export default function EmployeeScanAttendanceView() {
   };
 
   return (
-    <div className="flex h-screen flex-col bg-zinc-50 font-sans text-zinc-900 select-none">
+    <div className="flex flex-1 min-h-0 md:h-screen flex-col bg-zinc-50 font-sans text-zinc-900 select-none">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       {/* Top Header Bar */}
-      <div className="border-b border-zinc-200 bg-white px-6 py-4">
+      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <Link
@@ -261,7 +261,7 @@ export default function EmployeeScanAttendanceView() {
               <ArrowLeft className="h-4 w-4" />
             </Link>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200">
                   <QrCode className="h-4 w-4" />
                 </div>
@@ -278,7 +278,7 @@ export default function EmployeeScanAttendanceView() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/employees/attendance"
               className="flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 shadow-xs"
@@ -298,13 +298,13 @@ export default function EmployeeScanAttendanceView() {
       </div>
 
       {/* Main Scanner Workspace */}
-      <div className="flex-1 overflow-y-auto p-6">
+      <div className="flex-1 md:overflow-y-auto p-3 sm:p-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 max-w-6xl mx-auto">
           {/* Left Column: Camera Viewfinder (7 cols) */}
           <div className="lg:col-span-7 space-y-4">
             <div className="rounded-2xl border-2 border-zinc-200 bg-white p-5 shadow-sm text-center">
               <div className="flex items-center justify-between border-b border-zinc-100 pb-3 mb-4">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Camera className="h-4 w-4 text-emerald-600" />
                   <span className="text-xs font-bold text-zinc-800 uppercase tracking-wider">
                     Optical QR Code Scanner
@@ -400,7 +400,7 @@ export default function EmployeeScanAttendanceView() {
             {lastScannedEmployee ? (
               <div className="rounded-2xl border-2 border-emerald-500 bg-emerald-50/50 p-5 shadow-md animate-in zoom-in-95 duration-200">
                 <div className="flex items-center justify-between pb-3 border-b border-emerald-200">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <CheckCircle2 className="h-5 w-5 text-emerald-600" />
                     <span className="text-xs font-bold text-emerald-950 uppercase tracking-wider">
                       ATTENDANCE RECORDED!
@@ -476,7 +476,7 @@ export default function EmployeeScanAttendanceView() {
                       key={item.id}
                       className="flex items-center justify-between rounded-lg border border-zinc-100 bg-zinc-50/80 p-2 text-xs"
                     >
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         {item.profilePicUrl ? (
                           <img src={item.profilePicUrl} alt="" className="h-7 w-7 rounded-full object-cover shrink-0" />
                         ) : (

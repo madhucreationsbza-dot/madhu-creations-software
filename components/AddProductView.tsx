@@ -169,9 +169,9 @@ export default function AddProductView() {
   };
 
   return (
-    <div className="flex-1 flex flex-col h-[calc(100vh-3rem)] overflow-y-auto bg-white font-sans select-none">
+    <div className="flex-1 flex flex-col min-h-0 md:h-[calc(100vh-3rem)] md:overflow-y-auto bg-white font-sans select-none">
       {/* Top Sticky Header Bar */}
-      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-zinc-200 bg-white px-6 py-3.5 shadow-2xs">
+      <div className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 bg-white px-4 sm:px-6 py-3.5 shadow-2xs">
         <div className="flex items-center gap-3">
           <Link
             href="/products"

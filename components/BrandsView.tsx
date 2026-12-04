@@ -255,9 +255,9 @@ export default function BrandsView() {
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
   return (
-    <div className="flex-1 flex flex-col h-[calc(100vh-3rem)] overflow-hidden bg-white select-none font-sans">
+    <div className="flex-1 flex flex-col min-h-0 md:h-[calc(100vh-3rem)] md:overflow-hidden bg-white select-none font-sans">
       {/* Top Header */}
-      <div className="border-b border-zinc-200 bg-white px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 text-xs text-zinc-500 mb-1">
             <span>Product Manager</span>
@@ -307,7 +307,7 @@ export default function BrandsView() {
       </div>
 
       {/* Table Toolbar */}
-      <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-2 bg-white text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-4 py-2 bg-white text-xs">
         <div className="flex items-center gap-2 flex-1 max-w-sm">
           <div className="relative w-full">
             <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-zinc-400" />
@@ -366,7 +366,100 @@ export default function BrandsView() {
             )}
           </div>
         ) : (
-          <table className="w-full text-left text-xs border-collapse">
+          <>
+            {/* Mobile Card-Based Brand List */}
+            <div className="md:hidden p-3 space-y-2.5 bg-zinc-50/50">
+              {displayedBrands.map((brand, idx) => (
+                <div
+                  key={brand.id}
+                  className="rounded-2xl border border-zinc-200 bg-white p-3.5 shadow-2xs space-y-2"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      {editingBrand?.id === brand.id ? (
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            value={editName}
+                            onChange={(e) => setEditName(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                void handleUpdateBrand(brand.id);
+                              } else if (e.key === "Escape") {
+                                setEditingBrand(null);
+                              }
+                            }}
+                            className="flex-1 rounded-lg border border-emerald-500 px-2.5 py-1 text-xs font-sans text-zinc-900 focus:outline-hidden"
+                            autoFocus
+                          />
+                          <button
+                            type="button"
+                            onClick={() => void handleUpdateBrand(brand.id)}
+                            className="rounded-lg p-1.5 bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer"
+                            title="Save"
+                          >
+                            <Check className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingBrand(null)}
+                            className="rounded-lg p-1.5 bg-zinc-200 text-zinc-600 hover:bg-zinc-300 cursor-pointer"
+                            title="Cancel"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/70 shrink-0">
+                            <Award className="h-4 w-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-sm font-bold text-zinc-900 truncate">
+                              {brand.name}
+                            </div>
+                            <div className="text-[10px] font-mono text-zinc-400">
+                              #{(currentPage - 1) * PAGE_SIZE + idx + 1} ·{" "}
+                              {brand.createdAt ? new Date(brand.createdAt).toLocaleDateString() : "—"}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/60 shrink-0">
+                      {brand.status || "Active"}
+                    </span>
+                  </div>
+
+                  {isEditable && editingBrand?.id !== brand.id && (
+                    <div className="flex items-center justify-end gap-1.5 pt-1 border-t border-zinc-100">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingBrand(brand);
+                          setEditName(brand.name);
+                        }}
+                        className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer inline-flex items-center gap-1"
+                      >
+                        <Edit3 className="h-3 w-3" />
+                        <span>Edit</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeletingBrand(brand)}
+                        className="rounded-lg border border-zinc-200 bg-white p-1.5 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                        title="Delete brand"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <table className="hidden md:table w-full text-left text-xs border-collapse">
             <thead className="sticky top-0 bg-zinc-50/95 backdrop-blur-xs border-b border-zinc-200 text-zinc-500 font-medium">
               <tr>
                 <th className="w-12 px-3 py-2 text-center border-r border-zinc-200/60 font-mono text-[10px]">
@@ -486,11 +579,12 @@ export default function BrandsView() {
               ))}
             </tbody>
           </table>
+          </>
         )}
       </div>
 
       {/* Pagination Footer (24 items limit) */}
-      <div className="border-t border-zinc-200 px-4 py-2 bg-zinc-50 flex items-center justify-between text-xs text-zinc-500 font-mono">
+      <div className="border-t border-zinc-200 px-4 py-2 bg-zinc-50 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 font-mono">
         <div className="flex items-center gap-3">
           <span>
             Page {currentPage} of {totalPages}

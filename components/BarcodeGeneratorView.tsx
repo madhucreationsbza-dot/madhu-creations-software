@@ -798,11 +798,11 @@ export default function BarcodeGeneratorView() {
     printDriverMode === "browser" ? "browser" : printerState.commandLanguage;
 
   return (
-    <div className="flex flex-col h-full bg-zinc-50/40 font-sans">
+    <div className="flex flex-col min-h-0 md:h-full bg-zinc-50/40 font-sans">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       {/* Page Header */}
-      <div className="border-b border-zinc-200 bg-white px-6 py-4">
+      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 border border-emerald-200 text-[#107548]">
@@ -849,7 +849,7 @@ export default function BarcodeGeneratorView() {
       </div>
 
       {/* Dedicated Barcode Sticker Printer Bar (Completely Separate from POS Bill Printer) */}
-      <div className="border-b border-zinc-200 bg-zinc-50/80 px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div className="border-b border-zinc-200 bg-zinc-50/80 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           {printerState.isConnected ? (
             <div className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs">
@@ -961,7 +961,7 @@ export default function BarcodeGeneratorView() {
       />
 
       {/* Main Content */}
-      <div className="flex-1 overflow-y-auto p-6">
+      <div className="flex-1 md:overflow-y-auto p-3 sm:p-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Panel: Search Product, Sticker Fields, Columns & Stickers Count */}
           <div className="lg:col-span-6 space-y-5">

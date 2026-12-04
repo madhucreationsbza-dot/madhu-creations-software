@@ -246,9 +246,9 @@ export default function StoreRoomView() {
   const selectedStoreName = storeOptions.find((s) => s.id === selectedStoreId)?.name || "Store Room";
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-white select-none">
+    <div className="flex-1 flex flex-col min-h-0 md:h-full md:overflow-hidden bg-white select-none">
       {/* Top Header Bar */}
-      <div className="border-b border-zinc-200 bg-white px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-xs text-zinc-500 mb-1">
             <span>Stock Manager</span>
@@ -350,7 +350,7 @@ export default function StoreRoomView() {
       </div>
 
       {/* Store Room Data Table */}
-      <div className="flex-1 overflow-auto bg-white">
+      <div className="flex-1 md:overflow-auto bg-white">
         {loading ? (
           <div className="flex flex-col items-center justify-center h-64 gap-3 text-zinc-400">
             <RefreshCw className="h-6 w-6 animate-spin text-emerald-600" />
@@ -367,7 +367,65 @@ export default function StoreRoomView() {
             </p>
           </div>
         ) : (
-          <table className="w-full min-w-[950px] text-left text-xs border-collapse">
+          <>
+          {/* Mobile Card View */}
+          <div className="md:hidden p-3 space-y-2.5 bg-zinc-50/40">
+            {filteredItems.map((item) => {
+              const isLowFloor = item.floorStock <= item.minThreshold;
+              return (
+                <div key={item.id} className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-2xs space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-zinc-900 truncate">{item.title}</p>
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[10px]">
+                        <span className="text-zinc-500">{item.categoryName}</span>
+                        {item.shortcode && (
+                          <span className="rounded bg-zinc-100 border border-zinc-200 px-1 py-0.2 font-mono text-zinc-600 font-semibold">
+                            {item.shortcode}
+                          </span>
+                        )}
+                        {item.barcode && (
+                          <span className="font-mono text-emerald-700 font-semibold bg-emerald-50 border border-emerald-200/60 px-1.5 py-0.5 rounded">
+                            {item.barcode}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <span className="inline-flex items-center gap-1 rounded bg-zinc-100 border border-zinc-200 px-2 py-0.5 text-[10px] font-mono font-semibold text-zinc-700 shrink-0">
+                      {item.binLocation}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-zinc-100">
+                    <div className="rounded-lg bg-zinc-50 border border-zinc-200/70 px-2.5 py-1.5">
+                      <span className="text-[10px] text-zinc-500 block">Backroom Qty</span>
+                      <span className="font-mono text-sm font-bold text-zinc-900">{item.storeRoomStock} units</span>
+                    </div>
+                    <div className={`rounded-lg border px-2.5 py-1.5 ${isLowFloor ? "bg-amber-50 border-amber-200" : "bg-emerald-50/60 border-emerald-200/70"}`}>
+                      <span className="text-[10px] text-zinc-500 block">Floor Display</span>
+                      <span className={`font-mono text-sm font-bold ${isLowFloor ? "text-amber-700" : "text-emerald-700"}`}>
+                        {item.floorStock} units
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-zinc-100">
+                    <span className="text-[11px] font-mono text-zinc-500">Min threshold: {item.minThreshold}</span>
+                    <button
+                      type="button"
+                      onClick={() => openMoveModal(item)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#107548] hover:bg-[#0e633d] text-white px-2.5 py-1.5 text-xs font-medium cursor-pointer"
+                    >
+                      <ArrowRightLeft className="h-3 w-3" />
+                      <span>Move Stock</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <table className="hidden md:table w-full min-w-[950px] text-left text-xs border-collapse">
             <thead className="sticky top-0 bg-zinc-50 border-b border-zinc-200 text-zinc-500 font-medium whitespace-nowrap z-10">
               <tr>
                 <th className="w-10 px-3 py-2 text-center border-r border-zinc-200/60">
@@ -493,6 +551,7 @@ export default function StoreRoomView() {
               })}
             </tbody>
           </table>
+          </>
         )}
       </div>
 

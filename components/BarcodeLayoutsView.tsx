@@ -342,11 +342,11 @@ export default function BarcodeLayoutsView() {
   ].filter(Boolean);
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-y-auto bg-zinc-50/40 font-sans select-none">
+    <div className="flex-1 flex flex-col min-h-0 md:h-full md:overflow-y-auto bg-zinc-50/40 font-sans select-none">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       {/* Header */}
-      <div className="border-b border-zinc-200 bg-white px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <Link
             href="/products/barcode"
@@ -382,7 +382,7 @@ export default function BarcodeLayoutsView() {
         </button>
       </div>
 
-      <div className="p-6 max-w-6xl w-full mx-auto space-y-6">
+      <div className="p-3 sm:p-6 max-w-6xl w-full mx-auto space-y-6">
         {/* Add / Edit Layout Form + Live Preview */}
         {isEditable && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

@@ -115,6 +115,11 @@ export function getRouteAccessLevel(
 ): "edit" | "view" | "none" {
   if (role === "admin") return "edit";
 
+  const norm = normalizePathname(pathname);
+  if (norm === "/profile" || norm.startsWith("/profile/")) {
+    return "view";
+  }
+
   const resolved = resolvePageKeyForPath(pathname);
   if (!resolved) return "none";
   if (resolved.adminOnly) return "none";

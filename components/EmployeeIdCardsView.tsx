@@ -333,11 +333,11 @@ export default function EmployeeIdCardsView() {
   };
 
   return (
-    <div className="flex h-screen flex-col bg-zinc-50 font-sans text-zinc-900 select-none">
+    <div className="flex flex-1 min-h-0 md:h-screen flex-col bg-zinc-50 font-sans text-zinc-900 select-none">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       {/* Top Header Bar */}
-      <div className="border-b border-zinc-200 bg-white px-6 py-4 print:hidden">
+      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-4 print:hidden">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <Link
@@ -347,7 +347,7 @@ export default function EmployeeIdCardsView() {
               <ArrowLeft className="h-4 w-4" />
             </Link>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200">
                   <CreditCard className="h-4 w-4" />
                 </div>
@@ -364,7 +364,7 @@ export default function EmployeeIdCardsView() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={handleDownloadAllCards}
               disabled={downloadingAll || loading || filteredEmployees.length === 0}
@@ -393,8 +393,8 @@ export default function EmployeeIdCardsView() {
         </div>
 
         {/* Filter bar */}
-        <div className="mt-3 flex items-center justify-between">
-          <div className="relative w-72">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="relative w-full sm:w-72">
             <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
             <input
               type="text"
@@ -412,7 +412,7 @@ export default function EmployeeIdCardsView() {
       </div>
 
       {/* ID Cards Grid */}
-      <div className="flex-1 overflow-y-auto p-6 print:p-0 print:overflow-visible">
+      <div className="flex-1 md:overflow-y-auto p-4 sm:p-6 print:p-0 print:overflow-visible">
         {loading ? (
           <div className="flex h-64 flex-col items-center justify-center gap-2">
             <RefreshCw className="h-6 w-6 animate-spin text-emerald-600" />

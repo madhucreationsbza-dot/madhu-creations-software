@@ -653,11 +653,11 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
   const totalExchangeUnits = exchangesList.reduce((s, e) => s + (e.totalQuantity || 0), 0);
 
   return (
-    <div className="flex flex-col h-full bg-zinc-50/40 font-sans">
+    <div className="flex flex-col min-h-0 md:h-full bg-zinc-50/40 font-sans">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       {/* Header */}
-      <div className="border-b border-zinc-200 bg-white px-6 py-4">
+      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 border border-emerald-200 text-[#107548]">
@@ -838,7 +838,7 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
       </div>
 
       {/* Main List Table */}
-      <div className="flex-1 overflow-auto p-6">
+      <div className="flex-1 md:overflow-auto p-3 sm:p-6">
         <div className="rounded-xl border border-zinc-200 bg-white shadow-2xs overflow-hidden">
           {loading ? (
             <div className="py-16 flex flex-col items-center justify-center gap-2 text-xs text-zinc-500">
@@ -862,7 +862,96 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            {/* Mobile Card View */}
+            <div className="md:hidden p-3 space-y-2.5 bg-zinc-50/40">
+              {activeRows.map((row) => {
+                const isExcRow = "exchangeNo" in row;
+                const refNo = isExcRow ? row.exchangeNo : row.returnNo;
+                const amount = isExcRow ? row.exchangeValue : row.totalAmount;
+                return (
+                  <div key={row.id} className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-2xs space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="font-mono text-xs font-bold text-zinc-900">{refNo}</p>
+                        <p className="text-[11px] font-mono text-zinc-500 mt-0.5">
+                          Bill {row.billNo} • {new Date(row.timestamp || row.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+                        </p>
+                      </div>
+                      <p className="font-mono text-sm font-bold text-zinc-900 shrink-0">{formatCurrency(amount)}</p>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-zinc-900 truncate">{row.customerName}</p>
+                        <p className="text-[11px] font-mono text-zinc-500">{row.customerMobile || "Walk-in"}</p>
+                      </div>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-semibold text-[#107548] shrink-0">
+                        <PackageCheck className="h-3 w-3" />
+                        +{row.totalQuantity} Restocked
+                      </span>
+                    </div>
+
+                    <div className="rounded-lg bg-zinc-50 border border-zinc-100 px-2.5 py-2 space-y-0.5 text-[11px]">
+                      {(row.items || []).map((item, idx) => (
+                        <div key={idx} className="truncate text-zinc-700">
+                          <span className="font-semibold">{item.title}</span>{" "}
+                          <span className="font-mono text-zinc-500">× {item.quantity}</span>
+                        </div>
+                      ))}
+                      <p className="text-[10px] text-zinc-500 pt-0.5">Reason: {row.reason}</p>
+                    </div>
+
+                    {isExchange && isExcRow && (
+                      <div>
+                        {row.status === "available" ? (
+                          <span className="inline-flex items-center rounded-full bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+                            Available for POS
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center rounded-full bg-zinc-100 border border-zinc-200 px-2 py-0.5 text-[10px] font-semibold text-zinc-600">
+                            Redeemed {row.redeemedBillNo ? `(${row.redeemedBillNo})` : ""}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-end gap-1.5 pt-2 border-t border-zinc-100">
+                      <button
+                        type="button"
+                        onClick={() => setViewingRecord(row)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 cursor-pointer"
+                      >
+                        <Eye className="h-3 w-3" />
+                        <span>View</span>
+                      </button>
+                      {isEditable && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => void openEditModal(row)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 cursor-pointer"
+                          >
+                            <Edit3 className="h-3 w-3" />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeletingRecord(row)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 cursor-pointer"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            <span>Delete</span>
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-zinc-200 bg-zinc-50/80 text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">
@@ -990,6 +1079,7 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </div>
       </div>

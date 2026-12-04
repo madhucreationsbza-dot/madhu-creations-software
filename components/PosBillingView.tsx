@@ -1074,11 +1074,11 @@ export default function PosBillingView() {
   const missingEmployeeCount = cartItems.filter((item) => !item.employeeDocId).length;
 
   return (
-    <div className="flex flex-1 h-full flex-col bg-white font-sans text-zinc-900 select-none overflow-hidden">
+    <div className="flex flex-1 flex-col lg:h-full bg-white font-sans text-zinc-900 select-none lg:overflow-hidden">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       {/* Top Page Header matching Products / Customers / Sales design language */}
-      <div className="border-b border-zinc-200 bg-white px-6 py-3.5 flex flex-wrap items-center justify-between gap-4 shrink-0">
+      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div>
           <div className="flex items-center gap-2 text-xs text-zinc-500 mb-1">
             <span>Sales Manager</span>
@@ -1147,10 +1147,10 @@ export default function PosBillingView() {
         </div>
       </div>
 
-      {/* Main Content Area (Split Screen) */}
-      <div className="flex-1 flex min-h-0 overflow-hidden">
+      {/* Main Content Area (Split Screen on Desktop, Stacked App Layout on Mobile) */}
+      <div className="flex-1 flex flex-col lg:flex-row lg:min-h-0 lg:overflow-hidden">
         {/* ================= LEFT SIDE: BARCODE SCANNER & ITEM CART ================= */}
-        <div className="flex-1 flex flex-col border-r border-zinc-200 bg-zinc-50/40 min-w-0 overflow-hidden">
+        <div className="flex-1 flex flex-col border-b lg:border-b-0 lg:border-r border-zinc-200 bg-zinc-50/40 min-w-0 lg:overflow-hidden">
           {/* Barcode & Product Search Bar */}
           <div className="px-4 py-3 bg-white border-b border-zinc-200 space-y-2 shrink-0">
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
@@ -1393,7 +1393,7 @@ export default function PosBillingView() {
         </div>
 
         {/* ================= RIGHT SIDE: CUSTOMER, COUPONS, PAYMENT & SETTLE ================= */}
-        <div className="w-[385px] shrink-0 bg-white flex flex-col justify-between min-h-0">
+        <div className="w-full lg:w-[385px] shrink-0 bg-white flex flex-col justify-between lg:min-h-0">
           <div className="flex-1 overflow-y-auto p-4 space-y-3.5">
             {/* 1. Customer Selection Card */}
             <div className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-3 space-y-2">

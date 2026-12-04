@@ -482,9 +482,9 @@ export default function InventoryStockView() {
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-white select-none">
+    <div className="flex-1 flex flex-col min-h-0 md:h-full md:overflow-hidden bg-white select-none">
       {/* Top Header Bar */}
-      <div className="border-b border-zinc-200 bg-white px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-xs text-zinc-500 mb-1">
             <span>Stock Manager</span>
@@ -574,7 +574,7 @@ export default function InventoryStockView() {
       </div>
 
       {/* Matrix Data Table */}
-      <div className="flex-1 overflow-auto bg-white">
+      <div className="flex-1 md:overflow-auto bg-white">
         {loading ? (
           <div className="flex flex-col items-center justify-center h-64 gap-3 text-zinc-400">
             <RefreshCw className="h-6 w-6 animate-spin text-emerald-600" />
@@ -591,7 +591,132 @@ export default function InventoryStockView() {
             </p>
           </div>
         ) : (
-          <table className="w-full min-w-[1050px] text-left text-xs border-collapse">
+          <>
+          {/* Mobile Card View */}
+          <div className="md:hidden p-3 space-y-2.5 bg-zinc-50/40">
+            {filteredProducts.map((p) => {
+              const isExpanded = expandedProductIds.has(p.id);
+              const hasVariants = !!p.hasVariants && Array.isArray(p.variants) && p.variants.length > 0;
+              const pTotal = p.totalStock ?? 0;
+
+              return (
+                <div key={p.id} className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-2xs space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-zinc-900 truncate">{p.title}</p>
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[10px]">
+                        <span className="inline-flex items-center gap-1 text-zinc-500">
+                          <Tag className="h-2.5 w-2.5" />
+                          {p.categoryName || "General"}
+                        </span>
+                        {p.barcode && (
+                          <span className="inline-flex items-center gap-1 font-mono text-emerald-700 font-semibold bg-emerald-50 border border-emerald-200/60 px-1.5 py-0.5 rounded">
+                            <BarcodeIcon className="h-2.5 w-2.5" />
+                            {p.barcode}
+                          </span>
+                        )}
+                        {p.shortcode && (
+                          <span className="rounded bg-zinc-100 px-1.5 py-0.5 border border-zinc-200 font-mono text-zinc-700 font-semibold">
+                            {p.shortcode}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <span className={`font-mono text-sm font-bold ${pTotal > 0 ? "text-emerald-700" : "text-rose-600"}`}>
+                        {pTotal}
+                      </span>
+                      <p className="text-[10px] text-zinc-400">units</p>
+                    </div>
+                  </div>
+
+                  {/* Location breakdown */}
+                  {locations.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-2 border-t border-zinc-100">
+                      {locations.map((loc) => {
+                        const locQty = hasVariants
+                          ? (p.variants || []).reduce((acc, v) => acc + getLocationStock(v.inventory, loc), 0)
+                          : getLocationStock(p.inventory, loc, p.totalStock);
+                        return (
+                          <button
+                            key={loc.id}
+                            type="button"
+                            onClick={() => {
+                              if (!hasVariants) {
+                                setAdjustLocationId(loc.id);
+                                openAdjustModal(p);
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-zinc-50 px-2 py-1 text-[10px] font-mono text-zinc-700"
+                          >
+                            <span className="font-sans text-zinc-500 truncate max-w-[90px]">{loc.name}:</span>
+                            <span className={locQty > 0 ? "font-bold text-zinc-900" : "text-zinc-400"}>{locQty}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-zinc-100">
+                    {hasVariants ? (
+                      <button
+                        type="button"
+                        onClick={() => toggleExpand(p.id)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-1 text-[11px] font-medium cursor-pointer"
+                      >
+                        {isExpanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+                        <span>{p.variants?.length} Variants</span>
+                      </button>
+                    ) : (
+                      <span />
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => openAdjustModal(p)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+                    >
+                      <Edit3 className="h-3 w-3" />
+                      <span>Adjust</span>
+                    </button>
+                  </div>
+
+                  {hasVariants && isExpanded && (
+                    <div className="space-y-1.5 pt-2 border-t border-zinc-100">
+                      {p.variants?.map((v) => {
+                        const vTotal = v.totalStock ?? calculateTotalStock(v.inventory, 0);
+                        return (
+                          <div key={v.id} className="rounded-lg bg-zinc-50 border border-zinc-200/80 px-2.5 py-2 flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-xs font-medium text-zinc-800 truncate">{v.name}</p>
+                              <div className="flex flex-wrap gap-1 mt-0.5 text-[10px] font-mono text-zinc-500">
+                                {v.barcode && <span>#{v.barcode}</span>}
+                                {v.size && <span>• {v.size}</span>}
+                                {v.color && <span>• {v.color}</span>}
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span className={`font-mono text-xs font-bold ${vTotal > 0 ? "text-emerald-700" : "text-rose-600"}`}>
+                                {vTotal}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => openAdjustModal(p, v)}
+                                className="rounded border border-zinc-200 bg-white px-2 py-0.5 text-[10px] font-medium text-zinc-700 cursor-pointer"
+                              >
+                                Adjust
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <table className="hidden md:table w-full min-w-[1050px] text-left text-xs border-collapse">
             <thead className="sticky top-0 bg-zinc-50 border-b border-zinc-200 text-zinc-600 font-medium z-10 whitespace-nowrap">
               <tr>
                 <th className="w-10 px-3 py-2 text-center border-r border-zinc-200/60">
@@ -878,11 +1003,12 @@ export default function InventoryStockView() {
               })}
             </tbody>
           </table>
+          </>
         )}
       </div>
 
       {/* Pagination Footer */}
-      <div className="border-t border-zinc-200 px-4 py-2 bg-zinc-50 flex items-center justify-between text-xs text-zinc-500 font-mono">
+      <div className="border-t border-zinc-200 px-4 py-2 bg-zinc-50 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 font-mono">
         <div className="flex items-center gap-3">
           <span>{PAGE_SIZE} rows / page</span>
           <span className="text-zinc-300">|</span>

@@ -284,9 +284,9 @@ export default function ProductsView() {
   const endItem = totalCount === 0 ? 0 : Math.min((currentPage - 1) * PAGE_SIZE + products.length, totalCount);
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-white select-none">
+    <div className="flex-1 flex flex-col min-h-0 md:h-full md:overflow-hidden bg-white select-none">
       {/* Top Header Bar */}
-      <div className="border-b border-zinc-200 bg-white px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 text-xs text-zinc-500 mb-1">
             <span>Product Manager</span>
@@ -398,7 +398,91 @@ export default function ProductsView() {
             )}
           </div>
         ) : (
-          <table className="w-full min-w-[780px] text-left text-xs border-collapse">
+          <>
+            {/* Mobile Card-Based Product List */}
+            <div className="md:hidden p-3 space-y-3 bg-zinc-50/50">
+              {displayedProducts.map((p, idx) => {
+                const displayName = p.name || p.title;
+                const rowNumber = (currentPage - 1) * PAGE_SIZE + idx + 1;
+                return (
+                  <div
+                    key={p.id}
+                    onClick={() => router.push(`/products/${p.id}`)}
+                    className="rounded-2xl border border-zinc-200 bg-white p-3.5 shadow-2xs space-y-2.5 active:scale-[0.99] transition-transform cursor-pointer"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-[10px] font-mono text-zinc-400">#{rowNumber}</span>
+                          <span className="font-mono text-xs font-bold text-emerald-700">
+                            {p.sku || "No SKU"}
+                          </span>
+                        </div>
+                        <div className="text-sm font-bold text-zinc-900 mt-0.5 truncate">
+                          {displayName}
+                        </div>
+                      </div>
+                      {p.discountable ? (
+                        <span className="inline-flex items-center rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70 px-2 py-0.5 text-[10px] font-semibold shrink-0">
+                          Discountable
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center rounded-full bg-zinc-100 text-zinc-600 border border-zinc-200 px-2 py-0.5 text-[10px] font-semibold shrink-0">
+                          Non-Discount
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-zinc-600">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-zinc-100 px-2 py-0.5 font-medium text-zinc-700">
+                        <Tag className="h-3 w-3 text-zinc-400" />
+                        <span>{p.categoryName || "General"}</span>
+                      </span>
+                      {p.hsnCode && (
+                        <span className="rounded-md bg-zinc-50 border border-zinc-200 px-2 py-0.5 font-mono text-[10.5px] text-zinc-700">
+                          HSN: {p.hsnCode}
+                        </span>
+                      )}
+                    </div>
+
+                    <div
+                      className="flex items-center justify-end gap-1.5 pt-1.5 border-t border-zinc-100"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <Link
+                        href={`/products/${p.id}`}
+                        className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-zinc-700 hover:bg-zinc-50"
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                        <span>Details</span>
+                      </Link>
+                      {isEditable && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setEditingProduct(p)}
+                            className="rounded-lg border border-zinc-200 bg-white p-1.5 text-zinc-500 hover:text-emerald-700 hover:bg-emerald-50 cursor-pointer"
+                            title="Edit product"
+                          >
+                            <Edit3 className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteProduct(p.id, displayName)}
+                            className="rounded-lg border border-zinc-200 bg-white p-1.5 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                            title="Delete product"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <table className="hidden md:table w-full min-w-[780px] text-left text-xs border-collapse">
             <thead className="sticky top-0 bg-zinc-50 border-b border-zinc-200 text-zinc-500 font-medium whitespace-nowrap z-10">
               <tr>
                 <th className="w-10 px-3 py-2 text-center border-r border-zinc-200/60">
@@ -520,6 +604,7 @@ export default function ProductsView() {
               })}
             </tbody>
           </table>
+          </>
         )}
       </div>
 

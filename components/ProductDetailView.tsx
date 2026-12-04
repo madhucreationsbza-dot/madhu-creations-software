@@ -292,9 +292,9 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
   ];
 
   return (
-    <div className="flex-1 flex flex-col h-[calc(100vh-3rem)] overflow-y-auto bg-zinc-50/40 font-sans select-none">
+    <div className="flex-1 flex flex-col min-h-0 md:h-[calc(100vh-3rem)] md:overflow-y-auto bg-zinc-50/40 font-sans select-none">
       {/* Top Header */}
-      <div className="sticky top-0 z-20 border-b border-zinc-200 bg-white px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div className="sticky top-0 z-20 border-b border-zinc-200 bg-white px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <Link
             href="/products"
@@ -619,7 +619,102 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
               </div>
             ) : (
               <div className="rounded-xl border border-zinc-200 bg-white shadow-2xs overflow-hidden">
-                <div className="overflow-x-auto">
+                {/* Mobile Card-Based Purchase History */}
+                <div className="md:hidden p-3 space-y-3 bg-zinc-50/50">
+                  {purchases.map((pur) => {
+                    const isExpanded = expandedPurchaseId === pur.id;
+                    const attrs = [pur.size, pur.color, pur.design].filter(Boolean).join(" · ");
+                    return (
+                      <div
+                        key={pur.id}
+                        className="rounded-2xl border border-zinc-200 bg-white p-3.5 shadow-2xs space-y-2.5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-mono font-bold text-xs text-emerald-700">
+                                {pur.shortcode}
+                              </span>
+                              {pur.isNewShortcode && (
+                                <span className="rounded bg-blue-50 border border-blue-200 px-1.5 py-0.5 text-[9px] font-semibold text-blue-700">
+                                  NEW
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[10.5px] font-mono text-zinc-500 mt-0.5">
+                              {formatDateTime(pur.createdAt)}
+                            </div>
+                          </div>
+                          <span className="rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-0.5 font-mono text-xs font-bold text-emerald-800">
+                            {pur.stockCount} pcs
+                          </span>
+                        </div>
+
+                        {(pur.brand || attrs) && (
+                          <div className="text-xs text-zinc-700">
+                            <span className="font-semibold">{pur.brand || "—"}</span>
+                            {attrs && <span className="text-zinc-500"> · {attrs}</span>}
+                          </div>
+                        )}
+
+                        <div className="grid grid-cols-3 gap-2 rounded-xl bg-zinc-50 border border-zinc-100 p-2 text-center font-mono text-xs">
+                          <div>
+                            <div className="text-[9px] text-zinc-400 uppercase">List</div>
+                            <div className="text-zinc-600">₹{pur.listPrice.toFixed(0)}</div>
+                          </div>
+                          <div>
+                            <div className="text-[9px] text-zinc-400 uppercase">Disc</div>
+                            <div className="text-amber-700">-₹{pur.discountRupees.toFixed(0)}</div>
+                          </div>
+                          <div>
+                            <div className="text-[9px] text-zinc-400 uppercase">Sale</div>
+                            <div className="font-bold text-emerald-700">
+                              ₹{pur.salePrice.toFixed(2)}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 pt-1 border-t border-zinc-100">
+                          <span className="text-[11px] text-zinc-500 truncate">
+                            {pur.layoutName}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setExpandedPurchaseId(isExpanded ? null : pur.id)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[10.5px] font-semibold text-zinc-700 hover:bg-zinc-50 cursor-pointer shrink-0"
+                          >
+                            <span>{pur.barcodes.length} Codes</span>
+                            {isExpanded ? (
+                              <ChevronUp className="h-3 w-3" />
+                            ) : (
+                              <ChevronDown className="h-3 w-3" />
+                            )}
+                          </button>
+                        </div>
+
+                        {isExpanded && (
+                          <div className="rounded-xl bg-zinc-50 border border-zinc-200 p-2.5">
+                            <div className="text-[10px] font-semibold uppercase text-zinc-500 mb-1.5">
+                              Unique 8-Digit Barcodes ({pur.barcodes.length})
+                            </div>
+                            <div className="flex flex-wrap gap-1.5">
+                              {pur.barcodes.map((bc) => (
+                                <span
+                                  key={bc}
+                                  className="rounded border border-emerald-200 bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-800"
+                                >
+                                  {bc}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="hidden md:block overflow-x-auto">
                   <table className="w-full min-w-[880px] text-left text-xs border-collapse">
                     <thead className="bg-zinc-50 border-b border-zinc-200 text-zinc-500 font-mono text-[11px] uppercase">
                       <tr>

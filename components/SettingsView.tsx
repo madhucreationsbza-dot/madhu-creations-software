@@ -235,7 +235,7 @@ export default function SettingsView() {
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       {/* Page Header */}
-      <div className="border-b border-zinc-200 bg-white px-6 py-4">
+      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-4">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <div className="flex items-center gap-2 text-xs text-zinc-500 mb-1">

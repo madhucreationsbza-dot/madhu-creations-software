@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Eye, Lock, RefreshCw } from "lucide-react";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
+import MobileBottomNav from "./MobileBottomNav";
 import PrinterModal from "./PrinterModal";
 import Toast, { ToastMessage } from "./Toast";
 import { useAuth } from "./AuthContext";
@@ -59,9 +60,12 @@ export default function AppShell({ children }: AppShellProps) {
     const unsubNotifications = subscribePrintNotifications((notif) => {
       setPrintToast({ id: String(Date.now()), ...notif });
     });
+    const handleOpenPrinterEvent = () => setIsPrinterModalOpen(true);
+    window.addEventListener("srk:open-printer-modal", handleOpenPrinterEvent);
     void tryAutoReconnectUsb();
     void loadStoreSettingsFromFirestore();
     return () => {
+      window.removeEventListener("srk:open-printer-modal", handleOpenPrinterEvent);
       unsubState();
       unsubSettings();
       unsubNotifications();
@@ -171,7 +175,7 @@ export default function AppShell({ children }: AppShellProps) {
   };
 
   return (
-    <div className="flex h-screen flex-col bg-white text-zinc-900 font-sans antialiased selection:bg-emerald-500 selection:text-white overflow-hidden relative">
+    <div className="flex h-dvh flex-col bg-white text-zinc-900 font-sans antialiased selection:bg-emerald-500 selection:text-white overflow-hidden relative">
       {/* Opaque security overlay while session/permission is verifying (keeps {children} mounted for Next.js Instant Navigation) */}
       {isBlockedOrVerifying && (
         <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-zinc-50 text-zinc-600 gap-3">
@@ -199,10 +203,10 @@ export default function AppShell({ children }: AppShellProps) {
 
       {/* Main Layout: Sidebar + Page Content */}
       <div className="flex flex-1 overflow-hidden min-h-0 min-w-0">
-        <Suspense fallback={<aside className="w-56 shrink-0 border-r border-zinc-200 bg-white" />}>
+        <Suspense fallback={<aside className="hidden md:flex w-56 shrink-0 border-r border-zinc-200 bg-white" />}>
           <Sidebar />
         </Suspense>
-        <main className="flex-1 overflow-y-auto min-w-0 bg-white flex flex-col">
+        <main className="flex-1 overflow-y-auto min-w-0 bg-white flex flex-col pb-20 md:pb-0">
           {isViewOnly && (
             <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 text-xs text-amber-900 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2 font-medium">
@@ -228,6 +232,11 @@ export default function AppShell({ children }: AppShellProps) {
           </div>
         </main>
       </div>
+
+      {/* Mobile App Bottom Navigation */}
+      <Suspense fallback={null}>
+        <MobileBottomNav />
+      </Suspense>
 
       {/* Hardware Printer Configuration Modal */}
       <PrinterModal

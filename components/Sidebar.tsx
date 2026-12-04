@@ -1306,7 +1306,7 @@ export default function Sidebar() {
   };
 
   return (
-    <aside className="w-56 shrink-0 border-r border-zinc-200 bg-white flex flex-col justify-between h-full text-xs select-none">
+    <aside className="hidden md:flex w-56 shrink-0 border-r border-zinc-200 bg-white flex-col justify-between h-full text-xs select-none">
       {/* Admin-only Arrange Menu Top Bar */}
       {isAdmin && isArranging && (
         <div className="border-b border-emerald-200 bg-emerald-50/70 px-2.5 py-2 space-y-1.5 shrink-0">

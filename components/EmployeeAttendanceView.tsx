@@ -315,11 +315,11 @@ export default function EmployeeAttendanceView() {
   };
 
   return (
-    <div className="flex h-screen flex-col bg-zinc-50 font-sans text-zinc-900 select-none">
+    <div className="flex flex-1 min-h-0 md:h-screen flex-col bg-zinc-50 font-sans text-zinc-900 select-none">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       {/* Top Header Bar */}
-      <div className="border-b border-zinc-200 bg-white px-6 py-4">
+      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <Link
@@ -329,7 +329,7 @@ export default function EmployeeAttendanceView() {
               <ArrowLeft className="h-4 w-4" />
             </Link>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200">
                   <Calendar className="h-4 w-4" />
                 </div>
@@ -346,7 +346,7 @@ export default function EmployeeAttendanceView() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/employees/scan"
               className="flex items-center gap-1.5 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 shadow-xs cursor-pointer transition-colors"
@@ -428,7 +428,7 @@ export default function EmployeeAttendanceView() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             {/* Date Selector */}
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-semibold text-zinc-700">Date:</span>
               <div className="w-44">
                 <CustomDateTimePicker
@@ -452,7 +452,7 @@ export default function EmployeeAttendanceView() {
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="relative w-64">
               <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
               <input
@@ -468,7 +468,7 @@ export default function EmployeeAttendanceView() {
       </div>
 
       {/* Attendance Sheet Table */}
-      <div className="flex-1 overflow-y-auto px-6 py-4">
+      <div className="flex-1 md:overflow-y-auto px-3 sm:px-6 py-4">
         {loading ? (
           <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white">
             <RefreshCw className="h-6 w-6 animate-spin text-emerald-600" />
@@ -484,7 +484,94 @@ export default function EmployeeAttendanceView() {
           </div>
         ) : (
           <div className="overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-xs">
-            <table className="w-full text-left text-xs text-zinc-700">
+            {/* Mobile Card View */}
+            <div className="md:hidden p-3 space-y-2.5 bg-zinc-50/40">
+              {filteredEmployees.map((emp) => {
+                const currentStatus = attendanceMap[emp.employeeId] || "absent";
+                return (
+                  <div key={emp.id} className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-2xs space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {emp.profilePicUrl ? (
+                          <img
+                            src={emp.profilePicUrl}
+                            alt={emp.name}
+                            className="h-9 w-9 rounded-full object-cover border border-zinc-200 shrink-0"
+                          />
+                        ) : (
+                          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-100 text-emerald-800 font-bold border border-emerald-200 shrink-0 text-xs">
+                            {emp.name.charAt(0).toUpperCase()}
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <Link
+                            href={`/employees/${emp.id}`}
+                            className="text-sm font-semibold text-zinc-900 hover:text-emerald-700 truncate block"
+                          >
+                            {emp.name}
+                          </Link>
+                          <div className="flex items-center gap-1.5 text-[11px] text-zinc-500">
+                            <span className="font-mono font-semibold text-zinc-700">#{emp.employeeId}</span>
+                            <span>•</span>
+                            <span className="truncate">{emp.role} ({emp.store})</span>
+                          </div>
+                        </div>
+                      </div>
+                      <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold shrink-0 ${
+                        currentStatus === "present"
+                          ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                          : currentStatus === "half_day"
+                            ? "bg-amber-50 border-amber-200 text-amber-800"
+                            : "bg-rose-50 border-rose-200 text-rose-700"
+                      }`}>
+                        {currentStatus === "present" ? "PRESENT" : currentStatus === "half_day" ? "HALF DAY" : "ABSENT"}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-zinc-100">
+                      <button
+                        type="button"
+                        onClick={() => handleMarkStatus(emp, "present")}
+                        className={`flex items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-semibold cursor-pointer ${
+                          currentStatus === "present"
+                            ? "bg-emerald-600 text-white shadow-xs font-bold"
+                            : "border border-zinc-200 bg-white text-zinc-600"
+                        }`}
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <span>Present</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleMarkStatus(emp, "half_day")}
+                        className={`flex items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-semibold cursor-pointer ${
+                          currentStatus === "half_day"
+                            ? "bg-amber-500 text-white shadow-xs font-bold"
+                            : "border border-zinc-200 bg-white text-zinc-600"
+                        }`}
+                      >
+                        <Clock className="h-3.5 w-3.5" />
+                        <span>Half Day</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleMarkStatus(emp, "absent")}
+                        className={`flex items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-semibold cursor-pointer ${
+                          currentStatus === "absent"
+                            ? "bg-rose-600 text-white shadow-xs font-bold"
+                            : "border border-zinc-200 bg-white text-zinc-600"
+                        }`}
+                      >
+                        <XCircle className="h-3.5 w-3.5" />
+                        <span>Absent</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <table className="hidden md:table w-full text-left text-xs text-zinc-700">
               <thead className="border-b border-zinc-200 bg-zinc-50/75 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
                 <tr>
                   <th className="px-4 py-3">Employee</th>

@@ -60,9 +60,9 @@ export default function ComingSoonView({
   );
 
   return (
-    <div className="flex-1 flex flex-col h-[calc(100vh-3rem)] overflow-y-auto bg-zinc-50/50">
+    <div className="flex-1 flex flex-col min-h-0 md:h-[calc(100vh-3rem)] md:overflow-y-auto bg-zinc-50/50">
       {/* Sub-header Navigation / Breadcrumb Bar */}
-      <div className="border-b border-zinc-200 bg-white px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-xs text-zinc-500 mb-1">
             <span>{category}</span>
@@ -209,9 +209,9 @@ export default function ComingSoonView({
         </div>
       ) : (
         /* Image 2 Design: Supabase Table Editor View */
-        <div className="flex-1 flex flex-col bg-white overflow-hidden">
+        <div className="flex-1 flex flex-col bg-white md:overflow-hidden">
           {/* Table Editor Toolbar matching Image 2 */}
-          <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-2.5 bg-white text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-4 py-2.5 bg-white text-xs">
             {/* Search filter input */}
             <div className="flex items-center gap-2 flex-1 max-w-md">
               <div className="relative w-full">
@@ -227,7 +227,7 @@ export default function ComingSoonView({
             </div>
 
             {/* Filter actions matching Image 2 */}
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button className="flex items-center gap-1 rounded-md border border-zinc-200 px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer">
                 <ListFilter className="h-3.5 w-3.5 text-zinc-500" />
                 <span>Sort</span>
@@ -248,8 +248,34 @@ export default function ComingSoonView({
           </div>
 
           {/* Data Table */}
-          <div className="flex-1 overflow-auto">
-            <table className="w-full text-left text-xs border-collapse">
+          <div className="flex-1 md:overflow-auto">
+            {/* Mobile Card View */}
+            <div className="md:hidden p-3 space-y-2.5 bg-zinc-50/40">
+              {filteredData.map((row, idx) => (
+                <div key={idx} className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-2xs space-y-1.5 text-xs">
+                  {columns.map((col) => (
+                    <div key={col} className="flex items-center justify-between gap-2 py-0.5 border-b border-zinc-100 last:border-b-0">
+                      <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">{col}</span>
+                      {col === "status" ? (
+                        <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium ${
+                          row[col] === "In Stock"
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200/60"
+                            : row[col] === "Low Stock"
+                              ? "bg-amber-50 text-amber-700 border border-amber-200/60"
+                              : "bg-rose-50 text-rose-700 border border-rose-200/60"
+                        }`}>
+                          {row[col]}
+                        </span>
+                      ) : (
+                        <span className="font-mono text-zinc-800 truncate max-w-[60%] text-right">{row[col] || "—"}</span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+
+            <table className="hidden md:table w-full text-left text-xs border-collapse">
               <thead className="sticky top-0 bg-zinc-50/90 backdrop-blur-xs border-b border-zinc-200 text-zinc-500 font-medium">
                 <tr>
                   <th className="w-10 px-3 py-2 text-center border-r border-zinc-200/60">

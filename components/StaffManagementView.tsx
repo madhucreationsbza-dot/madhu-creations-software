@@ -343,11 +343,11 @@ export default function StaffManagementView() {
   }, []);
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-white select-none">
+    <div className="flex-1 flex flex-col min-h-0 md:h-full md:overflow-hidden bg-white select-none">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       {/* Header */}
-      <div className="border-b border-zinc-200 bg-white px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-xs text-zinc-500 mb-1">
             <span>Access Control</span>
@@ -402,7 +402,7 @@ export default function StaffManagementView() {
       </div>
 
       {/* Staff Table */}
-      <div className="flex-1 overflow-auto bg-white">
+      <div className="flex-1 md:overflow-auto bg-white">
         {loading ? (
           <div className="flex flex-col items-center justify-center h-64 gap-3 text-zinc-400">
             <RefreshCw className="h-6 w-6 animate-spin text-emerald-600" />
@@ -427,7 +427,87 @@ export default function StaffManagementView() {
             </button>
           </div>
         ) : (
-          <table className="w-full min-w-[900px] text-left text-xs border-collapse">
+          <>
+          {/* Mobile Card View */}
+          <div className="md:hidden p-3 space-y-2.5 bg-zinc-50/40">
+            {filteredStaff.map((staff) => {
+              const entries = Object.entries(staff.permissions || {});
+              return (
+                <div key={staff.id} className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-2xs space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-zinc-900 truncate">{staff.name}</p>
+                      <div className="flex flex-wrap items-center gap-2 mt-0.5 text-xs font-mono text-zinc-600">
+                        <span className="inline-flex items-center gap-1">
+                          <Phone className="h-3 w-3 text-zinc-400" />
+                          {staff.mobile}
+                        </span>
+                        <span className="inline-flex items-center gap-1 rounded bg-zinc-100 border border-zinc-200 px-1.5 py-0.2 text-[10px]">
+                          <Lock className="h-2.5 w-2.5 text-zinc-400" />
+                          ••••
+                        </span>
+                      </div>
+                      {staff.lastLoginAt && (
+                        <p className="text-[10px] text-zinc-400 mt-0.5 font-mono">
+                          Last login: {new Date(staff.lastLoginAt).toLocaleDateString("en-IN")}
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleToggleStatus(staff)}
+                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold border cursor-pointer shrink-0 ${
+                        staff.status === "active"
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          : "bg-zinc-100 text-zinc-600 border-zinc-200"
+                      }`}
+                    >
+                      {staff.status === "active" ? "Active" : "Inactive"}
+                    </button>
+                  </div>
+
+                  {entries.length > 0 && (
+                    <div className="flex flex-wrap gap-1 pt-2 border-t border-zinc-100">
+                      {entries.map(([key, level]) => (
+                        <span
+                          key={key}
+                          className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-medium border ${
+                            level === "edit"
+                              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                              : "bg-blue-50 text-blue-800 border-blue-200"
+                          }`}
+                        >
+                          <span>{pageLabelMap[key] || key}</span>
+                          <span className="font-mono font-bold uppercase text-[9px]">({level})</span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-end gap-1.5 pt-2 border-t border-zinc-100">
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(staff)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 cursor-pointer"
+                    >
+                      <Edit3 className="h-3 w-3" />
+                      <span>Edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteStaff(staff)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 cursor-pointer"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      <span>Delete</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <table className="hidden md:table w-full min-w-[900px] text-left text-xs border-collapse">
             <thead className="sticky top-0 bg-zinc-50 border-b border-zinc-200 text-zinc-600 font-mono text-[11px] uppercase z-10">
               <tr>
                 <th className="px-4 py-2.5 border-r border-zinc-200/60">Staff Name</th>
@@ -526,6 +606,7 @@ export default function StaffManagementView() {
               })}
             </tbody>
           </table>
+          </>
         )}
       </div>
 

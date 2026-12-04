@@ -318,9 +318,9 @@ export default function StockTransferView() {
   });
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-white select-none">
+    <div className="flex-1 flex flex-col min-h-0 md:h-full md:overflow-hidden bg-white select-none">
       {/* Top Header Bar */}
-      <div className="border-b border-zinc-200 bg-white px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-xs text-zinc-500 mb-1">
             <span>Stock Manager</span>
@@ -399,7 +399,7 @@ export default function StockTransferView() {
       </div>
 
       {/* Transfers Data Table */}
-      <div className="flex-1 overflow-auto bg-white">
+      <div className="flex-1 md:overflow-auto bg-white">
         {loading ? (
           <div className="flex flex-col items-center justify-center h-64 gap-3 text-zinc-400">
             <RefreshCw className="h-6 w-6 animate-spin text-emerald-600" />
@@ -416,7 +416,74 @@ export default function StockTransferView() {
             </p>
           </div>
         ) : (
-          <table className="w-full min-w-[950px] text-left text-xs border-collapse">
+          <>
+          {/* Mobile Card View */}
+          <div className="md:hidden p-3 space-y-2.5 bg-zinc-50/40">
+            {filteredTransfers.map((t) => (
+              <div key={t.id} className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-2xs space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <span className="rounded bg-zinc-100 px-2 py-0.5 border border-zinc-200 font-mono text-xs font-semibold text-zinc-900">
+                      {t.transferNumber}
+                    </span>
+                    <p className="text-[11px] font-mono text-zinc-500 mt-1">{t.transferDate}</p>
+                  </div>
+                  <span className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-medium ${
+                    t.status === "In Transit"
+                      ? "bg-blue-50 text-blue-700 border-blue-200"
+                      : t.status === "Completed"
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        : "bg-zinc-100 text-zinc-600 border-zinc-200"
+                  }`}>
+                    {t.status}
+                  </span>
+                </div>
+
+                <div className="rounded-lg bg-zinc-50 border border-zinc-100 px-2.5 py-2 space-y-1 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-zinc-500">From:</span>
+                    <span className="font-medium text-zinc-900 truncate">{t.sourceName}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-zinc-500">To:</span>
+                    <span className="font-medium text-zinc-900 truncate">{t.destinationName}</span>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between text-xs pt-1">
+                  <div>
+                    <span className="font-semibold text-zinc-900">{t.totalQuantity} units</span>
+                    <span className="text-zinc-500 ml-1">({t.items.length} SKUs)</span>
+                  </div>
+                  <div className="text-[11px] font-mono text-zinc-500">
+                    {t.vehicleNumber || t.eWayBill ? `${t.vehicleNumber || ""} ${t.eWayBill ? `• ${t.eWayBill}` : ""}` : "No transit ref"}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-1.5 pt-2 border-t border-zinc-100">
+                  {t.status === "In Transit" && (
+                    <button
+                      type="button"
+                      onClick={() => handleUpdateTransferStatus(t.id, "Completed")}
+                      className="rounded-lg bg-emerald-600 text-white px-2.5 py-1 text-xs font-medium cursor-pointer"
+                    >
+                      Mark Completed
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteTransfer(t.id, t.transferNumber)}
+                    className="rounded-lg p-1.5 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                    title="Delete transfer record"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <table className="hidden md:table w-full min-w-[950px] text-left text-xs border-collapse">
             <thead className="sticky top-0 bg-zinc-50 border-b border-zinc-200 text-zinc-500 font-medium whitespace-nowrap z-10">
               <tr>
                 <th className="w-10 px-3 py-2 text-center border-r border-zinc-200/60">
@@ -544,6 +611,7 @@ export default function StockTransferView() {
               ))}
             </tbody>
           </table>
+          </>
         )}
       </div>
 

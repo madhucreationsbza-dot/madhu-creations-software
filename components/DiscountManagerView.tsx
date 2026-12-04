@@ -594,11 +594,11 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
   };
 
   return (
-    <div className="flex h-screen flex-col bg-zinc-50 font-sans text-zinc-900 select-none">
+    <div className="flex flex-1 min-h-0 md:h-screen flex-col bg-zinc-50 font-sans text-zinc-900 select-none">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       {/* Top Header Bar */}
-      <div className="border-b border-zinc-200 bg-white px-6 py-4">
+      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
@@ -865,7 +865,7 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
       </div>
 
       {/* Main Content Area / Table */}
-      <div className="flex-1 overflow-y-auto px-6 py-4">
+      <div className="flex-1 md:overflow-y-auto px-3 sm:px-6 py-4">
         {loading ? (
           <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white">
             <RefreshCw className="h-6 w-6 animate-spin text-emerald-600" />
@@ -894,7 +894,79 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
           </div>
         ) : (
           <div className="overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-xs">
-            <div className="overflow-x-auto">
+            {/* Mobile Card View */}
+            <div className="md:hidden p-3 space-y-2.5 bg-zinc-50/40">
+              {filteredDiscounts.map((item) => (
+                <div key={item.id} className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-2xs space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleCopyCode(item.code)}
+                          className="inline-flex items-center gap-1 rounded bg-zinc-100 px-1.5 py-0.5 text-[11px] font-mono font-bold text-zinc-800 border border-zinc-200 cursor-pointer"
+                        >
+                          <span>{item.code}</span>
+                          <Copy className="h-3 w-3 text-zinc-400" />
+                        </button>
+                        <span className="font-mono font-bold text-emerald-700 text-xs">
+                          {item.method === "percentage" ? `${item.value}% OFF` : `₹${item.value} OFF`}
+                        </span>
+                      </div>
+                      <p className="text-sm font-semibold text-zinc-900 mt-1 truncate">{item.name}</p>
+                      {item.description && (
+                        <p className="text-[11px] text-zinc-500 line-clamp-1">{item.description}</p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleStatus(item)}
+                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold cursor-pointer shrink-0 ${
+                        item.status === "active"
+                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                          : "bg-zinc-100 text-zinc-600 border border-zinc-200"
+                      }`}
+                    >
+                      <span className={`h-1.5 w-1.5 rounded-full ${item.status === "active" ? "bg-emerald-600" : "bg-zinc-400"}`} />
+                      <span className="capitalize">{item.status}</span>
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-600 pt-2 border-t border-zinc-100">
+                    <span className="capitalize font-medium text-zinc-700">{item.type} discount • {item.store}</span>
+                    <span className="font-mono text-zinc-500">
+                      Used {item.usedCount || 0} / {item.usageLimit ? item.usageLimit : "∞"}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-zinc-100">
+                    <span className="text-[10px] font-mono text-zinc-400">
+                      {item.startDate || "—"} to {item.endDate || "—"}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(item)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 cursor-pointer"
+                      >
+                        <Edit3 className="h-3 w-3" />
+                        <span>Edit</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDiscountToDelete(item)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 cursor-pointer"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        <span>Delete</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs text-zinc-700">
                 <thead className="border-b border-zinc-200 bg-zinc-50/75 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
                   <tr>

@@ -299,9 +299,9 @@ export default function StoreRequestsView() {
   });
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-white select-none">
+    <div className="flex-1 flex flex-col min-h-0 md:h-full md:overflow-hidden bg-white select-none">
       {/* Top Header Bar */}
-      <div className="border-b border-zinc-200 bg-white px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-xs text-zinc-500 mb-1">
             <span>Stock Manager</span>
@@ -380,7 +380,7 @@ export default function StoreRequestsView() {
       </div>
 
       {/* Requests Data Table */}
-      <div className="flex-1 overflow-auto bg-white">
+      <div className="flex-1 md:overflow-auto bg-white">
         {loading ? (
           <div className="flex flex-col items-center justify-center h-64 gap-3 text-zinc-400">
             <RefreshCw className="h-6 w-6 animate-spin text-emerald-600" />
@@ -397,7 +397,104 @@ export default function StoreRequestsView() {
             </p>
           </div>
         ) : (
-          <table className="w-full min-w-[950px] text-left text-xs border-collapse">
+          <>
+          {/* Mobile Card View */}
+          <div className="md:hidden p-3 space-y-2.5 bg-zinc-50/40">
+            {filteredRequests.map((r) => {
+              const totalUnits = r.items.reduce((sum, i) => sum + (Number(i.quantity) || 0), 0);
+              return (
+                <div key={r.id} className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-2xs space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="rounded bg-zinc-100 px-2 py-0.5 border border-zinc-200 font-mono text-xs font-semibold text-zinc-900">
+                        {r.requestCode}
+                      </span>
+                      <span className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
+                        r.priority === "High"
+                          ? "bg-rose-50 text-rose-700 border-rose-200"
+                          : r.priority === "Medium"
+                            ? "bg-amber-50 text-amber-700 border-amber-200"
+                            : "bg-zinc-100 text-zinc-600 border-zinc-200"
+                      }`}>
+                        {r.priority}
+                      </span>
+                    </div>
+                    <span className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-medium shrink-0 ${
+                      r.status === "Pending"
+                        ? "bg-amber-50 text-amber-700 border-amber-200"
+                        : r.status === "Approved"
+                          ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                          : r.status === "Dispatched"
+                            ? "bg-blue-50 text-blue-700 border-blue-200"
+                            : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                    }`}>
+                      {r.status}
+                    </span>
+                  </div>
+
+                  <div className="space-y-1 text-xs">
+                    <div className="flex items-center gap-1.5 font-medium text-zinc-900">
+                      <Store className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                      <span className="truncate">{r.requestingStore}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5 text-zinc-600">
+                      <Warehouse className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
+                      <span className="truncate">From: {r.sourceLocation}</span>
+                    </div>
+                  </div>
+
+                  <div className="rounded-lg bg-zinc-50 border border-zinc-100 px-2.5 py-2">
+                    <p className="text-xs font-semibold text-zinc-900">
+                      {totalUnits} units ({r.items.length} {r.items.length === 1 ? "SKU" : "SKUs"})
+                    </p>
+                    <p className="text-[11px] text-zinc-500 font-mono truncate mt-0.5">
+                      {r.items.map((i) => `${i.productTitle} (${i.quantity})`).join(", ")}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-1.5 pt-2 border-t border-zinc-100">
+                    {r.status === "Pending" && (
+                      <button
+                        type="button"
+                        onClick={() => handleUpdateStatus(r.id, "Approved")}
+                        className="rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-1 text-xs font-medium cursor-pointer"
+                      >
+                        Approve
+                      </button>
+                    )}
+                    {r.status === "Approved" && (
+                      <button
+                        type="button"
+                        onClick={() => handleUpdateStatus(r.id, "Dispatched")}
+                        className="rounded-lg bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-1 text-xs font-medium cursor-pointer"
+                      >
+                        Dispatch
+                      </button>
+                    )}
+                    {r.status === "Dispatched" && (
+                      <button
+                        type="button"
+                        onClick={() => handleUpdateStatus(r.id, "Received")}
+                        className="rounded-lg bg-emerald-600 text-white px-2.5 py-1 text-xs font-medium cursor-pointer"
+                      >
+                        Mark Received
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteRequest(r.id, r.requestCode)}
+                      className="rounded-lg p-1.5 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                      title="Delete request"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <table className="hidden md:table w-full min-w-[950px] text-left text-xs border-collapse">
             <thead className="sticky top-0 bg-zinc-50 border-b border-zinc-200 text-zinc-500 font-medium whitespace-nowrap z-10">
               <tr>
                 <th className="w-10 px-3 py-2 text-center border-r border-zinc-200/60">
@@ -557,6 +654,7 @@ export default function StoreRequestsView() {
               })}
             </tbody>
           </table>
+          </>
         )}
       </div>
 

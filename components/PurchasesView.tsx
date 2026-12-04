@@ -1030,7 +1030,7 @@ export default function PurchasesView() {
     totalCount === 0 ? 0 : Math.min((currentPage - 1) * PAGE_SIZE + purchases.length, totalCount);
 
   return (
-    <div className="flex-1 flex flex-col h-[calc(100vh-3rem)] overflow-y-auto bg-zinc-50/40 font-sans select-none">
+    <div className="flex-1 flex flex-col min-h-0 overflow-y-auto bg-zinc-50/40 font-sans select-none">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       <BarcodePrinterModal
@@ -1611,7 +1611,115 @@ export default function PurchasesView() {
                 No purchase records found.
               </div>
             ) : (
-              <table className="w-full min-w-[980px] text-left text-xs border-collapse">
+              <>
+                {/* Mobile Card-Based Purchase List */}
+                <div className="md:hidden p-3 space-y-3 bg-zinc-50/50">
+                  {displayedPurchases.map((rec, idx) => {
+                    const rowNum = (currentPage - 1) * PAGE_SIZE + idx + 1;
+                    const attrs = [rec.size, rec.color, rec.design].filter(Boolean).join(" · ");
+                    return (
+                      <div
+                        key={rec.id}
+                        className="rounded-2xl border border-zinc-200 bg-white p-3.5 shadow-2xs space-y-2.5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="text-[10px] font-mono text-zinc-400">#{rowNum}</span>
+                              <span className="font-mono font-bold text-xs text-emerald-700">
+                                {rec.shortcode}
+                              </span>
+                              {rec.isNewShortcode && (
+                                <span className="rounded bg-blue-50 border border-blue-200 px-1.5 py-0.5 text-[9px] font-semibold text-blue-700">
+                                  NEW
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-sm font-bold text-zinc-900 mt-0.5 truncate">
+                              {rec.productName}
+                            </div>
+                            {rec.productSku && (
+                              <div className="text-[10.5px] font-mono text-zinc-500">
+                                SKU: {rec.productSku}
+                              </div>
+                            )}
+                          </div>
+                          <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-1 font-mono text-[11px] font-bold text-emerald-800 shrink-0">
+                            <Barcode className="h-3 w-3" />
+                            <span>{rec.stockCount}</span>
+                          </span>
+                        </div>
+
+                        {(rec.brand || attrs || rec.layoutName) && (
+                          <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] text-zinc-600">
+                            {rec.brand && (
+                              <span className="rounded-md bg-zinc-100 border border-zinc-200 px-2 py-0.5 font-medium">
+                                {rec.brand}
+                              </span>
+                            )}
+                            {attrs && (
+                              <span className="rounded-md bg-zinc-50 border border-zinc-200 px-2 py-0.5">
+                                {attrs}
+                              </span>
+                            )}
+                            <span className="rounded-md bg-emerald-50/70 border border-emerald-200/70 px-2 py-0.5 text-emerald-800 font-medium">
+                              {rec.layoutName}
+                            </span>
+                          </div>
+                        )}
+
+                        <div className="grid grid-cols-3 gap-2 rounded-xl bg-zinc-50 border border-zinc-100 p-2 text-center font-mono">
+                          <div>
+                            <div className="text-[9px] uppercase text-zinc-400">List</div>
+                            <div className="text-xs font-semibold text-zinc-600">
+                              ₹{rec.listPrice.toFixed(0)}
+                            </div>
+                          </div>
+                          <div>
+                            <div className="text-[9px] uppercase text-zinc-400">Disc</div>
+                            <div className="text-xs font-semibold text-amber-700">
+                              -₹{rec.discountRupees.toFixed(0)}
+                            </div>
+                          </div>
+                          <div>
+                            <div className="text-[9px] uppercase text-zinc-400">Sale</div>
+                            <div className="text-xs font-extrabold text-emerald-700">
+                              ₹{rec.salePrice.toFixed(2)}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-end gap-2 pt-1 border-t border-zinc-100">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPendingPrintIsPostSave(false);
+                              setPrintModalLayoutId(rec.layoutId || layoutId);
+                              setPendingPrintPurchase(rec);
+                            }}
+                            disabled={printing}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-[#107548] hover:bg-emerald-100 cursor-pointer"
+                          >
+                            <Printer className="h-3.5 w-3.5" />
+                            <span>Print Barcodes</span>
+                          </button>
+                          {isEditable && (
+                            <button
+                              type="button"
+                              onClick={() => void handleDeletePurchase(rec)}
+                              className="rounded-lg border border-zinc-200 bg-white p-1.5 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                              title="Delete purchase"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <table className="hidden md:table w-full min-w-[980px] text-left text-xs border-collapse">
                 <thead className="bg-zinc-50 border-b border-zinc-200 text-zinc-500 font-mono text-[11px] uppercase tracking-wider">
                   <tr>
                     <th className="px-3 py-2.5 border-r border-zinc-200/60 w-10 text-center">#</th>
@@ -1707,6 +1815,7 @@ export default function PurchasesView() {
                   })}
                 </tbody>
               </table>
+              </>
             )}
           </div>
 

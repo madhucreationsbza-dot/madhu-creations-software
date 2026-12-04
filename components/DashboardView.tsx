@@ -36,9 +36,9 @@ export default function DashboardView() {
   };
 
   return (
-    <div className="flex-1 flex flex-col h-[calc(100vh-3rem)] overflow-y-auto bg-white">
+    <div className="flex-1 flex flex-col md:h-[calc(100vh-3rem)] md:overflow-y-auto bg-white">
       {/* Sub-header Navigation / Breadcrumb Bar matching Image 1 */}
-      <div className="border-b border-zinc-200 px-6 py-3 flex items-center justify-between bg-white text-xs">
+      <div className="border-b border-zinc-200 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 bg-white text-xs">
         <div className="flex items-center gap-2 text-zinc-500">
           <span className="font-semibold text-zinc-800">Project Overview</span>
           <span className="text-zinc-300">/</span>
@@ -51,10 +51,10 @@ export default function DashboardView() {
       </div>
 
       {/* Main Studio Canvas with Dot Grid (Image 1 reference) */}
-      <div className="flex-1 p-6 relative bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:16px_16px]">
+      <div className="flex-1 p-4 sm:p-6 relative bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:16px_16px]">
         {/* Project Details Header matching Image 1 */}
-        <div className="max-w-6xl mx-auto space-y-6">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white/80 backdrop-blur-xs p-6 rounded-2xl border border-zinc-200/80 shadow-2xs">
+        <div className="max-w-6xl mx-auto space-y-5 sm:space-y-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white/85 backdrop-blur-xs p-4 sm:p-6 rounded-2xl border border-zinc-200/80 shadow-2xs">
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-xl font-bold text-zinc-900 tracking-tight">Madhu Creations Main Branch</h1>
@@ -75,7 +75,7 @@ export default function DashboardView() {
             </div>
 
             {/* Quick Metrics from Image 1 */}
-            <div className="grid grid-cols-3 gap-3 md:gap-6 border-t md:border-t-0 md:border-l border-zinc-100 pt-3 md:pt-0 md:pl-6">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-6 border-t md:border-t-0 md:border-l border-zinc-100 pt-3 md:pt-0 md:pl-6">
               <div>
                 <div className="text-[10px] font-mono font-medium text-zinc-400 uppercase tracking-wider">
                   COMPUTE SIZE
