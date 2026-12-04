@@ -296,7 +296,7 @@ export default function EmployeeScanAttendanceView() {
 
       {/* Main Scanner Workspace */}
       <div className="flex-1 md:overflow-y-auto p-3 sm:p-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 max-w-6xl mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full">
           {/* Left Column: Camera Viewfinder (7 cols) */}
           <div className="lg:col-span-7 space-y-4">
             <div className="rounded-2xl border-2 border-zinc-200 bg-white p-5 shadow-sm text-center">

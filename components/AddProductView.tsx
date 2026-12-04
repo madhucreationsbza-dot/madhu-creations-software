@@ -216,7 +216,7 @@ export default function AddProductView() {
       </div>
 
       {/* Main Form Body */}
-      <div className="w-full max-w-4xl mx-auto px-6 py-8">
+      <div className="w-full px-4 sm:px-6 py-6">
         <form
           id="add-product-form"
           onSubmit={handleSubmitProduct}

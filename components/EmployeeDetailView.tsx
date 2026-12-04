@@ -509,7 +509,7 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
       <div className="flex-1 md:overflow-y-auto p-3 sm:p-6">
         {/* ================= TAB 1: PROFILE & KYC DETAILS ================= */}
         {activeTab === "profile" && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 max-w-6xl">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 w-full">
             {/* Left 2 Cols: Details & Documents */}
             <div className="lg:col-span-2 space-y-6">
               {/* Personal & Compensation Card */}
@@ -772,7 +772,7 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
 
         {/* ================= TAB 2: SALARY ADVANCES & INSTALLMENTS ================= */}
         {activeTab === "advances" && (
-          <div className="space-y-6 max-w-5xl">
+          <div className="space-y-6 w-full">
             {/* Advance Metrics */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-xs">
@@ -989,7 +989,7 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
 
         {/* ================= TAB 3: ATTENDANCE HISTORY ================= */}
         {activeTab === "attendance" && (
-          <div className="space-y-4 max-w-4xl">
+          <div className="space-y-4 w-full">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold text-zinc-900">Attendance Log</h3>

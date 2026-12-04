@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useLayoutEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { doc, onSnapshot } from "firebase/firestore";
@@ -54,7 +55,196 @@ import {
   ShoppingBag,
   Building2,
   TrendingUp,
+  PanelLeftClose,
+  PanelLeftOpen,
+  type LucideIcon,
 } from "lucide-react";
+
+const SIDEBAR_COLLAPSED_STORAGE_KEY = "srk_sidebar_collapsed";
+
+interface SubItemMeta {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  shortcut?: string;
+  activeIconClass?: string;
+  checkActive?: (pathname: string | null, isActive: (p: string) => boolean) => boolean;
+}
+
+const SUB_ITEM_META: Record<string, SubItemMeta> = {
+  products: {
+    href: "/products",
+    label: "Products",
+    icon: Boxes,
+    shortcut: "Alt+M",
+    checkActive: (_p, isActive) => isActive("/products") && !isActive("/products/barcode"),
+  },
+  categories: { href: "/categories", label: "Categories", icon: FolderTree, shortcut: "Alt+K" },
+  brands: { href: "/brands", label: "Brands", icon: Award, shortcut: "Alt+G" },
+  variants: { href: "/variants", label: "Variants", icon: SlidersHorizontal, shortcut: "Alt+V" },
+  inventory: { href: "/inventory", label: "Inventory Stock", icon: Warehouse, shortcut: "Alt+I" },
+  store_room: { href: "/store-room", label: "Store Room", icon: Store },
+  store_requests: { href: "/store-requests", label: "Store Requests", icon: Inbox },
+  stock_transfer: { href: "/stock-transfer", label: "Stock Transfer", icon: Truck },
+  discounts_all: {
+    href: "/discounts",
+    label: "All Discounts",
+    icon: Percent,
+    shortcut: "Alt+D",
+    checkActive: (pathname) => pathname === "/discounts",
+  },
+  discounts_order: {
+    href: "/discounts/order",
+    label: "Order Discounts",
+    icon: ShoppingCart,
+    activeIconClass: "text-blue-700",
+  },
+  discounts_product: {
+    href: "/discounts/product",
+    label: "Product Discounts",
+    icon: Boxes,
+    activeIconClass: "text-amber-700",
+  },
+  discounts_customer: {
+    href: "/discounts/customer",
+    label: "Customer Discounts",
+    icon: Users,
+    activeIconClass: "text-purple-700",
+  },
+  employees: {
+    href: "/employees",
+    label: "Employees",
+    icon: Users,
+    shortcut: "Alt+E",
+    checkActive: (pathname) => pathname === "/employees",
+  },
+  employee_id_cards: {
+    href: "/employees/id-cards",
+    label: "ID Cards",
+    icon: CreditCard,
+    activeIconClass: "text-emerald-700",
+  },
+  employee_attendance: {
+    href: "/employees/attendance",
+    label: "Attendance",
+    icon: Calendar,
+    activeIconClass: "text-blue-700",
+  },
+  employee_scan: {
+    href: "/employees/scan",
+    label: "Scan Attendance",
+    icon: QrCode,
+    activeIconClass: "text-emerald-700",
+  },
+  pos: {
+    href: "/pos",
+    label: "POS Terminal",
+    icon: ShoppingCart,
+    shortcut: "Alt+O",
+    activeIconClass: "text-emerald-700",
+  },
+  sales: {
+    href: "/sales",
+    label: "Sales & Invoices",
+    icon: Receipt,
+    shortcut: "Alt+S",
+    activeIconClass: "text-emerald-700",
+    checkActive: (pathname, isActive) => pathname === "/sales" || isActive("/orders"),
+  },
+  employee_sales: {
+    href: "/sales/employee-sales",
+    label: "Employee Sales",
+    icon: Award,
+    activeIconClass: "text-purple-700",
+  },
+  returns: {
+    href: "/returns",
+    label: "Returns",
+    icon: RotateCcw,
+    shortcut: "Alt+R",
+    activeIconClass: "text-amber-700",
+  },
+  exchanges: {
+    href: "/exchanges",
+    label: "Exchanges",
+    icon: ArrowLeftRight,
+    shortcut: "Alt+X",
+    activeIconClass: "text-blue-700",
+  },
+  purchases: {
+    href: "/purchases",
+    label: "Purchases",
+    icon: ShoppingBag,
+    shortcut: "Alt+P",
+    activeIconClass: "text-emerald-700",
+    checkActive: (_p, isActive) => isActive("/purchases") && !isActive("/purchases/analytics"),
+  },
+  purchase_analytics: {
+    href: "/purchases/analytics",
+    label: "Purchase Analytics",
+    icon: TrendingUp,
+    activeIconClass: "text-emerald-700",
+  },
+  suppliers: {
+    href: "/suppliers",
+    label: "Suppliers",
+    icon: Building2,
+    shortcut: "Alt+U",
+    activeIconClass: "text-emerald-700",
+  },
+};
+
+interface HoverPopoverState {
+  id: TopLevelMenuId | "arrange_menu" | "staff" | "settings";
+  rect: { top: number; right: number; bottom: number; height: number };
+}
+
+function SidebarHoverPopover({
+  anchorRect,
+  onMouseEnter,
+  onMouseLeave,
+  children,
+}: {
+  anchorRect: HoverPopoverState["rect"];
+  onMouseEnter: () => void;
+  onMouseLeave: () => void;
+  children: React.ReactNode;
+}) {
+  const popoverRef = useRef<HTMLDivElement | null>(null);
+
+  useLayoutEffect(() => {
+    const el = popoverRef.current;
+    if (!el) return;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const rect = el.getBoundingClientRect();
+    const clampedTop = Math.max(8, Math.min(anchorRect.top, vh - rect.height - 8));
+    const preferredLeft = anchorRect.right + 8;
+    const clampedLeft = Math.max(8, Math.min(preferredLeft, vw - rect.width - 8));
+    el.style.top = `${clampedTop}px`;
+    el.style.left = `${clampedLeft}px`;
+    el.style.visibility = "visible";
+  }, [anchorRect, children]);
+
+  return createPortal(
+    <div
+      ref={popoverRef}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+      style={{
+        position: "fixed",
+        top: `${anchorRect.top}px`,
+        left: `${anchorRect.right + 8}px`,
+        maxHeight: "calc(100vh - 16px)",
+        visibility: "hidden",
+      }}
+      className="z-[200] overflow-y-auto overflow-x-visible rounded-xl border border-zinc-200 bg-white shadow-xl ring-1 ring-black/5 text-xs select-none"
+    >
+      {children}
+    </div>,
+    document.body
+  );
+}
 
 function DragHandle({ handleProps }: { handleProps: DragHandleProps | null }) {
   if (!handleProps) return null;
@@ -114,6 +304,10 @@ export default function Sidebar() {
   const router = useRouter();
   const { canView, isAdmin } = useAuth();
 
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [hoveredMenu, setHoveredMenu] = useState<HoverPopoverState | null>(null);
+  const hoverCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const [productManagerOpen, setProductManagerOpen] = useState(true);
   const [stockManagerOpen, setStockManagerOpen] = useState(true);
   const [discountManagerOpen, setDiscountManagerOpen] = useState(true);
@@ -121,6 +315,67 @@ export default function Sidebar() {
   const [salesManagerOpen, setSalesManagerOpen] = useState(true);
   const [purchaseManagerOpen, setPurchaseManagerOpen] = useState(true);
   const [returnExchangeOpen, setReturnExchangeOpen] = useState(true);
+
+  const clearHoverTimer = useCallback(() => {
+    if (hoverCloseTimerRef.current) {
+      clearTimeout(hoverCloseTimerRef.current);
+      hoverCloseTimerRef.current = null;
+    }
+  }, []);
+
+  const scheduleClosePopover = useCallback(() => {
+    clearHoverTimer();
+    hoverCloseTimerRef.current = setTimeout(() => {
+      setHoveredMenu(null);
+    }, 130);
+  }, [clearHoverTimer]);
+
+  const openPopoverForElement = useCallback(
+    (id: HoverPopoverState["id"], el: HTMLElement | null) => {
+      if (!isCollapsed || !el) return;
+      clearHoverTimer();
+      const r = el.getBoundingClientRect();
+      setHoveredMenu({
+        id,
+        rect: { top: r.top, right: r.right, bottom: r.bottom, height: r.height },
+      });
+    },
+    [clearHoverTimer, isCollapsed]
+  );
+
+  const handleToggleCollapse = () => {
+    clearHoverTimer();
+    setHoveredMenu(null);
+    setIsCollapsed((prev) => {
+      const next = !prev;
+      if (next && isArranging) {
+        setDraftOrder(null);
+        setIsArranging(false);
+      }
+      try {
+        localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, next ? "true" : "false");
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY);
+      if (stored === "true") {
+        queueMicrotask(() => setIsCollapsed(true));
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return () => clearHoverTimer();
+  }, [clearHoverTimer]);
+
+  useEffect(() => {
+    queueMicrotask(() => setHoveredMenu(null));
+  }, [pathname]);
 
   // Saved + Draft Menu Order (Drag-and-drop is Admin-only; hydrate cache in effect to avoid SSR mismatch)
   const [savedOrder, setSavedOrder] = useState<SidebarOrderConfig>(() => normalizeSidebarOrder());
@@ -839,6 +1094,287 @@ export default function Sidebar() {
     });
   };
 
+  const getTopLevelMeta = (
+    id: TopLevelMenuId | "arrange_menu" | "staff" | "settings"
+  ): {
+    label: string;
+    icon: LucideIcon;
+    href?: string;
+    shortcut?: string;
+    isActive: boolean;
+    activeIconClass?: string;
+    inactiveIconClass?: string;
+    accordionGroupId?: AccordionGroupId;
+  } | null => {
+    switch (id) {
+      case "dashboard":
+        return {
+          label: "Dashboard",
+          icon: LayoutDashboard,
+          href: "/dashboard",
+          shortcut: "Alt+H",
+          isActive: isActive("/dashboard"),
+        };
+      case "product_manager":
+        return {
+          label: "Product Manager",
+          icon: Package,
+          isActive: isProductManagerActive,
+          activeIconClass: "text-emerald-600",
+          accordionGroupId: "product_manager",
+        };
+      case "barcode_generator":
+        return {
+          label: "Barcode Generator",
+          icon: Barcode,
+          href: "/products/barcode",
+          shortcut: "Alt+B",
+          isActive: pathname === "/products/barcode",
+          activeIconClass: "text-[#107548]",
+        };
+      case "barcode_layouts":
+        return {
+          label: "Barcode Layouts",
+          icon: LayoutTemplate,
+          href: "/products/barcode/layouts",
+          shortcut: "Alt+L",
+          isActive: isActive("/products/barcode/layouts"),
+          activeIconClass: "text-[#107548]",
+        };
+      case "stock_manager":
+        return {
+          label: "Stock Manager",
+          icon: Boxes,
+          isActive: isStockManagerActive,
+          activeIconClass: "text-emerald-600",
+          accordionGroupId: "stock_manager",
+        };
+      case "discount_manager":
+        return {
+          label: "Discount Manager",
+          icon: Tag,
+          isActive: isDiscountManagerActive,
+          activeIconClass: "text-emerald-600",
+          accordionGroupId: "discount_manager",
+        };
+      case "employee_manager":
+        return {
+          label: "Employee Manager",
+          icon: UserCheck,
+          isActive: isEmployeeManagerActive,
+          activeIconClass: "text-emerald-600",
+          accordionGroupId: "employee_manager",
+        };
+      case "sales_manager":
+        return {
+          label: "Sales Manager",
+          icon: Receipt,
+          isActive: isSalesManagerActive,
+          activeIconClass: "text-emerald-600",
+          accordionGroupId: "sales_manager",
+        };
+      case "purchase_manager":
+        return {
+          label: "Purchase Manager",
+          icon: ShoppingBag,
+          isActive: isPurchaseManagerActive,
+          activeIconClass: "text-emerald-600",
+          accordionGroupId: "purchase_manager",
+        };
+      case "return_exchange_manager":
+        return {
+          label: "Return & Exchange",
+          icon: ArrowLeftRight,
+          isActive: isReturnExchangeActive,
+          activeIconClass: "text-emerald-600",
+          accordionGroupId: "return_exchange_manager",
+        };
+      case "stores":
+        return {
+          label: "Stores",
+          icon: Store,
+          href: "/stores",
+          shortcut: "Alt+T",
+          isActive: isActive("/stores"),
+          activeIconClass: "text-emerald-600",
+          inactiveIconClass: "text-emerald-600",
+        };
+      case "warehouses":
+        return {
+          label: "Warehouses",
+          icon: Warehouse,
+          href: "/warehouses",
+          shortcut: "Alt+W",
+          isActive: isActive("/warehouses"),
+          activeIconClass: "text-zinc-900",
+          inactiveIconClass: "text-zinc-600",
+        };
+      case "customers":
+        return {
+          label: "Customers",
+          icon: Users,
+          href: "/customers",
+          shortcut: "Alt+C",
+          isActive: isActive("/customers"),
+        };
+      case "analytics":
+        return {
+          label: "Analytics",
+          icon: BarChart3,
+          href: "/analytics",
+          shortcut: "Alt+A",
+          isActive: isActive("/analytics"),
+        };
+      case "logs":
+        return {
+          label: "Audit Logs",
+          icon: FileText,
+          href: "/logs",
+          isActive: isActive("/logs"),
+        };
+      case "arrange_menu":
+        return {
+          label: isArranging ? "Done Arranging" : "Arrange Menu",
+          icon: ArrowUpDown,
+          isActive: isArranging,
+          activeIconClass: "text-emerald-600",
+        };
+      case "staff":
+        return {
+          label: "Staff",
+          icon: ShieldCheck,
+          href: "/staff",
+          isActive: isActive("/staff"),
+          activeIconClass: "text-emerald-600",
+          inactiveIconClass: "text-emerald-600",
+        };
+      case "settings":
+        return {
+          label: "Settings",
+          icon: Settings,
+          href: "/settings",
+          shortcut: "Alt+,",
+          isActive: isActive("/settings"),
+        };
+      default:
+        return null;
+    }
+  };
+
+  const renderCollapsedItem = (id: TopLevelMenuId) => {
+    const meta = getTopLevelMeta(id);
+    if (!meta) return null;
+    const Icon = meta.icon;
+    const isHovered = hoveredMenu?.id === id;
+    const iconColor = meta.isActive
+      ? meta.activeIconClass || "text-zinc-900"
+      : meta.inactiveIconClass || "text-zinc-500";
+    const baseClasses = `mx-auto flex h-9 w-10 items-center justify-center rounded-lg transition-all cursor-pointer ${
+      meta.isActive
+        ? "bg-emerald-50 text-[#107548] border border-emerald-200/80 shadow-2xs"
+        : isHovered
+        ? "bg-zinc-100 text-zinc-900"
+        : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+    }`;
+
+    if (meta.href) {
+      return (
+        <Link
+          key={id}
+          href={meta.href}
+          aria-label={meta.label}
+          onMouseEnter={(e) => openPopoverForElement(id, e.currentTarget)}
+          onMouseLeave={scheduleClosePopover}
+          onClick={() => setHoveredMenu(null)}
+          className={baseClasses}
+        >
+          <Icon className={`h-4 w-4 shrink-0 ${iconColor}`} />
+        </Link>
+      );
+    }
+
+    return (
+      <button
+        key={id}
+        type="button"
+        aria-label={meta.label}
+        onMouseEnter={(e) => openPopoverForElement(id, e.currentTarget)}
+        onMouseLeave={scheduleClosePopover}
+        onClick={(e) => openPopoverForElement(id, e.currentTarget)}
+        className={baseClasses}
+      >
+        <Icon className={`h-4 w-4 shrink-0 ${iconColor}`} />
+      </button>
+    );
+  };
+
+  const renderHoverPopoverContent = () => {
+    if (!hoveredMenu) return null;
+    const meta = getTopLevelMeta(hoveredMenu.id);
+    if (!meta) return null;
+    const HeaderIcon = meta.icon;
+    const subItems = meta.accordionGroupId ? getVisibleSubItems(meta.accordionGroupId) : [];
+
+    if (meta.accordionGroupId) {
+      return (
+        <div className="min-w-[215px] max-w-[260px] py-1.5">
+          <div className="flex items-center gap-2 border-b border-zinc-100 px-3 py-2 bg-zinc-50/80">
+            <HeaderIcon
+              className={`h-4 w-4 shrink-0 ${meta.isActive ? "text-emerald-600" : "text-zinc-500"}`}
+            />
+            <span className="font-bold text-zinc-900 truncate">{meta.label}</span>
+          </div>
+          <div className="p-1.5 space-y-0.5">
+            {subItems.length === 0 ? (
+              <div className="px-2.5 py-2 text-[11px] text-zinc-400">No items available</div>
+            ) : (
+              subItems.map((subId) => {
+                const sub = SUB_ITEM_META[subId];
+                if (!sub) return null;
+                const SubIcon = sub.icon;
+                const subActive = sub.checkActive
+                  ? sub.checkActive(pathname, isActive)
+                  : isActive(sub.href);
+                return (
+                  <Link
+                    key={subId}
+                    href={sub.href}
+                    onClick={() => setHoveredMenu(null)}
+                    className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 transition-colors ${
+                      subActive
+                        ? "bg-emerald-50 text-[#107548] font-semibold"
+                        : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                    }`}
+                  >
+                    <SubIcon
+                      className={`h-3.5 w-3.5 shrink-0 ${
+                        subActive ? sub.activeIconClass || "text-[#107548]" : "text-zinc-400"
+                      }`}
+                    />
+                    <span className="flex-1 truncate">{sub.label}</span>
+                    {sub.shortcut && <ShortcutBadge keys={sub.shortcut} />}
+                  </Link>
+                );
+              })
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="min-w-[170px] px-3 py-2 flex items-center gap-2.5">
+        <HeaderIcon
+          className={`h-4 w-4 shrink-0 ${
+            meta.isActive ? meta.activeIconClass || "text-[#107548]" : meta.inactiveIconClass || "text-zinc-500"
+          }`}
+        />
+        <span className="font-semibold text-zinc-900 whitespace-nowrap">{meta.label}</span>
+        {meta.shortcut && <ShortcutBadge keys={meta.shortcut} />}
+      </div>
+    );
+  };
+
   const renderTopLevelItem = (
     id: TopLevelMenuId,
     dragHandleProps: DragHandleProps | null,
@@ -1306,128 +1842,241 @@ export default function Sidebar() {
   };
 
   return (
-    <aside className="hidden md:flex w-56 shrink-0 border-r border-zinc-200 bg-white flex-col justify-between h-full text-xs select-none">
-      {/* Admin-only Arrange Menu Top Bar */}
-      {isAdmin && isArranging && (
-        <div className="border-b border-emerald-200 bg-emerald-50/70 px-2.5 py-2 space-y-1.5 shrink-0">
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="font-semibold text-emerald-900">Drag items to reorder</span>
-            <button
-              type="button"
-              onClick={handleResetDefault}
-              className="inline-flex items-center gap-1 text-[10px] font-medium text-zinc-600 hover:text-zinc-900 cursor-pointer"
-              title="Reset to default menu order"
-            >
-              <RotateCcw className="h-3 w-3" />
-              <span>Reset</span>
-            </button>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => void handleSaveOrder()}
-              disabled={savingOrder || !hasUnsavedChanges}
-              className="flex-1 flex items-center justify-center gap-1 rounded-md bg-[#107548] hover:bg-[#0d603a] py-1 text-[11px] font-semibold text-white disabled:opacity-50 cursor-pointer transition-colors"
-            >
-              {savingOrder ? (
-                <RefreshCw className="h-3 w-3 animate-spin" />
-              ) : (
-                <Check className="h-3 w-3" />
-              )}
-              <span>{savingOrder ? "Saving..." : "Save Order"}</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleCancelArrange}
-              className="rounded-md border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
-              title="Cancel reordering"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
+    <>
+      <aside
+        className={`hidden md:flex ${
+          isCollapsed ? "w-16" : "w-56"
+        } shrink-0 border-r border-zinc-200 bg-white flex-col justify-between h-full text-xs select-none transition-[width] duration-200 ease-in-out`}
+      >
+        {/* Top Collapse / Expand Strip */}
+        <div
+          className={`flex items-center border-b border-zinc-100 shrink-0 ${
+            isCollapsed ? "justify-center px-2 py-2" : "justify-between px-3 py-2"
+          }`}
+        >
+          {!isCollapsed && (
+            <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+              Navigation
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={handleToggleCollapse}
+            title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+            aria-label={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+            className="flex h-7 w-7 items-center justify-center rounded-md border border-zinc-200/80 bg-zinc-50 text-zinc-500 hover:bg-emerald-50 hover:border-emerald-200 hover:text-[#107548] transition-colors cursor-pointer"
+          >
+            {isCollapsed ? (
+              <PanelLeftOpen className="h-3.5 w-3.5" />
+            ) : (
+              <PanelLeftClose className="h-3.5 w-3.5" />
+            )}
+          </button>
         </div>
-      )}
 
-      {orderNotice && !isArranging && (
-        <div className="border-b border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-medium text-emerald-800 flex items-center justify-between shrink-0">
-          <span>Menu order {orderNotice}</span>
-          <Check className="h-3.5 w-3.5 text-emerald-600" />
+        {/* Admin-only Arrange Menu Top Bar */}
+        {!isCollapsed && isAdmin && isArranging && (
+          <div className="border-b border-emerald-200 bg-emerald-50/70 px-2.5 py-2 space-y-1.5 shrink-0">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="font-semibold text-emerald-900">Drag items to reorder</span>
+              <button
+                type="button"
+                onClick={handleResetDefault}
+                className="inline-flex items-center gap-1 text-[10px] font-medium text-zinc-600 hover:text-zinc-900 cursor-pointer"
+                title="Reset to default menu order"
+              >
+                <RotateCcw className="h-3 w-3" />
+                <span>Reset</span>
+              </button>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => void handleSaveOrder()}
+                disabled={savingOrder || !hasUnsavedChanges}
+                className="flex-1 flex items-center justify-center gap-1 rounded-md bg-[#107548] hover:bg-[#0d603a] py-1 text-[11px] font-semibold text-white disabled:opacity-50 cursor-pointer transition-colors"
+              >
+                {savingOrder ? (
+                  <RefreshCw className="h-3 w-3 animate-spin" />
+                ) : (
+                  <Check className="h-3 w-3" />
+                )}
+                <span>{savingOrder ? "Saving..." : "Save Order"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleCancelArrange}
+                className="rounded-md border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+                title="Cancel reordering"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {!isCollapsed && orderNotice && !isArranging && (
+          <div className="border-b border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-medium text-emerald-800 flex items-center justify-between shrink-0">
+            <span>Menu order {orderNotice}</span>
+            <Check className="h-3.5 w-3.5 text-emerald-600" />
+          </div>
+        )}
+
+        {/* Primary Navigation List (Smooth FLIP Sortable for Admin when expanded; Compact Icons when collapsed) */}
+        <div
+          className={`flex-1 overflow-y-auto py-3 ${isCollapsed ? "px-1.5 space-y-1.5" : "px-2"}`}
+          onScroll={() => {
+            if (isCollapsed && hoveredMenu) setHoveredMenu(null);
+          }}
+        >
+          {isCollapsed ? (
+            visibleTopLevelIds.map((id) => renderCollapsedItem(id))
+          ) : (
+            <SortableMenuList
+              items={visibleTopLevelIds}
+              enabled={isAdmin && isArranging}
+              onReorder={handleTopLevelReorder}
+              className="space-y-1"
+              renderItem={(id, dragHandleProps, isDragging) =>
+                renderTopLevelItem(id, dragHandleProps, isDragging)
+              }
+            />
+          )}
         </div>
-      )}
 
-      {/* Primary Navigation List (Smooth FLIP Sortable for Admin) */}
-      <div className="flex-1 overflow-y-auto py-3 px-2">
-        <SortableMenuList
-          items={visibleTopLevelIds}
-          enabled={isAdmin && isArranging}
-          onReorder={handleTopLevelReorder}
-          className="space-y-1"
-          renderItem={(id, dragHandleProps, isDragging) =>
-            renderTopLevelItem(id, dragHandleProps, isDragging)
-          }
-        />
-      </div>
-
-      {/* Pinned Bottom Navigation: Arrange Menu (Admin-only), Staff (Admin-only), Settings */}
-      {(isAdmin || showSettings) && (
-        <div className="border-t border-zinc-200 p-2 space-y-1 bg-zinc-50/50">
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={() => {
-                if (isArranging) {
-                  handleCancelArrange();
-                } else {
-                  setDraftOrder(normalizeSidebarOrder(savedOrder));
-                  setIsArranging(true);
+        {/* Pinned Bottom Navigation: Arrange Menu (Admin-only), Staff (Admin-only), Settings */}
+        {(isAdmin || showSettings) && (
+          <div className={`border-t border-zinc-200 ${isCollapsed ? "p-1.5 space-y-1.5" : "p-2 space-y-1"} bg-zinc-50/50`}>
+            {isAdmin && (
+              <button
+                type="button"
+                aria-label={isArranging ? "Done Arranging" : "Arrange Menu"}
+                onMouseEnter={(e) => isCollapsed && openPopoverForElement("arrange_menu", e.currentTarget)}
+                onMouseLeave={scheduleClosePopover}
+                onClick={() => {
+                  if (isCollapsed) {
+                    setHoveredMenu(null);
+                    setIsCollapsed(false);
+                    try {
+                      localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, "false");
+                    } catch {
+                      // Ignore storage errors
+                    }
+                    setDraftOrder(normalizeSidebarOrder(savedOrder));
+                    setIsArranging(true);
+                    return;
+                  }
+                  if (isArranging) {
+                    handleCancelArrange();
+                  } else {
+                    setDraftOrder(normalizeSidebarOrder(savedOrder));
+                    setIsArranging(true);
+                  }
+                }}
+                className={
+                  isCollapsed
+                    ? `mx-auto flex h-9 w-10 items-center justify-center rounded-lg transition-colors cursor-pointer ${
+                        hoveredMenu?.id === "arrange_menu"
+                          ? "bg-zinc-200/70 text-zinc-900"
+                          : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                      }`
+                    : `flex w-full items-center justify-between rounded-md px-2.5 py-2 font-medium cursor-pointer transition-colors ${
+                        isArranging
+                          ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                          : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                      }`
                 }
-              }}
-              className={`flex w-full items-center justify-between rounded-md px-2.5 py-2 font-medium cursor-pointer transition-colors ${
-                isArranging
-                  ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                  : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                <ArrowUpDown className={`h-4 w-4 ${isArranging ? "text-emerald-600" : "text-zinc-500"}`} />
-                <span>{isArranging ? "Done Arranging" : "Arrange Menu"}</span>
-              </div>
-              {hasUnsavedChanges && (
-                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              )}
-            </button>
-          )}
+              >
+                {isCollapsed ? (
+                  <ArrowUpDown className="h-4 w-4 text-zinc-500" />
+                ) : (
+                  <>
+                    <div className="flex items-center gap-2.5">
+                      <ArrowUpDown className={`h-4 w-4 ${isArranging ? "text-emerald-600" : "text-zinc-500"}`} />
+                      <span>{isArranging ? "Done Arranging" : "Arrange Menu"}</span>
+                    </div>
+                    {hasUnsavedChanges && (
+                      <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                    )}
+                  </>
+                )}
+              </button>
+            )}
 
-          {isAdmin && (
-            <Link
-              href="/staff"
-              className={`flex items-center gap-2.5 rounded-md px-2.5 py-2 font-medium cursor-pointer transition-colors ${
-                isActive("/staff")
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
-              }`}
-            >
-              <ShieldCheck className="h-4 w-4 text-emerald-600" />
-              <span>Staff</span>
-            </Link>
-          )}
+            {isAdmin && (
+              <Link
+                href="/staff"
+                aria-label="Staff"
+                onMouseEnter={(e) => isCollapsed && openPopoverForElement("staff", e.currentTarget)}
+                onMouseLeave={scheduleClosePopover}
+                onClick={() => setHoveredMenu(null)}
+                className={
+                  isCollapsed
+                    ? `mx-auto flex h-9 w-10 items-center justify-center rounded-lg transition-colors cursor-pointer ${
+                        isActive("/staff")
+                          ? "bg-emerald-50 text-[#107548] border border-emerald-200/80"
+                          : hoveredMenu?.id === "staff"
+                          ? "bg-zinc-100 text-zinc-900"
+                          : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                      }`
+                    : `flex items-center gap-2.5 rounded-md px-2.5 py-2 font-medium cursor-pointer transition-colors ${
+                        isActive("/staff")
+                          ? "bg-zinc-100 text-zinc-900 font-semibold"
+                          : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                      }`
+                }
+              >
+                <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                {!isCollapsed && <span>Staff</span>}
+              </Link>
+            )}
 
-          {showSettings && (
-            <Link
-              href="/settings"
-              className={`flex items-center gap-2.5 rounded-md px-2.5 py-2 font-medium cursor-pointer transition-colors ${
-                isActive("/settings")
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
-              }`}
-            >
-              <Settings className="h-4 w-4 text-zinc-500" />
-              <span>Settings</span>
-              <ShortcutBadge keys="Alt+," />
-            </Link>
-          )}
-        </div>
+            {showSettings && (
+              <Link
+                href="/settings"
+                aria-label="Settings"
+                onMouseEnter={(e) => isCollapsed && openPopoverForElement("settings", e.currentTarget)}
+                onMouseLeave={scheduleClosePopover}
+                onClick={() => setHoveredMenu(null)}
+                className={
+                  isCollapsed
+                    ? `mx-auto flex h-9 w-10 items-center justify-center rounded-lg transition-colors cursor-pointer ${
+                        isActive("/settings")
+                          ? "bg-emerald-50 text-[#107548] border border-emerald-200/80"
+                          : hoveredMenu?.id === "settings"
+                          ? "bg-zinc-100 text-zinc-900"
+                          : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                      }`
+                    : `flex items-center gap-2.5 rounded-md px-2.5 py-2 font-medium cursor-pointer transition-colors ${
+                        isActive("/settings")
+                          ? "bg-zinc-100 text-zinc-900 font-semibold"
+                          : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                      }`
+                }
+              >
+                <Settings className={`h-4 w-4 ${isActive("/settings") ? "text-[#107548]" : "text-zinc-500"}`} />
+                {!isCollapsed && (
+                  <>
+                    <span>Settings</span>
+                    <ShortcutBadge keys="Alt+," />
+                  </>
+                )}
+              </Link>
+            )}
+          </div>
+        )}
+      </aside>
+
+      {/* Portal Floating Popover (Never clipped, rendered at top z-index over everything) */}
+      {typeof document !== "undefined" && isCollapsed && hoveredMenu && (
+        <SidebarHoverPopover
+          anchorRect={hoveredMenu.rect}
+          onMouseEnter={clearHoverTimer}
+          onMouseLeave={scheduleClosePopover}
+        >
+          {renderHoverPopoverContent()}
+        </SidebarHoverPopover>
       )}
-    </aside>
+    </>
   );
 }

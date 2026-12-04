@@ -53,7 +53,7 @@ export default function DashboardView() {
       {/* Main Studio Canvas with Dot Grid (Image 1 reference) */}
       <div className="flex-1 p-4 sm:p-6 relative bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:16px_16px]">
         {/* Project Details Header matching Image 1 */}
-        <div className="max-w-6xl mx-auto space-y-5 sm:space-y-6">
+        <div className="w-full space-y-5 sm:space-y-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white/85 backdrop-blur-xs p-4 sm:p-6 rounded-2xl border border-zinc-200/80 shadow-2xs">
             <div>
               <div className="flex items-center gap-2">

@@ -236,7 +236,7 @@ export default function SettingsView() {
 
       {/* Page Header */}
       <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-4">
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="w-full flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <div className="flex items-center gap-2 text-xs text-zinc-500 mb-1">
               <span>Configuration</span>
@@ -275,7 +275,7 @@ export default function SettingsView() {
         </div>
 
         {/* Navigation Tabs */}
-        <div className="max-w-6xl mx-auto mt-4 flex items-center gap-2 border-t border-zinc-100 pt-3 overflow-x-auto">
+        <div className="w-full mt-4 flex items-center gap-2 border-t border-zinc-100 pt-3 overflow-x-auto">
           <button
             type="button"
             onClick={() => setActiveTab("profile")}
@@ -318,7 +318,7 @@ export default function SettingsView() {
       </div>
 
       {/* Tab Content */}
-      <div className="max-w-6xl mx-auto p-6">
+      <div className="w-full p-4 sm:p-6">
         {loading && (
           <div className="mb-4 flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3.5 py-2 text-xs text-zinc-500">
             <RefreshCw className="h-3.5 w-3.5 animate-spin text-emerald-600" />

@@ -1294,7 +1294,7 @@ export default function PurchasesView() {
         </div>
       </div>
 
-      <div className="p-5 space-y-5 max-w-[1500px] w-full mx-auto">
+      <div className="p-4 sm:p-6 space-y-5 w-full">
         {/* SECTION 1: ADD PURCHASE (Single Item, Excel-style medium inputs) */}
         {isEditable && (
           <div className="rounded-xl border border-zinc-200 bg-white shadow-2xs overflow-hidden">

@@ -9,6 +9,8 @@ import {
   addDoc, 
   doc, 
   updateDoc, 
+  writeBatch,
+  arrayUnion,
   query, 
   where, 
   orderBy, 
@@ -102,6 +104,7 @@ export default function PosBillingView() {
   const [showProductDropdown, setShowProductDropdown] = useState<boolean>(false);
   const barcodeInputRef = useRef<HTMLInputElement>(null);
   const purchasesCacheRef = useRef<PurchaseEntryRecord[]>([]);
+  const usedBarcodesRef = useRef<Map<string, string>>(new Map());
   const cartItemsRef = useRef<PosCartItem[]>([]);
   const html5QrCodeRef = useRef<Html5Qrcode | null>(null);
   const lastCameraDecodeRef = useRef<{ code: string; time: number }>({ code: "", time: 0 });
@@ -183,14 +186,24 @@ export default function PosBillingView() {
           .sort((a, b) => (a.name || a.title).localeCompare(b.name || b.title));
         setProducts(prodList);
 
-        // 1B. Recent Purchases cache for instant barcode scan matching
+        // 1B. Recent Purchases cache & used barcodes ledger for instant scan validation
         try {
-          const purSnap = await getDocs(
-            query(collection(db, "purchases"), orderBy("createdAt", "desc"), limit(300))
-          );
+          const [purSnap, usedSnap] = await Promise.all([
+            getDocs(
+              query(collection(db, "purchases"), orderBy("createdAt", "desc"), limit(300))
+            ),
+            getDocs(query(collection(db, "used_barcodes"), limit(1000))),
+          ]);
           purchasesCacheRef.current = purSnap.docs.map(
             (d) => ({ id: d.id, ...d.data() } as PurchaseEntryRecord)
           );
+          const nextUsed = new Map<string, string>();
+          usedSnap.forEach((d) => {
+            const rawUsed = d.data();
+            const bc = String(rawUsed.barcode || d.id).trim().toLowerCase();
+            if (bc) nextUsed.set(bc, String(rawUsed.billNo || ""));
+          });
+          usedBarcodesRef.current = nextUsed;
         } catch {
           // Fallback live query handles lookup on scan
         }
@@ -560,28 +573,69 @@ export default function PosBillingView() {
       return;
     }
 
-    // 1. Fast check in cached purchases by barcode or shortcode
-    const cachedByBarcode = purchasesCacheRef.current.find(
-      (pur) =>
-        Array.isArray(pur.barcodes) &&
-        pur.barcodes.some((bc) => bc.trim().toLowerCase() === codeLower)
-    );
-    if (cachedByBarcode) {
-      addPurchaseRecordToCart(cachedByBarcode, code, true);
+    // Reject already settled/used barcodes immediately (memory check)
+    if (usedBarcodesRef.current.has(codeLower)) {
+      const priorBill = usedBarcodesRef.current.get(codeLower) || "";
+      playScanBeep("error");
+      setToast({
+        type: "error",
+        message: `Barcode (${code}) is already USED${priorBill ? ` in Bill ${priorBill}` : ""} — cannot use again!`,
+      });
+      setBarcodeInput("");
       return;
     }
 
-    const cachedByShortcode = purchasesCacheRef.current.find(
-      (pur) => (pur.shortcode || "").trim().toUpperCase() === codeUpper
-    );
-    if (cachedByShortcode) {
-      addPurchaseRecordToCart(cachedByShortcode, codeUpper, false);
-      return;
-    }
-
-    // 2. Live Firestore lookup for purchase barcode or shortcode
+    // Live check in Firestore used_barcodes ledger (catches sales settled on other devices/tabs)
     setScanningBarcode(true);
     try {
+      const usedSnap = await getDoc(doc(db, "used_barcodes", code.replace(/\//g, "_")));
+      if (usedSnap.exists()) {
+        const usedData = usedSnap.data();
+        const priorBill = String(usedData.billNo || "");
+        usedBarcodesRef.current.set(codeLower, priorBill);
+        playScanBeep("error");
+        setToast({
+          type: "error",
+          message: `Barcode (${code}) is already USED${priorBill ? ` in Bill ${priorBill}` : ""} — cannot use again!`,
+        });
+        setBarcodeInput("");
+        return;
+      }
+
+      // 1. Fast check in cached purchases by barcode or shortcode
+      const cachedByBarcode = purchasesCacheRef.current.find(
+        (pur) =>
+          Array.isArray(pur.barcodes) &&
+          pur.barcodes.some((bc) => bc.trim().toLowerCase() === codeLower)
+      );
+      if (cachedByBarcode) {
+        const purUsedList = (cachedByBarcode as PurchaseEntryRecord & { usedBarcodes?: string[] }).usedBarcodes;
+        if (
+          Array.isArray(purUsedList) &&
+          purUsedList.some((ub) => ub.trim().toLowerCase() === codeLower)
+        ) {
+          usedBarcodesRef.current.set(codeLower, "");
+          playScanBeep("error");
+          setToast({
+            type: "error",
+            message: `Barcode (${code}) is already USED — cannot use again!`,
+          });
+          setBarcodeInput("");
+          return;
+        }
+        addPurchaseRecordToCart(cachedByBarcode, code, true);
+        return;
+      }
+
+      const cachedByShortcode = purchasesCacheRef.current.find(
+        (pur) => (pur.shortcode || "").trim().toUpperCase() === codeUpper
+      );
+      if (cachedByShortcode) {
+        addPurchaseRecordToCart(cachedByShortcode, codeUpper, false);
+        return;
+      }
+
+      // 2. Live Firestore lookup for purchase barcode or shortcode
       const bcSnap = await getDocs(
         query(
           collection(db, "purchases"),
@@ -593,7 +647,20 @@ export default function PosBillingView() {
         const pur = {
           id: bcSnap.docs[0].id,
           ...bcSnap.docs[0].data(),
-        } as PurchaseEntryRecord;
+        } as PurchaseEntryRecord & { usedBarcodes?: string[] };
+        if (
+          Array.isArray(pur.usedBarcodes) &&
+          pur.usedBarcodes.some((ub) => ub.trim().toLowerCase() === codeLower)
+        ) {
+          usedBarcodesRef.current.set(codeLower, "");
+          playScanBeep("error");
+          setToast({
+            type: "error",
+            message: `Barcode (${code}) is already USED — cannot use again!`,
+          });
+          setBarcodeInput("");
+          return;
+        }
         purchasesCacheRef.current = [pur, ...purchasesCacheRef.current];
         addPurchaseRecordToCart(pur, code, true);
         return;
@@ -1150,6 +1217,80 @@ export default function PosBillingView() {
       // Save to Firestore 'sales' collection
       const docRef = await addDoc(collection(db, "sales"), payloadToSave);
       newBill.id = docRef.id;
+
+      // Mark all scanned unique barcodes in this settled bill as USED so they cannot be scanned/sold again
+      try {
+        const soldNowIso = new Date().toISOString();
+        const usedRecords: Array<{
+          barcode: string;
+          productId: string;
+          productTitle: string;
+          shortcode: string;
+          price: number;
+        }> = [];
+        for (const item of cleanItems) {
+          const itemCodes = Array.isArray(item.scannedBarcodes) ? [...item.scannedBarcodes] : [];
+          if (
+            itemCodes.length === 0 &&
+            item.barcode &&
+            item.barcode.trim().toUpperCase() !== (item.shortcode || "").trim().toUpperCase()
+          ) {
+            itemCodes.push(item.barcode.trim());
+          }
+          for (const rawBc of itemCodes) {
+            const bc = rawBc.trim();
+            if (!bc) continue;
+            usedRecords.push({
+              barcode: bc,
+              productId: item.productId || "",
+              productTitle: item.title || "",
+              shortcode: item.shortcode || "",
+              price: Number(item.price) || 0,
+            });
+          }
+        }
+
+        if (usedRecords.length > 0) {
+          const batch = writeBatch(db);
+          const purUpdates = new Map<string, string[]>();
+
+          for (const rec of usedRecords) {
+            const safeDocId = rec.barcode.replace(/\//g, "_");
+            batch.set(doc(db, "used_barcodes", safeDocId), {
+              barcode: rec.barcode,
+              productId: rec.productId,
+              productTitle: rec.productTitle,
+              shortcode: rec.shortcode,
+              billId: docRef.id,
+              billNo,
+              price: rec.price,
+              usedAt: soldNowIso,
+            });
+            usedBarcodesRef.current.set(rec.barcode.toLowerCase(), billNo);
+
+            const matchedPur = purchasesCacheRef.current.find(
+              (p) =>
+                Array.isArray(p.barcodes) &&
+                p.barcodes.some((pb) => pb.trim().toLowerCase() === rec.barcode.toLowerCase())
+            );
+            if (matchedPur?.id) {
+              const existing = purUpdates.get(matchedPur.id) || [];
+              existing.push(rec.barcode);
+              purUpdates.set(matchedPur.id, existing);
+            }
+          }
+
+          await batch.commit();
+          for (const [purId, bcList] of purUpdates.entries()) {
+            updateDoc(doc(db, "purchases", purId), {
+              usedBarcodes: arrayUnion(...bcList),
+              updatedAt: soldNowIso,
+            }).catch(() => {});
+          }
+        }
+      } catch (usedErr) {
+        console.warn("Failed to record used barcodes ledger:", usedErr);
+      }
 
       // Mark applied exchange as redeemed so credit cannot be double-used
       if (appliedExchange?.id) {

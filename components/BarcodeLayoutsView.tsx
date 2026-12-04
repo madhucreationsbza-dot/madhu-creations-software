@@ -379,7 +379,7 @@ export default function BarcodeLayoutsView() {
         </button>
       </div>
 
-      <div className="p-3 sm:p-6 max-w-6xl w-full mx-auto space-y-6">
+      <div className="p-3 sm:p-6 w-full space-y-6">
         {/* Add / Edit Layout Form + Live Preview */}
         {isEditable && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

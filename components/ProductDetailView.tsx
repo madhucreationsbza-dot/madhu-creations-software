@@ -2,7 +2,7 @@
 
 import { Fragment, useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { collection, doc, getDoc, getDocs, query, where } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, limit, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/components/AuthContext";
 import Toast, { type ToastMessage } from "@/components/Toast";
@@ -14,8 +14,10 @@ import {
   Barcode,
   Boxes,
   Calendar,
+  Check,
   ChevronDown,
   ChevronUp,
+  Copy,
   Edit3,
   Hash,
   Info,
@@ -28,7 +30,30 @@ import {
   Tag,
 } from "lucide-react";
 
-type ProductDetailTab = "info" | "purchases" | "shortcodes";
+type ProductDetailTab = "info" | "purchases" | "shortcodes" | "barcodes";
+
+interface UsedBarcodeMeta {
+  billNo?: string;
+  usedAt?: string;
+  price?: number;
+}
+
+interface AttachedBarcodeCardItem {
+  barcode: string;
+  shortcode: string;
+  purchaseId: string;
+  brand: string;
+  size: string;
+  color: string;
+  design: string;
+  salePrice: number;
+  listPrice: number;
+  createdAt: string;
+  isUsed: boolean;
+  usedMeta?: UsedBarcodeMeta;
+}
+
+const BARCODES_LIMIT = 24;
 
 interface ProductDetailViewProps {
   productDocId: string;
@@ -153,7 +178,12 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
 
   const [product, setProduct] = useState<ProductItem | null>(null);
   const [purchases, setPurchases] = useState<PurchaseEntryRecord[]>([]);
+  const [barcodePurchases, setBarcodePurchases] = useState<PurchaseEntryRecord[]>([]);
   const [shortcodes, setShortcodes] = useState<ShortcodeEntryRecord[]>([]);
+  const [usedBarcodesMap, setUsedBarcodesMap] = useState<Record<string, UsedBarcodeMeta>>({});
+  const [barcodeFilter, setBarcodeFilter] = useState<"all" | "available" | "used">("all");
+  const [barcodePage, setBarcodePage] = useState<number>(1);
+  const [copiedBarcode, setCopiedBarcode] = useState<string | null>(null);
   const [expandedPurchaseId, setExpandedPurchaseId] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [notFound, setNotFound] = useState<boolean>(false);
@@ -165,10 +195,12 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
     setLoading(true);
     setNotFound(false);
     try {
-      const [snap, purSnap, scSnap] = await Promise.all([
+      const [snap, purSnap, scSnap, barcodePurSnap, usedSnap] = await Promise.all([
         getDoc(doc(db, "products", productDocId)),
         getDocs(query(collection(db, "purchases"), where("productId", "==", productDocId))),
         getDocs(query(collection(db, "shortcodes"), where("productId", "==", productDocId))),
+        getDocs(query(collection(db, "purchases"), where("productId", "==", productDocId), limit(BARCODES_LIMIT))),
+        getDocs(query(collection(db, "used_barcodes"), where("productId", "==", productDocId))),
       ]);
       if (!snap.exists()) {
         setProduct(null);
@@ -176,13 +208,42 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
         return;
       }
       setProduct(mapProductSnapshot(snap.id, snap.data()));
+      const nextUsedMap: Record<string, UsedBarcodeMeta> = {};
+      const mergePurchaseUsed = (d: Record<string, unknown>) => {
+        if (Array.isArray(d.usedBarcodes)) {
+          for (const rawBc of d.usedBarcodes) {
+            const bc = String(rawBc || "").trim();
+            if (bc && !nextUsedMap[bc]) {
+              nextUsedMap[bc] = {};
+            }
+          }
+        }
+      };
+      purSnap.docs.forEach((d) => mergePurchaseUsed(d.data()));
+      barcodePurSnap.docs.forEach((d) => mergePurchaseUsed(d.data()));
+      usedSnap.docs.forEach((d) => {
+        const data = d.data();
+        const bc = String(data.barcode || d.id || "").trim();
+        if (bc) {
+          nextUsedMap[bc] = {
+            billNo: typeof data.billNo === "string" ? data.billNo : undefined,
+            usedAt: typeof data.usedAt === "string" ? data.usedAt : undefined,
+            price: typeof data.price === "number" ? data.price : undefined,
+          };
+        }
+      });
       const purList = purSnap.docs
+        .map((d) => mapPurchaseSnapshot(d.id, d.data()))
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      const barcodePurList = barcodePurSnap.docs
         .map((d) => mapPurchaseSnapshot(d.id, d.data()))
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       const scList = scSnap.docs
         .map((d) => mapShortcodeSnapshot(d.id, d.data()))
         .sort((a, b) => (b.updatedAt || b.createdAt).localeCompare(a.updatedAt || a.createdAt));
+      setUsedBarcodesMap(nextUsedMap);
       setPurchases(purList);
+      setBarcodePurchases(barcodePurList);
       setShortcodes(scList);
     } catch (err) {
       console.error("Failed to load product details:", err);
@@ -200,10 +261,12 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
 
     async function initProduct() {
       try {
-        const [snap, purSnap, scSnap] = await Promise.all([
+        const [snap, purSnap, scSnap, barcodePurSnap, usedSnap] = await Promise.all([
           getDoc(doc(db, "products", productDocId)),
           getDocs(query(collection(db, "purchases"), where("productId", "==", productDocId))),
           getDocs(query(collection(db, "shortcodes"), where("productId", "==", productDocId))),
+          getDocs(query(collection(db, "purchases"), where("productId", "==", productDocId), limit(BARCODES_LIMIT))),
+          getDocs(query(collection(db, "used_barcodes"), where("productId", "==", productDocId))),
         ]);
         if (cancelled) return;
         if (!snap.exists()) {
@@ -213,13 +276,42 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
         }
         setNotFound(false);
         setProduct(mapProductSnapshot(snap.id, snap.data()));
+        const nextUsedMap: Record<string, UsedBarcodeMeta> = {};
+        const mergePurchaseUsed = (d: Record<string, unknown>) => {
+          if (Array.isArray(d.usedBarcodes)) {
+            for (const rawBc of d.usedBarcodes) {
+              const bc = String(rawBc || "").trim();
+              if (bc && !nextUsedMap[bc]) {
+                nextUsedMap[bc] = {};
+              }
+            }
+          }
+        };
+        purSnap.docs.forEach((d) => mergePurchaseUsed(d.data()));
+        barcodePurSnap.docs.forEach((d) => mergePurchaseUsed(d.data()));
+        usedSnap.docs.forEach((d) => {
+          const data = d.data();
+          const bc = String(data.barcode || d.id || "").trim();
+          if (bc) {
+            nextUsedMap[bc] = {
+              billNo: typeof data.billNo === "string" ? data.billNo : undefined,
+              usedAt: typeof data.usedAt === "string" ? data.usedAt : undefined,
+              price: typeof data.price === "number" ? data.price : undefined,
+            };
+          }
+        });
         const purList = purSnap.docs
+          .map((d) => mapPurchaseSnapshot(d.id, d.data()))
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+        const barcodePurList = barcodePurSnap.docs
           .map((d) => mapPurchaseSnapshot(d.id, d.data()))
           .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
         const scList = scSnap.docs
           .map((d) => mapShortcodeSnapshot(d.id, d.data()))
           .sort((a, b) => (b.updatedAt || b.createdAt).localeCompare(a.updatedAt || a.createdAt));
+        setUsedBarcodesMap(nextUsedMap);
         setPurchases(purList);
+        setBarcodePurchases(barcodePurList);
         setShortcodes(scList);
       } catch (err) {
         if (!cancelled) {
@@ -285,10 +377,71 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
       product.status
   );
 
+  const attachedShortcodeSet = new Set(shortcodes.map((sc) => sc.shortcode).filter(Boolean));
+  const barcodeSourcePurchases = barcodePurchases.length > 0 ? barcodePurchases : purchases;
+  const seenBarcodes = new Set<string>();
+  const allAttachedBarcodes: AttachedBarcodeCardItem[] = [];
+
+  for (const pur of barcodeSourcePurchases) {
+    if (attachedShortcodeSet.size > 0 && pur.shortcode && !attachedShortcodeSet.has(pur.shortcode)) {
+      continue;
+    }
+    for (const rawBc of pur.barcodes) {
+      const bc = String(rawBc || "").trim();
+      if (!bc || seenBarcodes.has(bc)) continue;
+      seenBarcodes.add(bc);
+      const usedMeta = usedBarcodesMap[bc];
+      allAttachedBarcodes.push({
+        barcode: bc,
+        shortcode: pur.shortcode,
+        purchaseId: pur.id,
+        brand: pur.brand,
+        size: pur.size,
+        color: pur.color,
+        design: pur.design,
+        salePrice: pur.salePrice,
+        listPrice: pur.listPrice,
+        createdAt: pur.createdAt,
+        isUsed: Boolean(usedMeta),
+        usedMeta,
+      });
+    }
+  }
+
+  // Sort Available (not used) barcodes first, then Used barcodes
+  const sortedBarcodes = [...allAttachedBarcodes].sort((a, b) => {
+    if (a.isUsed !== b.isUsed) return a.isUsed ? 1 : -1;
+    return b.createdAt.localeCompare(a.createdAt);
+  });
+  const availableBarcodesCount = sortedBarcodes.filter((item) => !item.isUsed).length;
+  const usedBarcodesCount = sortedBarcodes.filter((item) => item.isUsed).length;
+  const filteredBarcodes = sortedBarcodes.filter((item) => {
+    if (barcodeFilter === "available") return !item.isUsed;
+    if (barcodeFilter === "used") return item.isUsed;
+    return true;
+  });
+  const totalBarcodePages = Math.max(1, Math.ceil(filteredBarcodes.length / BARCODES_LIMIT));
+  const safeBarcodePage = Math.min(barcodePage, totalBarcodePages);
+  const displayedBarcodes = filteredBarcodes.slice(
+    (safeBarcodePage - 1) * BARCODES_LIMIT,
+    safeBarcodePage * BARCODES_LIMIT
+  );
+
+  const handleCopyBarcode = async (bc: string) => {
+    try {
+      await navigator.clipboard.writeText(bc);
+      setCopiedBarcode(bc);
+      setTimeout(() => setCopiedBarcode((curr) => (curr === bc ? null : curr)), 1500);
+    } catch {
+      // Clipboard unsupported
+    }
+  };
+
   const tabs: Array<{ id: ProductDetailTab; label: string; count?: number; icon: typeof Info }> = [
     { id: "info", label: "Info", icon: Info },
     { id: "purchases", label: "Purchases", count: purchases.length, icon: ShoppingBag },
     { id: "shortcodes", label: "Short Codes", count: shortcodes.length, icon: QrCode },
+    { id: "barcodes", label: "Barcodes", count: Math.min(BARCODES_LIMIT, sortedBarcodes.length), icon: Barcode },
   ];
 
   return (
@@ -351,8 +504,8 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
       </div>
 
       {/* Tab Bar */}
-      <div className="border-b border-zinc-200 bg-white px-6">
-        <div className="flex items-center gap-1">
+      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6">
+        <div className="flex items-center gap-1 overflow-x-auto whitespace-nowrap no-scrollbar">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -390,7 +543,7 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
       </div>
 
       {/* Tab Content */}
-      <div className="flex-1 p-6 max-w-5xl w-full mx-auto space-y-5">
+      <div className="flex-1 p-4 sm:p-6 w-full space-y-5">
         {activeTab === "info" && (
           <div className="space-y-5">
             {/* Primary Product Info Card */}
@@ -698,14 +851,22 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                               Unique 8-Digit Barcodes ({pur.barcodes.length})
                             </div>
                             <div className="flex flex-wrap gap-1.5">
-                              {pur.barcodes.map((bc) => (
-                                <span
-                                  key={bc}
-                                  className="rounded border border-emerald-200 bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-800"
-                                >
-                                  {bc}
-                                </span>
-                              ))}
+                              {pur.barcodes.map((bc) => {
+                                const isUsedBc = Boolean(usedBarcodesMap[bc]);
+                                return (
+                                  <span
+                                    key={bc}
+                                    className={`rounded border px-2 py-0.5 font-mono text-[10px] font-semibold ${
+                                      isUsedBc
+                                        ? "border-orange-300 bg-orange-50 text-orange-800"
+                                        : "border-emerald-200 bg-emerald-50/70 text-emerald-800"
+                                    }`}
+                                    title={isUsedBc ? "Used in settled POS bill" : "Available"}
+                                  >
+                                    {bc} {isUsedBc ? "(Used)" : ""}
+                                  </span>
+                                );
+                              })}
                             </div>
                           </div>
                         )}
@@ -792,14 +953,22 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                                     Generated Unique 8-Digit Barcodes ({pur.barcodes.length})
                                   </div>
                                   <div className="flex flex-wrap gap-1.5">
-                                    {pur.barcodes.map((bc) => (
-                                      <span
-                                        key={bc}
-                                        className="rounded border border-emerald-200 bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-800"
-                                      >
-                                        {bc}
-                                      </span>
-                                    ))}
+                                    {pur.barcodes.map((bc) => {
+                                      const isUsedBc = Boolean(usedBarcodesMap[bc]);
+                                      return (
+                                        <span
+                                          key={bc}
+                                          className={`rounded border px-2 py-0.5 font-mono text-[10px] font-semibold ${
+                                            isUsedBc
+                                              ? "border-orange-300 bg-orange-50 text-orange-800"
+                                              : "border-emerald-200 bg-emerald-50/70 text-emerald-800"
+                                          }`}
+                                          title={isUsedBc ? "Used in settled POS bill" : "Available"}
+                                        >
+                                          {bc} {isUsedBc ? "(Used)" : ""}
+                                        </span>
+                                      );
+                                    })}
                                   </div>
                                 </td>
                               </tr>
@@ -897,6 +1066,194 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                   </div>
                 ))}
               </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 4: BARCODES */}
+        {activeTab === "barcodes" && (
+          <div className="space-y-4">
+            {/* Summary & Filter Controls */}
+            <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-semibold text-zinc-700">
+                    <Barcode className="h-3.5 w-3.5 text-zinc-500" />
+                    Showing {displayedBarcodes.length} of {filteredBarcodes.length} (Limit {BARCODES_LIMIT})
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                    Available: {availableBarcodesCount}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-700">
+                    <span className="h-2 w-2 rounded-full bg-orange-500" />
+                    Used: {usedBarcodesCount}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(
+                    [
+                      { id: "all", label: `All (${sortedBarcodes.length})` },
+                      { id: "available", label: `Available (${availableBarcodesCount})` },
+                      { id: "used", label: `Used (${usedBarcodesCount})` },
+                    ] as const
+                  ).map((f) => {
+                    const active = barcodeFilter === f.id;
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => {
+                          setBarcodeFilter(f.id);
+                          setBarcodePage(1);
+                        }}
+                        className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+                          active
+                            ? f.id === "available"
+                              ? "bg-emerald-600 text-white"
+                              : f.id === "used"
+                              ? "bg-orange-600 text-white"
+                              : "bg-zinc-900 text-white"
+                            : "border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {displayedBarcodes.length === 0 ? (
+              <div className="rounded-xl border border-zinc-200 bg-white px-5 py-12 text-center shadow-sm">
+                <Barcode className="mx-auto h-10 w-10 text-zinc-200" />
+                <p className="mt-3 text-sm font-semibold text-zinc-700">
+                  {sortedBarcodes.length === 0
+                    ? "No barcodes generated for attached short codes yet"
+                    : `No ${barcodeFilter === "available" ? "available" : "used"} barcodes found`}
+                </p>
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {displayedBarcodes.map((item) => {
+                    const spec = [item.brand, item.size, item.color, item.design].filter(Boolean).join(" / ");
+                    const isUsed = item.isUsed;
+                    return (
+                      <div
+                        key={item.barcode}
+                        className={`rounded-xl border p-4 shadow-sm transition-all ${
+                          isUsed
+                            ? "border-orange-300 bg-orange-50/85 hover:border-orange-400"
+                            : "border-emerald-300 bg-emerald-50/75 hover:border-emerald-400"
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                className={`font-mono text-sm font-bold tracking-tight ${
+                                  isUsed ? "text-orange-950" : "text-emerald-950"
+                                }`}
+                              >
+                                {item.barcode}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => void handleCopyBarcode(item.barcode)}
+                                className={`rounded p-1 transition-colors ${
+                                  isUsed
+                                    ? "text-orange-700 hover:bg-orange-100"
+                                    : "text-emerald-700 hover:bg-emerald-100"
+                                }`}
+                                title="Copy barcode"
+                              >
+                                {copiedBarcode === item.barcode ? (
+                                  <Check className="h-3.5 w-3.5" />
+                                ) : (
+                                  <Copy className="h-3.5 w-3.5" />
+                                )}
+                              </button>
+                            </div>
+                            <div className="mt-1 flex items-center gap-1.5 text-[11px] font-medium text-zinc-600">
+                              <QrCode className="h-3 w-3 shrink-0 text-zinc-400" />
+                              <span className="font-mono font-semibold text-zinc-800">{item.shortcode || "—"}</span>
+                            </div>
+                          </div>
+
+                          <span
+                            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+                              isUsed
+                                ? "border-orange-300 bg-orange-100 text-orange-800"
+                                : "border-emerald-300 bg-emerald-100 text-emerald-800"
+                            }`}
+                          >
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                isUsed ? "bg-orange-600" : "bg-emerald-600"
+                              }`}
+                            />
+                            {isUsed ? "Used" : "Available"}
+                          </span>
+                        </div>
+
+                        {spec && (
+                          <p className="mt-2.5 truncate text-xs font-medium text-zinc-700">{spec}</p>
+                        )}
+
+                        <div
+                          className={`mt-3 flex items-center justify-between border-t pt-2.5 text-[11px] ${
+                            isUsed ? "border-orange-200/80" : "border-emerald-200/80"
+                          }`}
+                        >
+                          <div>
+                            <span className="text-zinc-500">Sale: </span>
+                            <span className="font-bold text-zinc-900">₹{item.salePrice.toLocaleString("en-IN")}</span>
+                          </div>
+                          {isUsed ? (
+                            <div className="text-right text-orange-800 font-medium">
+                              {item.usedMeta?.billNo ? `Bill ${item.usedMeta.billNo}` : "Settled in POS"}
+                              {item.usedMeta?.usedAt ? ` • ${formatDateTime(item.usedMeta.usedAt)}` : ""}
+                            </div>
+                          ) : (
+                            <div className="text-right text-emerald-800 font-medium">
+                              {formatDateTime(item.createdAt)}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {totalBarcodePages > 1 && (
+                  <div className="flex items-center justify-between rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-xs shadow-sm">
+                    <span className="font-medium text-zinc-600">
+                      Page {safeBarcodePage} of {totalBarcodePages} ({BARCODES_LIMIT} per page)
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={safeBarcodePage <= 1}
+                        onClick={() => setBarcodePage((p) => Math.max(1, p - 1))}
+                        className="rounded-lg border border-zinc-200 bg-white px-3 py-1 font-semibold text-zinc-700 hover:bg-zinc-50 disabled:opacity-40"
+                      >
+                        Prev 24
+                      </button>
+                      <button
+                        type="button"
+                        disabled={safeBarcodePage >= totalBarcodePages}
+                        onClick={() => setBarcodePage((p) => Math.min(totalBarcodePages, p + 1))}
+                        className="rounded-lg border border-zinc-200 bg-white px-3 py-1 font-semibold text-zinc-700 hover:bg-zinc-50 disabled:opacity-40"
+                      >
+                        Next 24
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </div>
         )}
