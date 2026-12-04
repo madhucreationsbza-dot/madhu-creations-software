@@ -132,11 +132,10 @@ export default function BarcodeStickerPreview({
             <span className="text-base font-black leading-none">{mrpDisplay}</span>
           </div>
         ) : (
-          <div className="mt-1.5 flex flex-col items-end pr-3">
-            <div className="flex items-center gap-2">
+          <div className="mt-1.5 flex flex-col items-center">
+            <div className="flex items-center gap-2.5">
               <span className="text-[10px] font-extrabold">MRP:</span>
-              <div className="relative flex h-5 min-w-[46px] items-center justify-center border border-zinc-900 px-2 text-[10px] font-extrabold">
-                <span>{formatPriceValue(config.mrpPrice)}</span>
+              <div className="relative flex h-6 min-w-[60px] items-center justify-center border border-zinc-900 px-3 text-[11px] font-extrabold">
                 <svg
                   viewBox="0 0 100 100"
                   preserveAspectRatio="none"
@@ -148,16 +147,19 @@ export default function BarcodeStickerPreview({
                     x2="100"
                     y2="100"
                     stroke="#09090b"
-                    strokeWidth="6"
+                    strokeWidth="2.5"
                   />
                 </svg>
+                <span className="relative z-10 bg-white/80 px-1 leading-none">
+                  {formatPriceValue(config.mrpPrice)}
+                </span>
               </div>
             </div>
-            <div className="mt-0.5 flex items-baseline gap-3">
+            <div className="mt-0.5 flex items-baseline gap-2.5">
               <span className="text-[10px] font-extrabold tracking-tight">
                 {isSize ? "OFFER PRICE" : "OFFER PRICE:"}
               </span>
-              <span className="min-w-[46px] text-center text-sm font-black leading-none">
+              <span className="min-w-[60px] text-center text-sm font-black leading-none">
                 {saleDisplay}
               </span>
             </div>
