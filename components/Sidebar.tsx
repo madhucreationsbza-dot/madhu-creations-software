@@ -163,6 +163,7 @@ const SUB_ITEM_META: Record<string, SubItemMeta> = {
     icon: RotateCcw,
     shortcut: "Alt+R",
     activeIconClass: "text-amber-700",
+    checkActive: (pathname) => pathname === "/returns",
   },
   exchanges: {
     href: "/exchanges",
@@ -170,6 +171,12 @@ const SUB_ITEM_META: Record<string, SubItemMeta> = {
     icon: ArrowLeftRight,
     shortcut: "Alt+X",
     activeIconClass: "text-blue-700",
+  },
+  return_exchange_report: {
+    href: "/returns/report",
+    label: "Return & Exchange Report",
+    icon: BarChart3,
+    activeIconClass: "text-emerald-700",
   },
   purchases: {
     href: "/purchases",
@@ -949,12 +956,12 @@ export default function Sidebar() {
             <Link
               href="/returns"
               className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
-                isActive("/returns")
+                pathname === "/returns"
                   ? "bg-zinc-100 text-zinc-900 font-semibold"
                   : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
               }`}
             >
-              <RotateCcw className={`h-3.5 w-3.5 shrink-0 ${isActive("/returns") ? "text-amber-700" : "text-zinc-400"}`} />
+              <RotateCcw className={`h-3.5 w-3.5 shrink-0 ${pathname === "/returns" ? "text-amber-700" : "text-zinc-400"}`} />
               <span>Returns</span>
               <ShortcutBadge keys="Alt+R" />
             </Link>
@@ -975,6 +982,23 @@ export default function Sidebar() {
               <ArrowLeftRight className={`h-3.5 w-3.5 shrink-0 ${isActive("/exchanges") ? "text-blue-700" : "text-zinc-400"}`} />
               <span>Exchanges</span>
               <ShortcutBadge keys="Alt+X" />
+            </Link>
+          </div>
+        );
+      case "return_exchange_report":
+        return (
+          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+            <DragHandle handleProps={dragHandleProps} />
+            <Link
+              href="/returns/report"
+              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
+                isActive("/returns/report")
+                  ? "bg-zinc-100 text-zinc-900 font-semibold"
+                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              }`}
+            >
+              <BarChart3 className={`h-3.5 w-3.5 shrink-0 ${isActive("/returns/report") ? "text-emerald-700" : "text-zinc-400"}`} />
+              <span>Return &amp; Exchange Report</span>
             </Link>
           </div>
         );
@@ -1082,6 +1106,8 @@ export default function Sidebar() {
           return showReturns;
         case "exchanges":
           return showExchanges;
+        case "return_exchange_report":
+          return showReturns || showExchanges;
         case "purchases":
           return showPurchases;
         case "purchase_analytics":

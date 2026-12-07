@@ -18,6 +18,7 @@ import {
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/components/AuthContext";
 import SearchableDropdown from "@/components/SearchableDropdown";
+import ReturnExchangeModal from "@/components/ReturnExchangeModal";
 import Toast, { type ToastMessage } from "@/components/Toast";
 import { formatCurrency, sanitizeForFirestore, type SettledBill } from "@/lib/salesTypes";
 import {
@@ -36,6 +37,7 @@ import {
 import {
   AlertTriangle,
   ArrowLeftRight,
+  BarChart3,
   CheckCircle2,
   Edit3,
   Eye,
@@ -81,7 +83,8 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
   const [deletingRecord, setDeletingRecord] = useState<ReturnRecord | ExchangeRecord | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  // Add / Edit Return / Exchange Modal
+  // Simple Return/Exchange Modal & Edit Modal
+  const [quickModalOpen, setQuickModalOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingRecord, setEditingRecord] = useState<ReturnRecord | ExchangeRecord | null>(null);
   const [billSearch, setBillSearch] = useState("");
@@ -195,34 +198,9 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
     return map;
   }, [editingRecord, exchangesList, returnsList]);
 
-  const openAddModal = async () => {
+  const openAddModal = () => {
     if (!isEditable) return;
-    setEditingRecord(null);
-    setModalOpen(true);
-    setBillSearch("");
-    setSelectedBill(null);
-    setItemSelections({});
-    setReason(isExchange ? EXCHANGE_REASONS[0] : RETURN_REASONS[0]);
-    setNotes("");
-
-    if (allBills.length === 0) {
-      setBillsLoading(true);
-      try {
-        const snap = await getDocs(
-          query(collection(db, "sales"), orderBy("timestamp", "desc"), limit(250))
-        );
-        const list = snap.docs.map((d) => ({
-          ...(d.data() as SettledBill),
-          id: d.id,
-        }));
-        setAllBills(list);
-      } catch (err) {
-        console.error("Failed to fetch bills:", err);
-        setToast({ type: "error", message: "Could not load settled bills." });
-      } finally {
-        setBillsLoading(false);
-      }
-    }
+    setQuickModalOpen(true);
   };
 
   const openEditModal = async (record: ReturnRecord | ExchangeRecord) => {
@@ -679,7 +657,14 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/returns/report"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 transition-colors cursor-pointer"
+            >
+              <BarChart3 className="h-3.5 w-3.5 text-[#107548]" />
+              <span>Report</span>
+            </Link>
             <Link
               href={isExchange ? "/returns" : "/exchanges"}
               className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 transition-colors cursor-pointer"
@@ -706,7 +691,7 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
             {isEditable && (
               <button
                 type="button"
-                onClick={() => void openAddModal()}
+                onClick={() => openAddModal()}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0d603a] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
@@ -1640,6 +1625,21 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
           </div>
         </div>
       )}
+
+      {/* ================= MODAL: SIMPLE BARCODE / NO-BARCODE RETURN & EXCHANGE ================= */}
+      <ReturnExchangeModal
+        isOpen={quickModalOpen}
+        onClose={() => setQuickModalOpen(false)}
+        initialMode={mode}
+        allowModeSwitch
+        onCompleted={(res) => {
+          void fetchRecords();
+          setToast({
+            type: "success",
+            message: `${res.mode === "exchange" ? "Exchange" : "Return"} ${res.refNo} saved (+${res.quantity} qty restored${res.releasedBarcode ? `, barcode ${res.releasedBarcode} available` : ""}).`,
+          });
+        }}
+      />
     </div>
   );
 }

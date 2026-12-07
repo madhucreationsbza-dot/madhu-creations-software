@@ -1,6 +1,22 @@
-import { doc, getDoc, updateDoc } from "firebase/firestore";
+import {
+  addDoc,
+  arrayRemove,
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  increment,
+  limit,
+  query,
+  serverTimestamp,
+  updateDoc,
+  where,
+} from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { getStoreSettings } from "@/lib/storeSettings";
+import { allocateSingleDailyId } from "@/lib/dailySequence";
+import { sanitizeForFirestore } from "@/lib/salesTypes";
 
 export interface ReturnExchangeLineItem {
   lineId: string;
@@ -8,6 +24,10 @@ export interface ReturnExchangeLineItem {
   variantId?: string;
   title: string;
   barcode: string;
+  brand?: string;
+  size?: string;
+  color?: string;
+  design?: string;
   quantity: number;
   purchasedQuantity: number;
   unitPrice: number;
@@ -24,12 +44,17 @@ export interface ReturnRecord {
   customerName: string;
   customerMobile: string;
   store: string;
+  hasBarcode?: boolean;
+  barcode?: string;
+  productId?: string;
+  productName?: string;
   items: ReturnExchangeLineItem[];
   totalQuantity: number;
   totalAmount: number;
   reason: string;
   notes?: string;
   stockRestored: boolean;
+  barcodeRestored?: boolean;
   createdAt: string;
   timestamp: number;
 }
@@ -44,12 +69,17 @@ export interface ExchangeRecord {
   customerName: string;
   customerMobile: string;
   store: string;
+  hasBarcode?: boolean;
+  barcode?: string;
+  productId?: string;
+  productName?: string;
   items: ReturnExchangeLineItem[];
   totalQuantity: number;
   exchangeValue: number;
   reason: string;
   notes?: string;
   stockRestored: boolean;
+  barcodeRestored?: boolean;
   status: "available" | "redeemed";
   redeemedBillId?: string;
   redeemedBillNo?: string;
@@ -287,4 +317,360 @@ export async function restoreItemsToStock(
     preferredStoreName
   );
   return { updatedProducts, restoredUnits: netUnitsDelta };
+}
+
+export interface ScannedBarcodeLookupResult {
+  barcode: string;
+  source: "purchase" | "product";
+  purchaseId?: string;
+  purchaseNo?: string;
+  productId: string;
+  productSku?: string;
+  productName: string;
+  hasVariant?: boolean;
+  brand: string;
+  size: string;
+  color: string;
+  design: string;
+  listPrice: number;
+  salePrice: number;
+  isUsed: boolean;
+  billId?: string;
+  billNo?: string;
+  usedAt?: string;
+  customerId?: string;
+  customerCode?: string;
+  customerName?: string;
+  customerMobile?: string;
+}
+
+/**
+ * Looks up a scanned barcode across used_barcodes, purchases, sales, and products
+ * so the return/exchange modal can immediately display the item & bill data before confirming.
+ */
+export async function lookupBarcodeForReturnExchange(
+  rawCode: string
+): Promise<ScannedBarcodeLookupResult | null> {
+  const code = rawCode.trim();
+  if (!code) return null;
+
+  const safeDocId = code.replace(/\//g, "_");
+  const [usedSnap, purSnap] = await Promise.all([
+    getDoc(doc(db, "used_barcodes", safeDocId)),
+    getDocs(query(collection(db, "purchases"), where("barcodes", "array-contains", code), limit(1))),
+  ]);
+
+  const usedData = usedSnap.exists() ? (usedSnap.data() as Record<string, unknown>) : null;
+  const purDoc = !purSnap.empty ? purSnap.docs[0] : null;
+  const purData = purDoc ? (purDoc.data() as Record<string, unknown>) : null;
+
+  const billId = usedData && typeof usedData.billId === "string" ? usedData.billId : "";
+  let billNo = usedData && typeof usedData.billNo === "string" ? usedData.billNo : "";
+  const usedAt = usedData && typeof usedData.usedAt === "string" ? usedData.usedAt : "";
+  let customerId = "";
+  let customerCode = "";
+  let customerName = "";
+  let customerMobile = "";
+
+  if (billId) {
+    try {
+      const billSnap = await getDoc(doc(db, "sales", billId));
+      if (billSnap.exists()) {
+        const b = billSnap.data() as Record<string, unknown>;
+        billNo = String(b.billNo || billNo || "");
+        const cust = b.customer as Record<string, unknown> | null | undefined;
+        if (cust) {
+          customerId = String(cust.id || "");
+          customerCode = String(cust.customerCode || "");
+          customerName = String(cust.customerName || "");
+          customerMobile = String(cust.mobile || "");
+        }
+      }
+    } catch {
+      // Non-blocking
+    }
+  }
+
+  if (purDoc && purData) {
+    const purUsed = Array.isArray(purData.usedBarcodes)
+      ? purData.usedBarcodes.map((x) => String(x).trim().toLowerCase())
+      : [];
+    const isUsed = Boolean(usedData) || purUsed.includes(code.toLowerCase());
+    return {
+      barcode: code,
+      source: "purchase",
+      purchaseId: purDoc.id,
+      purchaseNo: String(purData.purchaseNo || purDoc.id),
+      productId: String(purData.productId || (usedData?.productId as string) || ""),
+      productSku: String(purData.productSku || ""),
+      productName: String(
+        purData.productName || (usedData?.productTitle as string) || "Untitled Product"
+      ),
+      hasVariant: Boolean(
+        purData.hasVariant ?? (purData.brand || purData.size || purData.color || purData.design)
+      ),
+      brand: String(purData.brand || ""),
+      size: String(purData.size || ""),
+      color: String(purData.color || ""),
+      design: String(purData.design || ""),
+      listPrice: Number(purData.listPrice) || 0,
+      salePrice: Number(purData.salePrice ?? usedData?.price ?? purData.listPrice ?? 0),
+      isUsed,
+      ...(billId ? { billId } : {}),
+      ...(billNo ? { billNo } : {}),
+      ...(usedAt ? { usedAt } : {}),
+      ...(customerId ? { customerId } : {}),
+      ...(customerCode ? { customerCode } : {}),
+      ...(customerName ? { customerName } : {}),
+      ...(customerMobile ? { customerMobile } : {}),
+    };
+  }
+
+  if (usedData) {
+    return {
+      barcode: code,
+      source: "purchase",
+      productId: String(usedData.productId || ""),
+      productName: String(usedData.productTitle || "Returned Item"),
+      brand: "",
+      size: "",
+      color: "",
+      design: "",
+      listPrice: Number(usedData.price) || 0,
+      salePrice: Number(usedData.price) || 0,
+      isUsed: true,
+      ...(billId ? { billId } : {}),
+      ...(billNo ? { billNo } : {}),
+      ...(usedAt ? { usedAt } : {}),
+      ...(customerId ? { customerId } : {}),
+      ...(customerCode ? { customerCode } : {}),
+      ...(customerName ? { customerName } : {}),
+      ...(customerMobile ? { customerMobile } : {}),
+    };
+  }
+
+  // Fallback: check products collection by barcode or sku
+  const [bcProdSnap, skuProdSnap] = await Promise.all([
+    getDocs(query(collection(db, "products"), where("barcode", "==", code), limit(1))),
+    getDocs(query(collection(db, "products"), where("sku", "==", code), limit(1))),
+  ]);
+  const prodDoc = !bcProdSnap.empty
+    ? bcProdSnap.docs[0]
+    : !skuProdSnap.empty
+      ? skuProdSnap.docs[0]
+      : null;
+
+  if (prodDoc) {
+    const p = prodDoc.data() as Record<string, unknown>;
+    return {
+      barcode: code,
+      source: "product",
+      productId: prodDoc.id,
+      productSku: String(p.sku || ""),
+      productName: String(p.name || p.title || "Untitled Product"),
+      hasVariant: Boolean(p.hasVariants),
+      brand: String(p.brandName || ""),
+      size: "",
+      color: "",
+      design: "",
+      listPrice: Number(p.listPrice) || 0,
+      salePrice: Number(p.salePrice ?? p.listPrice ?? 0),
+      isUsed: false,
+    };
+  }
+
+  return null;
+}
+
+/**
+ * Releases a barcode from the used ledger (`used_barcodes` and `purchases.usedBarcodes`)
+ * so that it becomes Available again for POS billing and Product Details stock count.
+ */
+export async function releaseBarcodeFromUsedLedger(
+  rawCode: string,
+  purchaseId?: string
+): Promise<boolean> {
+  const code = rawCode.trim();
+  if (!code) return false;
+
+  const safeDocId = code.replace(/\//g, "_");
+  try {
+    await deleteDoc(doc(db, "used_barcodes", safeDocId));
+  } catch {
+    // Doc may not exist
+  }
+
+  if (purchaseId) {
+    try {
+      await updateDoc(doc(db, "purchases", purchaseId), {
+        usedBarcodes: arrayRemove(code),
+        updatedAt: new Date().toISOString(),
+      });
+    } catch {
+      // Non-blocking
+    }
+  } else {
+    try {
+      const purSnap = await getDocs(
+        query(collection(db, "purchases"), where("barcodes", "array-contains", code), limit(5))
+      );
+      await Promise.all(
+        purSnap.docs.map((d) =>
+          updateDoc(doc(db, "purchases", d.id), {
+            usedBarcodes: arrayRemove(code),
+            updatedAt: new Date().toISOString(),
+          }).catch(() => {})
+        )
+      );
+    } catch {
+      // Non-blocking
+    }
+  }
+
+  return true;
+}
+
+export interface SimpleReturnExchangeInput {
+  mode: "return" | "exchange";
+  hasBarcode: boolean;
+  barcode?: string;
+  purchaseId?: string;
+  productId: string;
+  productName: string;
+  brand?: string;
+  size?: string;
+  color?: string;
+  design?: string;
+  quantity: number;
+  unitPrice: number;
+  reason: string;
+  notes?: string;
+  billId?: string;
+  billNo?: string;
+  customerId?: string;
+  customerCode?: string;
+  customerName?: string;
+  customerMobile?: string;
+}
+
+export async function processSimpleReturnOrExchange(
+  input: SimpleReturnExchangeInput
+): Promise<{
+  recordId: string;
+  refNo: string;
+  record: ReturnRecord | ExchangeRecord;
+}> {
+  const qty = Math.max(1, Math.round(Number(input.quantity) || 1));
+  const unitPrice = Math.max(0, Number(input.unitPrice) || 0);
+  const lineTotal = Number((qty * unitPrice).toFixed(2));
+  const storeLabel = getActiveStoreLabel();
+  const nowIso = new Date().toISOString();
+  const nowTs = Date.now();
+  const cleanBarcode = (input.barcode || "").trim();
+
+  // 1. Add quantity back to product stock
+  if (input.productId) {
+    try {
+      const prodRef = doc(db, "products", input.productId);
+      const snap = await getDoc(prodRef);
+      if (snap.exists()) {
+        const data = snap.data() as Record<string, unknown>;
+        const currentInv = Array.isArray(data.inventory)
+          ? (data.inventory as StoredAllocation[])
+          : undefined;
+        const updatedInv = adjustQtyInInventoryList(currentInv, qty, storeLabel);
+        await updateDoc(prodRef, {
+          ...(updatedInv ? { inventory: updatedInv } : {}),
+          totalStock: increment(qty),
+          updatedAt: nowIso,
+        });
+      }
+    } catch (err) {
+      console.warn("Product stock increment notice:", err);
+    }
+  }
+
+  // 2. Make scanned barcode available again if present
+  let barcodeRestored = false;
+  if (input.hasBarcode && cleanBarcode) {
+    barcodeRestored = await releaseBarcodeFromUsedLedger(cleanBarcode, input.purchaseId);
+  }
+
+  const lineItem: ReturnExchangeLineItem = {
+    lineId: `re_${nowTs}_${Math.random().toString(36).slice(2, 6)}`,
+    productId: input.productId,
+    title: input.productName || "Item",
+    barcode: cleanBarcode,
+    ...(input.brand ? { brand: input.brand } : {}),
+    ...(input.size ? { size: input.size } : {}),
+    ...(input.color ? { color: input.color } : {}),
+    ...(input.design ? { design: input.design } : {}),
+    quantity: qty,
+    purchasedQuantity: qty,
+    unitPrice,
+    lineTotal,
+  };
+
+  if (input.mode === "exchange") {
+    const seq = await allocateSingleDailyId("exchanges");
+    const exchangeNo = `EXC-${seq}`;
+    const payload = sanitizeForFirestore({
+      exchangeNo,
+      billId: input.billId || "",
+      billNo: input.billNo || "Direct",
+      customerId: input.customerId || "",
+      customerCode: input.customerCode || "",
+      customerName: input.customerName?.trim() || "Walk-in Retail Buyer",
+      customerMobile: input.customerMobile?.trim() || "",
+      store: storeLabel,
+      hasBarcode: input.hasBarcode,
+      barcode: cleanBarcode,
+      productId: input.productId,
+      productName: input.productName,
+      items: [lineItem],
+      totalQuantity: qty,
+      exchangeValue: lineTotal,
+      reason: input.reason.trim(),
+      notes: (input.notes || "").trim(),
+      stockRestored: true,
+      barcodeRestored,
+      status: "available" as const,
+      createdAt: nowIso,
+      timestamp: nowTs,
+      serverCreated: serverTimestamp(),
+    });
+    const docRef = await addDoc(collection(db, "exchanges"), payload);
+    const saved: ExchangeRecord = { ...(payload as unknown as ExchangeRecord), id: docRef.id };
+    return { recordId: docRef.id, refNo: exchangeNo, record: saved };
+  }
+
+  const seq = await allocateSingleDailyId("returns");
+  const returnNo = `RET-${seq}`;
+  const payload = sanitizeForFirestore({
+    returnNo,
+    billId: input.billId || "",
+    billNo: input.billNo || "Direct",
+    customerId: input.customerId || "",
+    customerCode: input.customerCode || "",
+    customerName: input.customerName?.trim() || "Walk-in Retail Buyer",
+    customerMobile: input.customerMobile?.trim() || "",
+    store: storeLabel,
+    hasBarcode: input.hasBarcode,
+    barcode: cleanBarcode,
+    productId: input.productId,
+    productName: input.productName,
+    items: [lineItem],
+    totalQuantity: qty,
+    totalAmount: lineTotal,
+    reason: input.reason.trim(),
+    notes: (input.notes || "").trim(),
+    stockRestored: true,
+    barcodeRestored,
+    createdAt: nowIso,
+    timestamp: nowTs,
+    serverCreated: serverTimestamp(),
+  });
+  const docRef = await addDoc(collection(db, "returns"), payload);
+  const saved: ReturnRecord = { ...(payload as unknown as ReturnRecord), id: docRef.id };
+  return { recordId: docRef.id, refNo: returnNo, record: saved };
 }

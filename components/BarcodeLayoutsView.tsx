@@ -816,7 +816,7 @@ export default function BarcodeLayoutsView() {
                         <div className="mt-1.5 flex justify-center">
                           <div className="inline-grid grid-cols-[auto_auto] items-center gap-x-2.5 gap-y-1">
                             <span className="text-right text-[10px] font-extrabold leading-none">MRP:</span>
-                            <div className="relative flex h-5 min-w-[52px] items-center justify-center border border-zinc-900 px-2.5 text-[10px] font-extrabold">
+                            <div className="relative flex h-7 min-w-[68px] items-center justify-center border-[1.5px] border-zinc-900 px-3 text-[13px] font-black">
                               <span className="leading-none">{layout.templateStyle === "size" ? "524" : "450"}</span>
                               <svg
                                 viewBox="0 0 100 100"
@@ -836,7 +836,7 @@ export default function BarcodeLayoutsView() {
                             <span className="text-right text-[10px] font-extrabold tracking-tight leading-none">
                               {layout.templateStyle === "size" ? "OFFER PRICE" : "OFFER PRICE:"}
                             </span>
-                            <span className="min-w-[52px] text-center text-sm font-black leading-none">
+                            <span className="min-w-[68px] text-center text-base font-black leading-none">
                               {layout.templateStyle === "size" ? "300" : "350"}
                             </span>
                           </div>

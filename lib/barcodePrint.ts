@@ -280,15 +280,17 @@ export function buildTsplNativeStickers(cfg: StickerPrintConfig): Uint8Array {
       if (isPresetStickerStyle(cfg.templateStyle)) {
         const isDefaultStyle = cfg.templateStyle === "default";
         const isSizeStyle = cfg.templateStyle === "size";
+        const padRight = 24;
+        const safeInnerW = Math.max(100, slotDotsW - padX - padRight);
         const storeCode = getStoreInitials(cfg.businessName);
-        const codeW = Math.round(storeCode.length * 13);
+        const codeW = Math.max(28, Math.round(storeCode.length * 15 + 4));
         const itemTxt = truncateToDots(
           `ITEM: ${(cfg.productTitle || "").toUpperCase()}`,
-          Math.max(60, innerW - codeW - 12),
+          Math.max(60, safeInnerW - codeW - 10),
           12
         );
         cmdLines.push(`TEXT ${originX + padX},${padTop},"2",0,1,1,"${itemTxt}"`);
-        cmdLines.push(`TEXT ${originX + slotDotsW - padX - codeW},${padTop},"2",0,1,1,"${storeCode}"`);
+        cmdLines.push(`TEXT ${originX + slotDotsW - padRight - codeW},${padTop},"2",0,1,1,"${storeCode}"`);
 
         if (isDefaultStyle) {
           const sizeVal = (cfg.size || "").toUpperCase();
@@ -332,7 +334,7 @@ export function buildTsplNativeStickers(cfg: StickerPrintConfig): Uint8Array {
           }
         }
 
-        const priceSectionTop = isDefaultStyle ? slotDotsH - 38 : slotDotsH - 66;
+        const priceSectionTop = isDefaultStyle ? slotDotsH - 42 : slotDotsH - 76;
         const barZoneTop = isDefaultStyle ? 66 : isSizeStyle ? 50 : 34;
         const digitReserve = 22;
         const availBarH = Math.max(22, priceSectionTop - barZoneTop - digitReserve - 4);
@@ -363,8 +365,8 @@ export function buildTsplNativeStickers(cfg: StickerPrintConfig): Uint8Array {
 
         const mrpStr = formatOfferPriceNumber(cfg.mrpPrice);
         const saleStr = formatOfferPriceNumber(cfg.salePrice);
-        const boxW = Math.max(84, mrpStr.length * 14 + 32, saleStr.length * 16 + 18);
-        const boxH = slotDotsH <= 210 ? 25 : 28;
+        const boxW = Math.max(96, mrpStr.length * 17 + 34, saleStr.length * 18 + 24);
+        const boxH = slotDotsH <= 210 ? 30 : 34;
         const offerLabel = isSizeStyle ? "OFFER PRICE" : "OFFER PRICE:";
         const labelFont2W = offerLabel.length * 12;
         const useSmallLabel = labelFont2W + 10 + boxW > innerW;
@@ -383,10 +385,10 @@ export function buildTsplNativeStickers(cfg: StickerPrintConfig): Uint8Array {
         const mrpLblX = Math.max(originX + padX, boxX1 - lblGap - 48);
         cmdLines.push(`TEXT ${mrpLblX},${boxY1 + Math.max(2, Math.floor((boxH - 18) / 2))},"2",0,1,1,"MRP:"`);
         cmdLines.push(`BOX ${boxX1},${boxY1},${boxX2},${boxY2},2`);
-        const mrpTextW = mrpStr.length * 12;
+        const mrpTextW = mrpStr.length * 16;
         const mrpTextX = boxX1 + Math.max(6, Math.floor((boxW - mrpTextW) / 2));
-        const mrpTextY = boxY1 + Math.max(2, Math.floor((boxH - 18) / 2));
-        cmdLines.push(`TEXT ${mrpTextX},${mrpTextY},"2",0,1,1,"${mrpStr}"`);
+        const mrpTextY = boxY1 + Math.max(2, Math.floor((boxH - 22) / 2));
+        cmdLines.push(`TEXT ${mrpTextX},${mrpTextY},"3",0,1,1,"${mrpStr}"`);
         // Full continuous corner-to-corner diagonal strike line across the MRP box
         const diagSteps = Math.max(16, Math.floor(boxW / 3));
         const segW = Math.max(2, Math.ceil((boxX2 - boxX1 - 4) / diagSteps) + 1);
@@ -398,9 +400,12 @@ export function buildTsplNativeStickers(cfg: StickerPrintConfig): Uint8Array {
 
         const offerY = boxY2 + 4;
         const offerLblStartX = Math.max(originX + padX, boxX1 - lblGap - lblW);
-        cmdLines.push(`TEXT ${offerLblStartX},${offerY + (useSmallLabel ? 6 : 3)},"${lblFont}",0,1,1,"${offerLabel}"`);
-        const saleTextX = boxX1 + Math.max(4, Math.floor((boxW - saleStr.length * 15) / 2));
-        cmdLines.push(`TEXT ${saleTextX},${offerY},"3",0,1,1,"${saleStr}"`);
+        cmdLines.push(`TEXT ${offerLblStartX},${offerY + (useSmallLabel ? 8 : 5)},"${lblFont}",0,1,1,"${offerLabel}"`);
+        const useFont4Sale = slotDotsH >= 230 && saleStr.length * 22 + 8 <= boxW;
+        const saleFontId = useFont4Sale ? "4" : "3";
+        const saleCharW = useFont4Sale ? 22 : 16;
+        const saleTextX = boxX1 + Math.max(4, Math.floor((boxW - saleStr.length * saleCharW) / 2));
+        cmdLines.push(`TEXT ${saleTextX},${offerY},"${saleFontId}",0,1,1,"${saleStr}"`);
         continue;
       }
 
@@ -551,27 +556,30 @@ export function renderStickerRowCanvas(
       const isSizeStyle = cfg.templateStyle === "size";
       const compactV = labelH <= 26 ? 0.84 : 0.94;
       const storeCode = getStoreInitials(cfg.businessName);
+      const padRight = Math.max(16, Math.round(22 * scale));
+      const safeRowW = Math.max(60, slotW - padX - padRight);
       const topFs = Math.max(11, Math.round(13 * compactV * scale));
       const subFs = Math.max(8, Math.round(9.5 * compactV * scale));
       const digitsFs = Math.max(10, Math.round(12.5 * compactV * scale));
       const mrpFs = Math.max(10, Math.round(12.5 * compactV * scale));
+      const boxPriceFs = Math.max(13, Math.round(16 * compactV * scale));
       const offerLabelFs = Math.max(10, Math.round(12 * compactV * scale));
-      const offerPriceFs = Math.max(13, Math.round(16.5 * compactV * scale));
+      const offerPriceFs = Math.max(15, Math.round(18.5 * compactV * scale));
 
       const topY = padY;
       ctx.fillStyle = "#000000";
       ctx.textBaseline = "top";
 
-      // Row 1: ITEM: NAME (left) + MC (right)
+      // Row 1: ITEM: NAME (left) + Store Initials (right, inset with safe right margin so it never clips)
       ctx.font = `800 ${topFs}px sans-serif`;
       ctx.textAlign = "right";
       const codeW = ctx.measureText(storeCode).width;
-      ctx.fillText(storeCode, ox + slotW - padX, topY);
+      ctx.fillText(storeCode, ox + slotW - padRight, topY);
 
       ctx.textAlign = "left";
       const itemLabel = `ITEM: ${(cfg.productTitle || "").toUpperCase()}`;
       ctx.fillText(
-        truncateCanvasText(ctx, itemLabel, Math.max(40, innerW - codeW - Math.round(10 * scale))),
+        truncateCanvasText(ctx, itemLabel, Math.max(40, safeRowW - codeW - Math.round(10 * scale))),
         ox + padX,
         topY
       );
@@ -653,10 +661,10 @@ export function renderStickerRowCanvas(
         barZoneTop = row2Y + subFs + Math.round(5 * compactV * scale);
       }
 
-      // Reserve bottom price zone with generous box height & minimal outer padding
-      const boxH = mrpFs + Math.round(10 * compactV * scale);
+      // Reserve bottom price zone with generous box height & larger box price
+      const boxH = boxPriceFs + Math.round(11 * compactV * scale);
       const bottomGap = Math.round(4 * compactV * scale);
-      const defaultPriceFs = Math.max(14, Math.round(18 * compactV * scale));
+      const defaultPriceFs = Math.max(15, Math.round(19 * compactV * scale));
       const bottomZoneH = isDefaultStyle
         ? defaultPriceFs + Math.round(4 * scale)
         : boxH + bottomGap + offerPriceFs + Math.round(4 * scale);
@@ -722,16 +730,17 @@ export function renderStickerRowCanvas(
       const mrpText = formatOfferPriceNumber(cfg.mrpPrice);
       const saleText = formatOfferPriceNumber(cfg.salePrice);
 
-      ctx.font = `800 ${mrpFs}px sans-serif`;
+      ctx.font = `800 ${boxPriceFs}px sans-serif`;
       const mrpNumW = ctx.measureText(mrpText).width;
+      ctx.font = `800 ${mrpFs}px sans-serif`;
       const mrpLblW = ctx.measureText("MRP:").width;
       ctx.font = `800 ${offerPriceFs}px sans-serif`;
       const saleNumW = ctx.measureText(saleText).width;
 
       const boxW = Math.max(
-        Math.round(70 * scale),
-        Math.round(mrpNumW + 26 * scale),
-        Math.round(saleNumW + 14 * scale)
+        Math.round(84 * scale),
+        Math.round(mrpNumW + 30 * scale),
+        Math.round(saleNumW + 18 * scale)
       );
 
       // Fit label + box centered horizontally inside [ox + padX, ox + slotW - padX]
@@ -758,10 +767,10 @@ export function renderStickerRowCanvas(
       ctx.fillStyle = "#000000";
       ctx.fillText("MRP:", boxX - lblGap, Math.round(boxY + boxH / 2));
 
-      // Bold black MRP digits centered inside the box first
+      // Bold black MRP digits centered inside the box first (bigger box price)
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.font = `800 ${mrpFs}px sans-serif`;
+      ctx.font = `800 ${boxPriceFs}px sans-serif`;
       const mrpCenterX = Math.round(boxX + boxW / 2);
       const mrpCenterY = Math.round(boxY + boxH / 2) + Math.round(0.5 * scale);
       ctx.fillStyle = "#000000";
@@ -1054,11 +1063,13 @@ export function buildZplStickers(cfg: StickerPrintConfig): Uint8Array {
       if (isPresetStickerStyle(cfg.templateStyle)) {
         const isDefaultStyle = cfg.templateStyle === "default";
         const isSizeStyle = cfg.templateStyle === "size";
+        const padRight = 24;
+        const safeInnerW = Math.max(100, slotDotsW - padX - padRight);
         const storeCode = getStoreInitials(cfg.businessName);
-        const codeW = storeCode.length * 14;
-        const itemTxt = truncateToDots(`ITEM: ${(cfg.productTitle || "").toUpperCase()}`, Math.max(60, innerW - codeW - 12), 11);
+        const codeW = Math.max(28, storeCode.length * 15 + 4);
+        const itemTxt = truncateToDots(`ITEM: ${(cfg.productTitle || "").toUpperCase()}`, Math.max(60, safeInnerW - codeW - 10), 11);
         lines.push(`^FO${originX + padX},10^A0N,20,20^FD${itemTxt}^FS`);
-        lines.push(`^FO${originX + slotDotsW - padX - codeW},10^A0N,20,20^FD${storeCode}^FS`);
+        lines.push(`^FO${originX + slotDotsW - padRight - codeW},10^A0N,20,20^FD${storeCode}^FS`);
 
         if (isDefaultStyle) {
           const sizeVal = (cfg.size || "").toUpperCase();
@@ -1099,7 +1110,7 @@ export function buildZplStickers(cfg: StickerPrintConfig): Uint8Array {
           }
         }
 
-        const priceSectionTop = isDefaultStyle ? slotDotsH - 42 : slotDotsH - 68;
+        const priceSectionTop = isDefaultStyle ? slotDotsH - 42 : slotDotsH - 76;
         const barZoneTop = isDefaultStyle ? 68 : isSizeStyle ? 54 : 36;
         const digitReserve = 22;
         const availBarH = Math.max(22, priceSectionTop - barZoneTop - digitReserve - 6);
@@ -1130,8 +1141,8 @@ export function buildZplStickers(cfg: StickerPrintConfig): Uint8Array {
 
         const mrpStr = formatOfferPriceNumber(cfg.mrpPrice);
         const saleStr = formatOfferPriceNumber(cfg.salePrice);
-        const boxW = Math.max(84, mrpStr.length * 14 + 32, saleStr.length * 16 + 18);
-        const boxH = slotDotsH <= 210 ? 25 : 28;
+        const boxW = Math.max(96, mrpStr.length * 16 + 34, saleStr.length * 18 + 24);
+        const boxH = slotDotsH <= 210 ? 30 : 34;
         const offerLabel = isSizeStyle ? "OFFER PRICE" : "OFFER PRICE:";
         const lblW = Math.round(offerLabel.length * 10);
         const lblGap = 10;
@@ -1139,16 +1150,16 @@ export function buildZplStickers(cfg: StickerPrintConfig): Uint8Array {
         const totalGroupW = leftColW + lblGap + boxW;
         const groupLeftX = originX + Math.max(padX, Math.floor((slotDotsW - totalGroupW) / 2));
         const boxX = groupLeftX + leftColW + lblGap;
-        const boxY = priceSectionTop - 4;
+        const boxY = priceSectionTop - 2;
 
         lines.push(`^FO${Math.max(originX + padX, boxX - lblGap - 48)},${boxY + Math.max(2, Math.floor((boxH - 18) / 2))}^A0N,18,18^FDMRP:^FS`);
         lines.push(`^FO${boxX},${boxY}^GB${boxW},${boxH},2^FS`);
         lines.push(`^FO${boxX},${boxY}^GD${boxW},${boxH},2,B,L^FS`);
-        lines.push(`^FO${boxX},${boxY + Math.max(2, Math.floor((boxH - 18) / 2))}^FB${boxW},1,0,C^A0N,18,18^FD${mrpStr}^FS`);
+        lines.push(`^FO${boxX},${boxY + Math.max(2, Math.floor((boxH - 24) / 2))}^FB${boxW},1,0,C^A0N,24,24^FD${mrpStr}^FS`);
 
         const offerY = boxY + boxH + 4;
-        lines.push(`^FO${Math.max(originX + padX, boxX - lblGap - lblW)},${offerY + 4}^A0N,17,17^FD${offerLabel}^FS`);
-        lines.push(`^FO${boxX},${offerY}^FB${boxW},1,0,C^A0N,24,24^FD${saleStr}^FS`);
+        lines.push(`^FO${Math.max(originX + padX, boxX - lblGap - lblW)},${offerY + 6}^A0N,17,17^FD${offerLabel}^FS`);
+        lines.push(`^FO${boxX},${offerY}^FB${boxW},1,0,C^A0N,28,28^FD${saleStr}^FS`);
         continue;
       }
 
@@ -1236,11 +1247,13 @@ export function buildCpclStickers(cfg: StickerPrintConfig): Uint8Array {
   if (isPresetStickerStyle(cfg.templateStyle)) {
     const isDefaultStyle = cfg.templateStyle === "default";
     const isSizeStyle = cfg.templateStyle === "size";
+    const padRight = 24;
+    const safeInnerW = Math.max(100, dotsW - padX - padRight);
     const storeCode = getStoreInitials(cfg.businessName);
-    const codeW = storeCode.length * 10;
-    const itemTxt = truncateToDots(`ITEM: ${(cfg.productTitle || "").toUpperCase()}`, Math.max(60, innerW - codeW - 10), 10);
+    const codeW = Math.max(24, storeCode.length * 12 + 4);
+    const itemTxt = truncateToDots(`ITEM: ${(cfg.productTitle || "").toUpperCase()}`, Math.max(60, safeInnerW - codeW - 10), 10);
     lines.push(`TEXT 7 0 ${padX} 10 ${itemTxt}`);
-    lines.push(`TEXT 7 0 ${dotsW - padX - codeW} 10 ${storeCode}`);
+    lines.push(`TEXT 7 0 ${dotsW - padRight - codeW} 10 ${storeCode}`);
 
     if (isDefaultStyle) {
       const sizeVal = (cfg.size || "").toUpperCase();
@@ -1281,7 +1294,7 @@ export function buildCpclStickers(cfg: StickerPrintConfig): Uint8Array {
       }
     }
 
-    const priceSectionTop = isDefaultStyle ? dotsH - 42 : dotsH - 68;
+    const priceSectionTop = isDefaultStyle ? dotsH - 42 : dotsH - 76;
     const barZoneTop = isDefaultStyle ? 68 : isSizeStyle ? 54 : 36;
     const availBarH = Math.max(22, priceSectionTop - barZoneTop - 28);
     const barH = Math.min(Math.round(cfg.barcodeHeightPx * 1.25), availBarH);
@@ -1306,8 +1319,8 @@ export function buildCpclStickers(cfg: StickerPrintConfig): Uint8Array {
 
     const mrpStr = formatOfferPriceNumber(cfg.mrpPrice);
     const saleStr = formatOfferPriceNumber(cfg.salePrice);
-    const boxW = Math.max(76, mrpStr.length * 12 + 24, saleStr.length * 14 + 14);
-    const boxH = 26;
+    const boxW = Math.max(92, mrpStr.length * 14 + 28, saleStr.length * 16 + 18);
+    const boxH = 30;
     const offerLabel = isSizeStyle ? "OFFER PRICE" : "OFFER PRICE:";
     const lblW = offerLabel.length * 10;
     const lblGap = 10;
@@ -1316,13 +1329,13 @@ export function buildCpclStickers(cfg: StickerPrintConfig): Uint8Array {
     const groupLeftX = Math.max(padX, Math.floor((dotsW - totalGroupW) / 2));
     const boxX1 = groupLeftX + leftColW + lblGap;
     const boxY1 = priceSectionTop;
-    lines.push(`TEXT 7 0 ${Math.max(padX, boxX1 - lblGap - 44)} ${boxY1 + 4} MRP:`);
+    lines.push(`TEXT 7 0 ${Math.max(padX, boxX1 - lblGap - 44)} ${boxY1 + 6} MRP:`);
     lines.push(`BOX ${boxX1} ${boxY1} ${boxX1 + boxW} ${boxY1 + boxH} 2`);
     lines.push(`LINE ${boxX1} ${boxY1} ${boxX1 + boxW} ${boxY1 + boxH} 2`);
-    lines.push(`TEXT 7 0 ${boxX1 + Math.max(4, Math.floor((boxW - mrpStr.length * 10) / 2))} ${boxY1 + 4} ${mrpStr}`);
+    lines.push(`TEXT 4 0 ${boxX1 + Math.max(4, Math.floor((boxW - mrpStr.length * 12) / 2))} ${boxY1 + 3} ${mrpStr}`);
 
     const offerY = boxY1 + boxH + 5;
-    lines.push(`TEXT 7 0 ${Math.max(padX, boxX1 - lblGap - lblW)} ${offerY + 4} ${offerLabel}`);
+    lines.push(`TEXT 7 0 ${Math.max(padX, boxX1 - lblGap - lblW)} ${offerY + 5} ${offerLabel}`);
     lines.push(`TEXT 4 0 ${boxX1 + Math.max(2, Math.floor((boxW - saleStr.length * 14) / 2))} ${offerY} ${saleStr}`);
     lines.push("FORM", "PRINT");
     const offerBytes: number[] = [];
@@ -1484,11 +1497,13 @@ export function buildGoDexEzplStickers(cfg: StickerPrintConfig): Uint8Array {
       if (isPresetStickerStyle(cfg.templateStyle)) {
         const isDefaultStyle = cfg.templateStyle === "default";
         const isSizeStyle = cfg.templateStyle === "size";
+        const padRight = 24;
+        const safeInnerW = Math.max(100, slotDotsW - padX - padRight);
         const storeCode = getStoreInitials(cfg.businessName);
-        const codeW = storeCode.length * 14;
-        const itemTxt = truncateToDots(`ITEM: ${(cfg.productTitle || "").toUpperCase()}`, Math.max(60, innerW - codeW - 12), 12);
+        const codeW = Math.max(28, storeCode.length * 15 + 4);
+        const itemTxt = truncateToDots(`ITEM: ${(cfg.productTitle || "").toUpperCase()}`, Math.max(60, safeInnerW - codeW - 10), 12);
         lines.push(`AB,${originX + padX},${padTop},1,1,0,0,${itemTxt}`);
-        lines.push(`AB,${originX + slotDotsW - padX - codeW},${padTop},1,1,0,0,${storeCode}`);
+        lines.push(`AB,${originX + slotDotsW - padRight - codeW},${padTop},1,1,0,0,${storeCode}`);
 
         if (isDefaultStyle) {
           const sizeVal = (cfg.size || "").toUpperCase();
@@ -1529,7 +1544,7 @@ export function buildGoDexEzplStickers(cfg: StickerPrintConfig): Uint8Array {
           }
         }
 
-        const priceSectionTop = isDefaultStyle ? slotDotsH - 42 : slotDotsH - 70;
+        const priceSectionTop = isDefaultStyle ? slotDotsH - 42 : slotDotsH - 76;
         const barZoneTop = isDefaultStyle ? 68 : isSizeStyle ? 54 : 36;
         const availBarH = Math.max(22, priceSectionTop - barZoneTop - 28);
         const barH = Math.min(Math.round(cfg.barcodeHeightPx * 1.25), availBarH);
@@ -1560,8 +1575,8 @@ export function buildGoDexEzplStickers(cfg: StickerPrintConfig): Uint8Array {
 
         const mrpStr = formatOfferPriceNumber(cfg.mrpPrice);
         const saleStr = formatOfferPriceNumber(cfg.salePrice);
-        const boxW = Math.max(84, mrpStr.length * 14 + 32, saleStr.length * 16 + 18);
-        const boxH = slotDotsH <= 210 ? 25 : 28;
+        const boxW = Math.max(96, mrpStr.length * 16 + 34, saleStr.length * 18 + 24);
+        const boxH = slotDotsH <= 210 ? 30 : 34;
         const offerLabel = isSizeStyle ? "OFFER PRICE" : "OFFER PRICE:";
         const labelAbW = offerLabel.length * 13;
         const lblGap = 10;
@@ -1573,7 +1588,7 @@ export function buildGoDexEzplStickers(cfg: StickerPrintConfig): Uint8Array {
         const totalGroupW = leftColW + lblGap + boxW;
         const groupLeftX = originX + Math.max(padX, Math.floor((slotDotsW - totalGroupW) / 2));
         const boxX1 = groupLeftX + leftColW + lblGap;
-        const boxY1 = priceSectionTop - 4;
+        const boxY1 = priceSectionTop - 2;
         const boxX2 = boxX1 + boxW;
         const boxY2 = boxY1 + boxH;
 
@@ -1583,10 +1598,10 @@ export function buildGoDexEzplStickers(cfg: StickerPrintConfig): Uint8Array {
         lines.push(`Lo,${boxX1},${boxY2 - 2},${boxX2},${boxY2}`);
         lines.push(`Lo,${boxX1},${boxY1},${boxX1 + 2},${boxY2}`);
         lines.push(`Lo,${boxX2 - 2},${boxY1},${boxX2},${boxY2}`);
-        const mrpTextW = mrpStr.length * 12;
+        const mrpTextW = mrpStr.length * 15;
         const mrpTextX = boxX1 + Math.max(6, Math.floor((boxW - mrpTextW) / 2));
-        const mrpTextY = boxY1 + Math.max(2, Math.floor((boxH - 18) / 2));
-        lines.push(`AB,${mrpTextX},${mrpTextY},1,1,0,0,${mrpStr}`);
+        const mrpTextY = boxY1 + Math.max(2, Math.floor((boxH - 24) / 2));
+        lines.push(`AC,${mrpTextX},${mrpTextY},1,1,0,0,${mrpStr}`);
         // Full continuous corner-to-corner diagonal strike line across the MRP box
         const diagSteps = Math.max(16, Math.floor(boxW / 3));
         const segW = Math.max(2, Math.ceil((boxX2 - boxX1 - 4) / diagSteps) + 1);
@@ -1598,8 +1613,11 @@ export function buildGoDexEzplStickers(cfg: StickerPrintConfig): Uint8Array {
 
         const offerY = boxY2 + 4;
         const offerLblStartX = Math.max(originX + padX, boxX1 - lblGap - lblW);
-        lines.push(`${lblFont},${offerLblStartX},${offerY + (useSmallAa ? 6 : 4)},1,1,0,0,${offerLabel}`);
-        lines.push(`AC,${boxX1 + Math.max(4, Math.floor((boxW - saleStr.length * 16) / 2))},${offerY},1,1,0,0,${saleStr}`);
+        lines.push(`${lblFont},${offerLblStartX},${offerY + (useSmallAa ? 8 : 5)},1,1,0,0,${offerLabel}`);
+        const useAdSale = slotDotsH >= 230 && saleStr.length * 20 + 8 <= boxW;
+        const saleFont = useAdSale ? "AD" : "AC";
+        const saleCharW = useAdSale ? 20 : 15;
+        lines.push(`${saleFont},${boxX1 + Math.max(4, Math.floor((boxW - saleStr.length * saleCharW) / 2))},${offerY},1,1,0,0,${saleStr}`);
         continue;
       }
 
@@ -1805,7 +1823,7 @@ export function openBrowserStickerBatchPrintWindow(
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 0.4mm 0.6mm;
+      padding: 0.5mm 1.5mm;
       overflow: hidden;
       background: #ffffff;
       page-break-after: always;

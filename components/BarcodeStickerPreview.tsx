@@ -137,7 +137,7 @@ export default function BarcodeStickerPreview({
               <span className="text-right text-[10px] font-extrabold leading-none">
                 MRP:
               </span>
-              <div className="relative flex h-6 min-w-[60px] items-center justify-center border border-zinc-900 px-3 text-[11px] font-extrabold">
+              <div className="relative flex h-7 min-w-[72px] items-center justify-center border-[1.5px] border-zinc-900 px-3.5 text-[13px] font-black">
                 <span className="leading-none">{formatPriceValue(config.mrpPrice)}</span>
                 <svg
                   viewBox="0 0 100 100"
@@ -157,7 +157,7 @@ export default function BarcodeStickerPreview({
               <span className="text-right text-[10px] font-extrabold tracking-tight leading-none">
                 {isSize ? "OFFER PRICE" : "OFFER PRICE:"}
               </span>
-              <span className="min-w-[60px] text-center text-sm font-black leading-none">
+              <span className="min-w-[72px] text-center text-base font-black leading-none">
                 {saleDisplay}
               </span>
             </div>

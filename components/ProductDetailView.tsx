@@ -2,7 +2,7 @@
 
 import { Fragment, useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { collection, doc, getDoc, getDocs, limit, query, where } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/components/AuthContext";
 import Toast, { type ToastMessage } from "@/components/Toast";
@@ -23,14 +23,12 @@ import {
   Info,
   Package,
   Percent,
-  QrCode,
   RefreshCw,
   ShoppingBag,
-  Sparkles,
   Tag,
 } from "lucide-react";
 
-type ProductDetailTab = "info" | "purchases" | "shortcodes" | "barcodes";
+type ProductDetailTab = "info" | "purchases" | "barcodes";
 
 interface UsedBarcodeMeta {
   billNo?: string;
@@ -40,8 +38,9 @@ interface UsedBarcodeMeta {
 
 interface AttachedBarcodeCardItem {
   barcode: string;
-  shortcode: string;
+  purchaseNo: string;
   purchaseId: string;
+  hasVariant: boolean;
   brand: string;
   size: string;
   color: string;
@@ -53,7 +52,7 @@ interface AttachedBarcodeCardItem {
   usedMeta?: UsedBarcodeMeta;
 }
 
-const BARCODES_LIMIT = 24;
+const BARCODES_PER_PAGE = 24;
 
 interface ProductDetailViewProps {
   productDocId: string;
@@ -80,7 +79,10 @@ function mapProductSnapshot(id: string, data: Record<string, unknown>): ProductI
     name: productName,
     title: productName,
     categoryId: typeof data.categoryId === "string" ? data.categoryId : "",
-    categoryName: typeof data.categoryName === "string" && data.categoryName ? data.categoryName : "General",
+    categoryName:
+      typeof data.categoryName === "string" && data.categoryName
+        ? data.categoryName
+        : "General",
     hsnCode: typeof data.hsnCode === "string" ? data.hsnCode : "",
     discountable: Boolean(data.discountable),
     createdAt: typeof data.createdAt === "string" ? data.createdAt : "",
@@ -101,30 +103,12 @@ function mapProductSnapshot(id: string, data: Record<string, unknown>): ProductI
   };
 }
 
-interface ShortcodeEntryRecord {
-  id: string;
-  shortcode: string;
-  productId: string;
-  productSku: string;
-  productName: string;
-  brand: string;
-  size: string;
-  color: string;
-  design: string;
-  listPrice: number;
-  discountRupees: number;
-  salePrice: number;
-  layoutName: string;
-  totalStock: number;
-  purchaseCount: number;
-  isNew: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
-
 function mapPurchaseSnapshot(id: string, d: Record<string, unknown>): PurchaseEntryRecord {
+  const hasVarAttr = Boolean(d.brand || d.size || d.color || d.design);
   return {
     id,
+    purchaseNo: String(d.purchaseNo || d.shortcode || id.slice(0, 8)),
+    hasVariant: d.hasVariant !== undefined ? Boolean(d.hasVariant) : hasVarAttr,
     shortcode: String(d.shortcode || ""),
     productId: String(d.productId || ""),
     productSku: String(d.productSku || ""),
@@ -142,31 +126,7 @@ function mapPurchaseSnapshot(id: string, d: Record<string, unknown>): PurchaseEn
     layoutName: String(d.layoutName || "Standard"),
     stockCount: Number(d.stockCount) || 0,
     barcodes: Array.isArray(d.barcodes) ? d.barcodes.map(String) : [],
-    isNewShortcode: Boolean(d.isNewShortcode),
-    createdAt: String(d.createdAt || ""),
-    updatedAt: String(d.updatedAt || ""),
-  };
-}
-
-function mapShortcodeSnapshot(id: string, d: Record<string, unknown>): ShortcodeEntryRecord {
-  const purchaseCount = Number(d.purchaseCount) || 1;
-  return {
-    id,
-    shortcode: String(d.shortcode || id),
-    productId: String(d.productId || ""),
-    productSku: String(d.productSku || ""),
-    productName: String(d.productName || ""),
-    brand: String(d.brand || ""),
-    size: String(d.size || ""),
-    color: String(d.color || ""),
-    design: String(d.design || ""),
-    listPrice: Number(d.listPrice) || 0,
-    discountRupees: Number(d.discountRupees) || 0,
-    salePrice: Number(d.salePrice) || 0,
-    layoutName: String(d.layoutName || "Standard"),
-    totalStock: Number(d.totalStock) || 0,
-    purchaseCount,
-    isNew: d.isNew !== undefined ? Boolean(d.isNew) : purchaseCount <= 1,
+    usedBarcodes: Array.isArray(d.usedBarcodes) ? d.usedBarcodes.map(String) : [],
     createdAt: String(d.createdAt || ""),
     updatedAt: String(d.updatedAt || ""),
   };
@@ -178,8 +138,6 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
 
   const [product, setProduct] = useState<ProductItem | null>(null);
   const [purchases, setPurchases] = useState<PurchaseEntryRecord[]>([]);
-  const [barcodePurchases, setBarcodePurchases] = useState<PurchaseEntryRecord[]>([]);
-  const [shortcodes, setShortcodes] = useState<ShortcodeEntryRecord[]>([]);
   const [usedBarcodesMap, setUsedBarcodesMap] = useState<Record<string, UsedBarcodeMeta>>({});
   const [barcodeFilter, setBarcodeFilter] = useState<"all" | "available" | "used">("all");
   const [barcodePage, setBarcodePage] = useState<number>(1);
@@ -191,60 +149,65 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
   const [editing, setEditing] = useState<boolean>(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
+  const loadProductData = useCallback(async () => {
+    const [snap, purSnap, usedSnap] = await Promise.all([
+      getDoc(doc(db, "products", productDocId)),
+      getDocs(query(collection(db, "purchases"), where("productId", "==", productDocId))),
+      getDocs(query(collection(db, "used_barcodes"), where("productId", "==", productDocId))),
+    ]);
+
+    if (!snap.exists()) {
+      return null;
+    }
+
+    const nextUsedMap: Record<string, UsedBarcodeMeta> = {};
+    purSnap.docs.forEach((d) => {
+      const data = d.data();
+      if (Array.isArray(data.usedBarcodes)) {
+        for (const rawBc of data.usedBarcodes) {
+          const bc = String(rawBc || "").trim();
+          if (bc && !nextUsedMap[bc]) {
+            nextUsedMap[bc] = {};
+          }
+        }
+      }
+    });
+    usedSnap.docs.forEach((d) => {
+      const data = d.data();
+      const bc = String(data.barcode || d.id || "").trim();
+      if (bc) {
+        nextUsedMap[bc] = {
+          billNo: typeof data.billNo === "string" ? data.billNo : undefined,
+          usedAt: typeof data.usedAt === "string" ? data.usedAt : undefined,
+          price: typeof data.price === "number" ? data.price : undefined,
+        };
+      }
+    });
+
+    const purList = purSnap.docs
+      .map((d) => mapPurchaseSnapshot(d.id, d.data()))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+    return {
+      product: mapProductSnapshot(snap.id, snap.data()),
+      purchases: purList,
+      usedMap: nextUsedMap,
+    };
+  }, [productDocId]);
+
   const loadProduct = useCallback(async () => {
     setLoading(true);
     setNotFound(false);
     try {
-      const [snap, purSnap, scSnap, barcodePurSnap, usedSnap] = await Promise.all([
-        getDoc(doc(db, "products", productDocId)),
-        getDocs(query(collection(db, "purchases"), where("productId", "==", productDocId))),
-        getDocs(query(collection(db, "shortcodes"), where("productId", "==", productDocId))),
-        getDocs(query(collection(db, "purchases"), where("productId", "==", productDocId), limit(BARCODES_LIMIT))),
-        getDocs(query(collection(db, "used_barcodes"), where("productId", "==", productDocId))),
-      ]);
-      if (!snap.exists()) {
+      const res = await loadProductData();
+      if (!res) {
         setProduct(null);
         setNotFound(true);
         return;
       }
-      setProduct(mapProductSnapshot(snap.id, snap.data()));
-      const nextUsedMap: Record<string, UsedBarcodeMeta> = {};
-      const mergePurchaseUsed = (d: Record<string, unknown>) => {
-        if (Array.isArray(d.usedBarcodes)) {
-          for (const rawBc of d.usedBarcodes) {
-            const bc = String(rawBc || "").trim();
-            if (bc && !nextUsedMap[bc]) {
-              nextUsedMap[bc] = {};
-            }
-          }
-        }
-      };
-      purSnap.docs.forEach((d) => mergePurchaseUsed(d.data()));
-      barcodePurSnap.docs.forEach((d) => mergePurchaseUsed(d.data()));
-      usedSnap.docs.forEach((d) => {
-        const data = d.data();
-        const bc = String(data.barcode || d.id || "").trim();
-        if (bc) {
-          nextUsedMap[bc] = {
-            billNo: typeof data.billNo === "string" ? data.billNo : undefined,
-            usedAt: typeof data.usedAt === "string" ? data.usedAt : undefined,
-            price: typeof data.price === "number" ? data.price : undefined,
-          };
-        }
-      });
-      const purList = purSnap.docs
-        .map((d) => mapPurchaseSnapshot(d.id, d.data()))
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-      const barcodePurList = barcodePurSnap.docs
-        .map((d) => mapPurchaseSnapshot(d.id, d.data()))
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-      const scList = scSnap.docs
-        .map((d) => mapShortcodeSnapshot(d.id, d.data()))
-        .sort((a, b) => (b.updatedAt || b.createdAt).localeCompare(a.updatedAt || a.createdAt));
-      setUsedBarcodesMap(nextUsedMap);
-      setPurchases(purList);
-      setBarcodePurchases(barcodePurList);
-      setShortcodes(scList);
+      setProduct(res.product);
+      setPurchases(res.purchases);
+      setUsedBarcodesMap(res.usedMap);
     } catch (err) {
       console.error("Failed to load product details:", err);
       setToast({
@@ -254,65 +217,24 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
     } finally {
       setLoading(false);
     }
-  }, [productDocId]);
+  }, [loadProductData]);
 
   useEffect(() => {
     let cancelled = false;
 
     async function initProduct() {
       try {
-        const [snap, purSnap, scSnap, barcodePurSnap, usedSnap] = await Promise.all([
-          getDoc(doc(db, "products", productDocId)),
-          getDocs(query(collection(db, "purchases"), where("productId", "==", productDocId))),
-          getDocs(query(collection(db, "shortcodes"), where("productId", "==", productDocId))),
-          getDocs(query(collection(db, "purchases"), where("productId", "==", productDocId), limit(BARCODES_LIMIT))),
-          getDocs(query(collection(db, "used_barcodes"), where("productId", "==", productDocId))),
-        ]);
+        const res = await loadProductData();
         if (cancelled) return;
-        if (!snap.exists()) {
+        if (!res) {
           setProduct(null);
           setNotFound(true);
           return;
         }
         setNotFound(false);
-        setProduct(mapProductSnapshot(snap.id, snap.data()));
-        const nextUsedMap: Record<string, UsedBarcodeMeta> = {};
-        const mergePurchaseUsed = (d: Record<string, unknown>) => {
-          if (Array.isArray(d.usedBarcodes)) {
-            for (const rawBc of d.usedBarcodes) {
-              const bc = String(rawBc || "").trim();
-              if (bc && !nextUsedMap[bc]) {
-                nextUsedMap[bc] = {};
-              }
-            }
-          }
-        };
-        purSnap.docs.forEach((d) => mergePurchaseUsed(d.data()));
-        barcodePurSnap.docs.forEach((d) => mergePurchaseUsed(d.data()));
-        usedSnap.docs.forEach((d) => {
-          const data = d.data();
-          const bc = String(data.barcode || d.id || "").trim();
-          if (bc) {
-            nextUsedMap[bc] = {
-              billNo: typeof data.billNo === "string" ? data.billNo : undefined,
-              usedAt: typeof data.usedAt === "string" ? data.usedAt : undefined,
-              price: typeof data.price === "number" ? data.price : undefined,
-            };
-          }
-        });
-        const purList = purSnap.docs
-          .map((d) => mapPurchaseSnapshot(d.id, d.data()))
-          .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-        const barcodePurList = barcodePurSnap.docs
-          .map((d) => mapPurchaseSnapshot(d.id, d.data()))
-          .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-        const scList = scSnap.docs
-          .map((d) => mapShortcodeSnapshot(d.id, d.data()))
-          .sort((a, b) => (b.updatedAt || b.createdAt).localeCompare(a.updatedAt || a.createdAt));
-        setUsedBarcodesMap(nextUsedMap);
-        setPurchases(purList);
-        setBarcodePurchases(barcodePurList);
-        setShortcodes(scList);
+        setProduct(res.product);
+        setPurchases(res.purchases);
+        setUsedBarcodesMap(res.usedMap);
       } catch (err) {
         if (!cancelled) {
           console.error("Failed to load product details:", err);
@@ -332,7 +254,7 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
     return () => {
       cancelled = true;
     };
-  }, [productDocId]);
+  }, [loadProductData]);
 
   if (loading) {
     return (
@@ -365,27 +287,12 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
   }
 
   const displayName = product.name || product.title;
-  const hasLegacyDetails = Boolean(
-    product.description ||
-      product.brandName ||
-      product.barcode ||
-      product.shortcode ||
-      product.salePrice !== undefined ||
-      product.listPrice !== undefined ||
-      product.gstRate !== undefined ||
-      product.totalStock !== undefined ||
-      product.status
-  );
 
-  const attachedShortcodeSet = new Set(shortcodes.map((sc) => sc.shortcode).filter(Boolean));
-  const barcodeSourcePurchases = barcodePurchases.length > 0 ? barcodePurchases : purchases;
+  // Build full list of barcodes from all linked purchases (no shortcode filtering)
   const seenBarcodes = new Set<string>();
   const allAttachedBarcodes: AttachedBarcodeCardItem[] = [];
 
-  for (const pur of barcodeSourcePurchases) {
-    if (attachedShortcodeSet.size > 0 && pur.shortcode && !attachedShortcodeSet.has(pur.shortcode)) {
-      continue;
-    }
+  for (const pur of purchases) {
     for (const rawBc of pur.barcodes) {
       const bc = String(rawBc || "").trim();
       if (!bc || seenBarcodes.has(bc)) continue;
@@ -393,8 +300,9 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
       const usedMeta = usedBarcodesMap[bc];
       allAttachedBarcodes.push({
         barcode: bc,
-        shortcode: pur.shortcode,
+        purchaseNo: pur.purchaseNo,
         purchaseId: pur.id,
+        hasVariant: pur.hasVariant,
         brand: pur.brand,
         size: pur.size,
         color: pur.color,
@@ -415,16 +323,19 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
   });
   const availableBarcodesCount = sortedBarcodes.filter((item) => !item.isUsed).length;
   const usedBarcodesCount = sortedBarcodes.filter((item) => item.isUsed).length;
+  // Stock count is strictly the count of available barcodes
+  const stockCountFromBarcodes = availableBarcodesCount;
+
   const filteredBarcodes = sortedBarcodes.filter((item) => {
     if (barcodeFilter === "available") return !item.isUsed;
     if (barcodeFilter === "used") return item.isUsed;
     return true;
   });
-  const totalBarcodePages = Math.max(1, Math.ceil(filteredBarcodes.length / BARCODES_LIMIT));
+  const totalBarcodePages = Math.max(1, Math.ceil(filteredBarcodes.length / BARCODES_PER_PAGE));
   const safeBarcodePage = Math.min(barcodePage, totalBarcodePages);
   const displayedBarcodes = filteredBarcodes.slice(
-    (safeBarcodePage - 1) * BARCODES_LIMIT,
-    safeBarcodePage * BARCODES_LIMIT
+    (safeBarcodePage - 1) * BARCODES_PER_PAGE,
+    safeBarcodePage * BARCODES_PER_PAGE
   );
 
   const handleCopyBarcode = async (bc: string) => {
@@ -437,11 +348,20 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
     }
   };
 
+  const hasAdditionalFields = Boolean(
+    product.description ||
+      product.brandName ||
+      product.barcode ||
+      product.salePrice !== undefined ||
+      product.listPrice !== undefined ||
+      product.gstRate !== undefined ||
+      product.status
+  );
+
   const tabs: Array<{ id: ProductDetailTab; label: string; count?: number; icon: typeof Info }> = [
     { id: "info", label: "Info", icon: Info },
     { id: "purchases", label: "Purchases", count: purchases.length, icon: ShoppingBag },
-    { id: "shortcodes", label: "Short Codes", count: shortcodes.length, icon: QrCode },
-    { id: "barcodes", label: "Barcodes", count: Math.min(BARCODES_LIMIT, sortedBarcodes.length), icon: Barcode },
+    { id: "barcodes", label: "Barcodes", count: sortedBarcodes.length, icon: Barcode },
   ];
 
   return (
@@ -477,6 +397,9 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                   {product.sku}
                 </span>
               )}
+              <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-mono font-bold text-[#107548]">
+                Stock: {stockCountFromBarcodes}
+              </span>
             </div>
           </div>
         </div>
@@ -546,6 +469,42 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
       <div className="flex-1 p-4 sm:p-6 w-full space-y-5">
         {activeTab === "info" && (
           <div className="space-y-5">
+            {/* Stock Count Summary Strip (Count of Barcodes) */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 shadow-2xs">
+                <div className="text-[10px] font-semibold uppercase text-emerald-700">
+                  Stock Count (Available Barcodes)
+                </div>
+                <div className="mt-1 text-2xl font-extrabold font-mono text-[#107548]">
+                  {stockCountFromBarcodes}
+                </div>
+              </div>
+              <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-2xs">
+                <div className="text-[10px] font-semibold uppercase text-zinc-400">
+                  Total Barcodes Generated
+                </div>
+                <div className="mt-1 text-2xl font-bold font-mono text-zinc-900">
+                  {sortedBarcodes.length}
+                </div>
+              </div>
+              <div className="rounded-xl border border-orange-200 bg-orange-50/60 p-4 shadow-2xs">
+                <div className="text-[10px] font-semibold uppercase text-orange-700">
+                  Sold / Used Barcodes
+                </div>
+                <div className="mt-1 text-2xl font-bold font-mono text-orange-800">
+                  {usedBarcodesCount}
+                </div>
+              </div>
+              <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-2xs">
+                <div className="text-[10px] font-semibold uppercase text-zinc-400">
+                  Linked Purchases
+                </div>
+                <div className="mt-1 text-2xl font-bold font-mono text-zinc-900">
+                  {purchases.length}
+                </div>
+              </div>
+            </div>
+
             {/* Primary Product Info Card */}
             <div className="rounded-xl border border-zinc-200 bg-white shadow-2xs overflow-hidden">
               <div className="border-b border-zinc-100 bg-zinc-50/70 px-5 py-3.5 flex items-center justify-between">
@@ -646,12 +605,11 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
               </div>
             </div>
 
-            {/* Additional / Legacy Details (shown only if present on older Firestore docs) */}
-            {hasLegacyDetails && (
+            {hasAdditionalFields && (
               <div className="rounded-xl border border-zinc-200 bg-white shadow-2xs overflow-hidden">
                 <div className="border-b border-zinc-100 bg-zinc-50/70 px-5 py-3">
                   <h3 className="text-xs font-bold text-zinc-800 uppercase tracking-wider">
-                    Additional Stored Fields
+                    Additional Product Data
                   </h3>
                 </div>
                 <div className="p-5 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
@@ -663,14 +621,8 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                   )}
                   {product.barcode && (
                     <div className="rounded-lg border border-zinc-200 p-3">
-                      <div className="text-[10px] uppercase text-zinc-400 font-semibold">Barcode</div>
+                      <div className="text-[10px] uppercase text-zinc-400 font-semibold">Catalog Barcode</div>
                       <div className="mt-1 font-mono font-semibold text-zinc-900">{product.barcode}</div>
-                    </div>
-                  )}
-                  {product.shortcode && (
-                    <div className="rounded-lg border border-zinc-200 p-3">
-                      <div className="text-[10px] uppercase text-zinc-400 font-semibold">Shortcode</div>
-                      <div className="mt-1 font-mono font-semibold text-zinc-900">{product.shortcode}</div>
                     </div>
                   )}
                   {product.status && (
@@ -703,14 +655,6 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                       </div>
                     </div>
                   )}
-                  {product.totalStock !== undefined && (
-                    <div className="rounded-lg border border-zinc-200 p-3">
-                      <div className="text-[10px] uppercase text-zinc-400 font-semibold">Total Stock</div>
-                      <div className="mt-1 font-mono font-semibold text-zinc-900">
-                        {product.totalStock} units
-                      </div>
-                    </div>
-                  )}
                   {product.description && (
                     <div className="col-span-2 sm:col-span-4 rounded-lg border border-zinc-200 p-3">
                       <div className="text-[10px] uppercase text-zinc-400 font-semibold">Description</div>
@@ -728,7 +672,7 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-2xs">
                 <div className="text-[10px] font-semibold uppercase text-zinc-400">
-                  Total Purchase Entries
+                  Linked Purchases
                 </div>
                 <div className="mt-1 text-lg font-bold font-mono text-zinc-900">
                   {purchases.length}
@@ -736,19 +680,19 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
               </div>
               <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-2xs">
                 <div className="text-[10px] font-semibold uppercase text-zinc-400">
-                  Total Purchased Stock
+                  Total Purchased Qty
                 </div>
-                <div className="mt-1 text-lg font-bold font-mono text-emerald-700">
-                  {purchases.reduce((sum, p) => sum + (p.stockCount || 0), 0)} units
+                <div className="mt-1 text-lg font-bold font-mono text-zinc-900">
+                  {purchases.reduce((sum, p) => sum + (p.stockCount || p.barcodes.length || 0), 0)} units
                 </div>
               </div>
-              <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-2xs flex items-center justify-between">
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 shadow-2xs flex items-center justify-between">
                 <div>
-                  <div className="text-[10px] font-semibold uppercase text-zinc-400">
-                    Unique Shortcodes
+                  <div className="text-[10px] font-semibold uppercase text-emerald-700">
+                    Available Stock (Barcodes)
                   </div>
-                  <div className="mt-1 text-lg font-bold font-mono text-zinc-900">
-                    {shortcodes.length}
+                  <div className="mt-1 text-lg font-bold font-mono text-[#107548]">
+                    {stockCountFromBarcodes} units
                   </div>
                 </div>
                 <Link
@@ -767,7 +711,7 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                 </div>
                 <h3 className="text-sm font-semibold text-zinc-800">No Purchases Yet</h3>
                 <p className="text-xs text-zinc-500 mt-1">
-                  Purchases added for this product will appear here automatically.
+                  Purchases linked to this product will appear here automatically.
                 </p>
               </div>
             ) : (
@@ -786,13 +730,17 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                           <div>
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <span className="font-mono font-bold text-xs text-emerald-700">
-                                {pur.shortcode}
+                                #{pur.purchaseNo}
                               </span>
-                              {pur.isNewShortcode && (
-                                <span className="rounded bg-blue-50 border border-blue-200 px-1.5 py-0.5 text-[9px] font-semibold text-blue-700">
-                                  NEW
-                                </span>
-                              )}
+                              <span
+                                className={`rounded border px-1.5 py-0.5 text-[9px] font-semibold ${
+                                  pur.hasVariant
+                                    ? "bg-blue-50 border-blue-200 text-blue-700"
+                                    : "bg-zinc-100 border-zinc-200 text-zinc-600"
+                                }`}
+                              >
+                                {pur.hasVariant ? "VARIANT" : "NOT VARIANT"}
+                              </span>
                             </div>
                             <div className="text-[10.5px] font-mono text-zinc-500 mt-0.5">
                               {formatDateTime(pur.createdAt)}
@@ -848,7 +796,7 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                         {isExpanded && (
                           <div className="rounded-xl bg-zinc-50 border border-zinc-200 p-2.5">
                             <div className="text-[10px] font-semibold uppercase text-zinc-500 mb-1.5">
-                              Unique 8-Digit Barcodes ({pur.barcodes.length})
+                              Barcodes ({pur.barcodes.length})
                             </div>
                             <div className="flex flex-wrap gap-1.5">
                               {pur.barcodes.map((bc) => {
@@ -880,12 +828,12 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                     <thead className="bg-zinc-50 border-b border-zinc-200 text-zinc-500 font-mono text-[11px] uppercase">
                       <tr>
                         <th className="px-3.5 py-2.5 border-r border-zinc-200/60">Date</th>
-                        <th className="px-3.5 py-2.5 border-r border-zinc-200/60">Shortcode</th>
-                        <th className="px-3.5 py-2.5 border-r border-zinc-200/60">Brand / Variant</th>
+                        <th className="px-3.5 py-2.5 border-r border-zinc-200/60">Purchase ID</th>
+                        <th className="px-3.5 py-2.5 border-r border-zinc-200/60">Type / Variant</th>
                         <th className="px-3.5 py-2.5 border-r border-zinc-200/60 text-right">List</th>
                         <th className="px-3.5 py-2.5 border-r border-zinc-200/60 text-right">Disc</th>
                         <th className="px-3.5 py-2.5 border-r border-zinc-200/60 text-right">Sale</th>
-                        <th className="px-3.5 py-2.5 border-r border-zinc-200/60 text-center">Stock</th>
+                        <th className="px-3.5 py-2.5 border-r border-zinc-200/60 text-center">Qty</th>
                         <th className="px-3.5 py-2.5 border-r border-zinc-200/60">Sticker Layout</th>
                         <th className="px-3.5 py-2.5 text-right">Barcodes</th>
                       </tr>
@@ -901,18 +849,24 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                                 {formatDateTime(pur.createdAt)}
                               </td>
                               <td className="px-3.5 py-2.5 border-r border-zinc-200/60 font-mono">
-                                <div className="flex items-center gap-1.5">
-                                  <span className="font-bold text-emerald-700">{pur.shortcode}</span>
-                                  {pur.isNewShortcode && (
-                                    <span className="rounded bg-blue-50 border border-blue-200 px-1 py-0.2 text-[9px] font-semibold text-blue-700">
-                                      NEW
-                                    </span>
-                                  )}
-                                </div>
+                                <span className="font-bold text-emerald-700">#{pur.purchaseNo}</span>
                               </td>
                               <td className="px-3.5 py-2.5 border-r border-zinc-200/60">
-                                <div className="font-semibold text-zinc-800">{pur.brand || "—"}</div>
-                                {attrs && <div className="text-[10px] text-zinc-500">{attrs}</div>}
+                                {pur.hasVariant ? (
+                                  <>
+                                    <div className="flex items-center gap-1.5">
+                                      <span className="rounded bg-blue-50 border border-blue-200 px-1 py-0.2 text-[9px] font-semibold text-blue-700">
+                                        VARIANT
+                                      </span>
+                                      <span className="font-semibold text-zinc-800">{pur.brand || "—"}</span>
+                                    </div>
+                                    {attrs && <div className="text-[10px] text-zinc-500 mt-0.5">{attrs}</div>}
+                                  </>
+                                ) : (
+                                  <span className="rounded bg-zinc-100 border border-zinc-200 px-1.5 py-0.5 text-[9.5px] font-semibold text-zinc-600">
+                                    Not Variant
+                                  </span>
+                                )}
                               </td>
                               <td className="px-3.5 py-2.5 border-r border-zinc-200/60 text-right font-mono text-zinc-500">
                                 ₹{pur.listPrice.toFixed(0)}
@@ -950,7 +904,7 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                               <tr key={`${pur.id}_barcodes`} className="bg-zinc-50/70">
                                 <td colSpan={9} className="px-4 py-3">
                                   <div className="text-[10px] font-semibold uppercase text-zinc-500 mb-1.5">
-                                    Generated Unique 8-Digit Barcodes ({pur.barcodes.length})
+                                    Generated Unique Barcodes ({pur.barcodes.length})
                                   </div>
                                   <div className="flex flex-wrap gap-1.5">
                                     {pur.barcodes.map((bc) => {
@@ -984,106 +938,19 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
           </div>
         )}
 
-        {activeTab === "shortcodes" && (
-          <div className="space-y-4">
-            {shortcodes.length === 0 ? (
-              <div className="rounded-xl border border-zinc-200 bg-white p-12 text-center shadow-2xs">
-                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-zinc-100 text-zinc-400 border border-zinc-200 mb-3">
-                  <QrCode className="h-5 w-5" />
-                </div>
-                <h3 className="text-sm font-semibold text-zinc-800">No Short Codes Yet</h3>
-                <p className="text-xs text-zinc-500 mt-1">
-                  Short codes created or used during Purchases for this product will appear here.
-                </p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {shortcodes.map((sc) => (
-                  <div
-                    key={sc.id}
-                    className="rounded-xl border border-zinc-200 bg-white p-5 shadow-2xs space-y-3"
-                  >
-                    <div className="flex items-center justify-between border-b border-zinc-100 pb-3">
-                      <div className="flex items-center gap-2">
-                        <span className="rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1 font-mono text-sm font-bold text-[#107548]">
-                          {sc.shortcode}
-                        </span>
-                        {sc.isNew ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[10px] font-bold text-blue-700">
-                            <Sparkles className="h-2.5 w-2.5" />
-                            <span>NEW</span>
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center rounded-full bg-zinc-100 border border-zinc-200 px-2.5 py-0.5 text-[10px] font-semibold text-zinc-600">
-                            EXISTING ({sc.purchaseCount} purchases)
-                          </span>
-                        )}
-                      </div>
-                      <span className="font-mono text-xs font-bold text-zinc-800">
-                        {sc.totalStock} units
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
-                      <div className="rounded-lg bg-zinc-50 border border-zinc-200/70 p-2.5">
-                        <div className="text-[10px] uppercase text-zinc-400 font-semibold">Brand</div>
-                        <div className="mt-0.5 font-semibold text-zinc-900">{sc.brand || "—"}</div>
-                      </div>
-                      <div className="rounded-lg bg-zinc-50 border border-zinc-200/70 p-2.5">
-                        <div className="text-[10px] uppercase text-zinc-400 font-semibold">Size / Color</div>
-                        <div className="mt-0.5 font-semibold text-zinc-900">
-                          {[sc.size, sc.color].filter(Boolean).join(" / ") || "—"}
-                        </div>
-                      </div>
-                      <div className="rounded-lg bg-zinc-50 border border-zinc-200/70 p-2.5">
-                        <div className="text-[10px] uppercase text-zinc-400 font-semibold">Design</div>
-                        <div className="mt-0.5 font-semibold text-zinc-900">{sc.design || "—"}</div>
-                      </div>
-                      <div className="rounded-lg bg-zinc-50 border border-zinc-200/70 p-2.5">
-                        <div className="text-[10px] uppercase text-zinc-400 font-semibold">List Price</div>
-                        <div className="mt-0.5 font-mono text-zinc-700">₹{sc.listPrice.toFixed(0)}</div>
-                      </div>
-                      <div className="rounded-lg bg-zinc-50 border border-zinc-200/70 p-2.5">
-                        <div className="text-[10px] uppercase text-zinc-400 font-semibold">Discount</div>
-                        <div className="mt-0.5 font-mono text-amber-700">
-                          ₹{sc.discountRupees.toFixed(0)}
-                        </div>
-                      </div>
-                      <div className="rounded-lg bg-zinc-50 border border-zinc-200/70 p-2.5">
-                        <div className="text-[10px] uppercase text-zinc-400 font-semibold">Sale Price</div>
-                        <div className="mt-0.5 font-mono font-bold text-emerald-700">
-                          ₹{sc.salePrice.toFixed(2)}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-zinc-500">
-                      <span>
-                        Sticker Layout: <strong className="text-zinc-700">{sc.layoutName}</strong>
-                      </span>
-                      <span className="font-mono">Updated: {formatDateTime(sc.updatedAt || sc.createdAt)}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* TAB 4: BARCODES */}
+        {/* TAB 3: BARCODES */}
         {activeTab === "barcodes" && (
           <div className="space-y-4">
-            {/* Summary & Filter Controls */}
             <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-semibold text-zinc-700">
                     <Barcode className="h-3.5 w-3.5 text-zinc-500" />
-                    Showing {displayedBarcodes.length} of {filteredBarcodes.length} (Limit {BARCODES_LIMIT})
+                    Showing {displayedBarcodes.length} of {filteredBarcodes.length}
                   </span>
                   <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
                     <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                    Available: {availableBarcodesCount}
+                    Available (Stock): {availableBarcodesCount}
                   </span>
                   <span className="inline-flex items-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-700">
                     <span className="h-2 w-2 rounded-full bg-orange-500" />
@@ -1108,7 +975,7 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                           setBarcodeFilter(f.id);
                           setBarcodePage(1);
                         }}
-                        className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+                        className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
                           active
                             ? f.id === "available"
                               ? "bg-emerald-600 text-white"
@@ -1131,7 +998,7 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                 <Barcode className="mx-auto h-10 w-10 text-zinc-200" />
                 <p className="mt-3 text-sm font-semibold text-zinc-700">
                   {sortedBarcodes.length === 0
-                    ? "No barcodes generated for attached short codes yet"
+                    ? "No barcodes generated from purchases for this product yet"
                     : `No ${barcodeFilter === "available" ? "available" : "used"} barcodes found`}
                 </p>
               </div>
@@ -1139,7 +1006,9 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
               <>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {displayedBarcodes.map((item) => {
-                    const spec = [item.brand, item.size, item.color, item.design].filter(Boolean).join(" / ");
+                    const spec = [item.brand, item.size, item.color, item.design]
+                      .filter(Boolean)
+                      .join(" / ");
                     const isUsed = item.isUsed;
                     return (
                       <div
@@ -1163,7 +1032,7 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                               <button
                                 type="button"
                                 onClick={() => void handleCopyBarcode(item.barcode)}
-                                className={`rounded p-1 transition-colors ${
+                                className={`rounded p-1 transition-colors cursor-pointer ${
                                   isUsed
                                     ? "text-orange-700 hover:bg-orange-100"
                                     : "text-emerald-700 hover:bg-emerald-100"
@@ -1178,8 +1047,10 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                               </button>
                             </div>
                             <div className="mt-1 flex items-center gap-1.5 text-[11px] font-medium text-zinc-600">
-                              <QrCode className="h-3 w-3 shrink-0 text-zinc-400" />
-                              <span className="font-mono font-semibold text-zinc-800">{item.shortcode || "—"}</span>
+                              <ShoppingBag className="h-3 w-3 shrink-0 text-zinc-400" />
+                              <span className="font-mono font-semibold text-zinc-800">
+                                Purchase #{item.purchaseNo}
+                              </span>
                             </div>
                           </div>
 
@@ -1199,9 +1070,9 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                           </span>
                         </div>
 
-                        {spec && (
-                          <p className="mt-2.5 truncate text-xs font-medium text-zinc-700">{spec}</p>
-                        )}
+                        <p className="mt-2.5 truncate text-xs font-medium text-zinc-700">
+                          {spec || (item.hasVariant ? "Variant" : "Not Variant")}
+                        </p>
 
                         <div
                           className={`mt-3 flex items-center justify-between border-t pt-2.5 text-[11px] ${
@@ -1210,7 +1081,9 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                         >
                           <div>
                             <span className="text-zinc-500">Sale: </span>
-                            <span className="font-bold text-zinc-900">₹{item.salePrice.toLocaleString("en-IN")}</span>
+                            <span className="font-bold text-zinc-900">
+                              ₹{item.salePrice.toLocaleString("en-IN")}
+                            </span>
                           </div>
                           {isUsed ? (
                             <div className="text-right text-orange-800 font-medium">
@@ -1231,24 +1104,24 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                 {totalBarcodePages > 1 && (
                   <div className="flex items-center justify-between rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-xs shadow-sm">
                     <span className="font-medium text-zinc-600">
-                      Page {safeBarcodePage} of {totalBarcodePages} ({BARCODES_LIMIT} per page)
+                      Page {safeBarcodePage} of {totalBarcodePages} ({BARCODES_PER_PAGE} per page)
                     </span>
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         disabled={safeBarcodePage <= 1}
                         onClick={() => setBarcodePage((p) => Math.max(1, p - 1))}
-                        className="rounded-lg border border-zinc-200 bg-white px-3 py-1 font-semibold text-zinc-700 hover:bg-zinc-50 disabled:opacity-40"
+                        className="rounded-lg border border-zinc-200 bg-white px-3 py-1 font-semibold text-zinc-700 hover:bg-zinc-50 disabled:opacity-40 cursor-pointer"
                       >
-                        Prev 24
+                        Prev {BARCODES_PER_PAGE}
                       </button>
                       <button
                         type="button"
                         disabled={safeBarcodePage >= totalBarcodePages}
                         onClick={() => setBarcodePage((p) => Math.min(totalBarcodePages, p + 1))}
-                        className="rounded-lg border border-zinc-200 bg-white px-3 py-1 font-semibold text-zinc-700 hover:bg-zinc-50 disabled:opacity-40"
+                        className="rounded-lg border border-zinc-200 bg-white px-3 py-1 font-semibold text-zinc-700 hover:bg-zinc-50 disabled:opacity-40 cursor-pointer"
                       >
-                        Next 24
+                        Next {BARCODES_PER_PAGE}
                       </button>
                     </div>
                   </div>

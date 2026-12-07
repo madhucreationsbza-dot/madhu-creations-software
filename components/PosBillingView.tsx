@@ -31,13 +31,14 @@ import {
   DraftBill, 
   SettledBill, 
   PaymentSplit, 
-  generateBillNumber, 
+  generateDailyBillNumber, 
   formatCurrency,
   sanitizeForFirestore
 } from "@/lib/salesTypes";
 import { printThermalReceipt, printA4Invoice } from "@/lib/printReceipt";
 import { getPrinterState, isHardwarePrinterConnected } from "@/lib/thermalPrinter";
 import SearchableDropdown from "@/components/SearchableDropdown";
+import ReturnExchangeModal from "@/components/ReturnExchangeModal";
 import type { ExchangeRecord } from "@/lib/returnsExchanges";
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode";
 import { 
@@ -125,6 +126,7 @@ export default function PosBillingView() {
   const [showAddCustomerModal, setShowAddCustomerModal] = useState<boolean>(false);
   const [showCouponModal, setShowCouponModal] = useState<boolean>(false);
   const [showExchangeModal, setShowExchangeModal] = useState<boolean>(false);
+  const [showReturnExchangeModal, setShowReturnExchangeModal] = useState<boolean>(false);
   const [exchangeSearchQuery, setExchangeSearchQuery] = useState<string>("");
   const [availableExchanges, setAvailableExchanges] = useState<ExchangeRecord[]>([]);
   const [exchangesLoading, setExchangesLoading] = useState<boolean>(false);
@@ -250,6 +252,7 @@ export default function PosBillingView() {
       !showAddCustomerModal &&
       !showCouponModal &&
       !showExchangeModal &&
+      !showReturnExchangeModal &&
       !showDraftsDrawer &&
       !showSettleSuccessModal &&
       !pendingAmountProduct &&
@@ -264,6 +267,7 @@ export default function PosBillingView() {
     showAddCustomerModal,
     showCouponModal,
     showExchangeModal,
+    showReturnExchangeModal,
     showDraftsDrawer,
     showSettleSuccessModal,
     pendingAmountProduct,
@@ -348,44 +352,51 @@ export default function PosBillingView() {
     });
   };
 
-  // Add item from scanned Purchase barcode (increments qty only for distinct barcodes sharing a shortcode)
+  // Add item from scanned Purchase barcode (groups by same item + variant + sale price)
   const addPurchaseRecordToCart = (
     pur: Partial<PurchaseEntryRecord>,
     scannedCode: string,
     trackUniqueBarcode = true
   ) => {
-    const cleanShortcode = String(pur.shortcode || "").trim().toUpperCase();
     const itemTitle = String(pur.productName || "Untitled Product");
     const salePrice = Number(pur.salePrice) || Number(pur.listPrice) || 0;
     const cleanScanned = scannedCode.trim();
     const scannedLower = cleanScanned.toLowerCase();
+    const normProductId = String(pur.productId || "");
+    const normBrand = String(pur.brand || "").trim().toLowerCase();
+    const normSize = String(pur.size || "").trim().toLowerCase();
+    const normColor = String(pur.color || "").trim().toLowerCase();
+    const normDesign = String(pur.design || "").trim().toLowerCase();
 
     if (trackUniqueBarcode && isBarcodeAlreadyInCart(cleanScanned)) {
       playScanBeep("error");
       setToast({
         type: "error",
-        message: `Duplicate barcode (${cleanScanned}) is already selected — not acceptable!`,
+        message: `Duplicate barcode (${cleanScanned}) is already scanned — each barcode can only be scanned once!`,
       });
       setBarcodeInput("");
       return;
     }
 
+    const matchesExistingLine = (item: PosCartItem) =>
+      item.productId === normProductId &&
+      Number(item.price) === salePrice &&
+      (item.brand || "").trim().toLowerCase() === normBrand &&
+      (item.size || "").trim().toLowerCase() === normSize &&
+      (item.color || "").trim().toLowerCase() === normColor &&
+      (item.design || "").trim().toLowerCase() === normDesign;
+
+    const alreadyInCart = cartItemsRef.current.some(matchesExistingLine);
+
     setCartItems((prev) => {
-      const existingIndex = cleanShortcode
-        ? prev.findIndex(
-            (item) => (item.shortcode || "").trim().toUpperCase() === cleanShortcode
-          )
-        : prev.findIndex(
-            (item) => item.productId === pur.productId && item.barcode === cleanScanned
-          );
+      const existingIndex = prev.findIndex(matchesExistingLine);
 
       if (existingIndex > -1) {
         const updated = [...prev];
         const existing = updated[existingIndex];
         const prevCodes = Array.isArray(existing.scannedBarcodes)
           ? existing.scannedBarcodes
-          : existing.barcode &&
-              existing.barcode.trim().toUpperCase() !== cleanShortcode
+          : existing.barcode
             ? [existing.barcode]
             : [];
         if (
@@ -406,12 +417,12 @@ export default function PosBillingView() {
 
       const newItem: PosCartItem = {
         id: `item_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-        productId: String(pur.productId || ""),
+        productId: normProductId,
         variantId: "",
         title: itemTitle,
         barcode: cleanScanned,
         scannedBarcodes: trackUniqueBarcode ? [cleanScanned] : [],
-        shortcode: cleanShortcode,
+        shortcode: "",
         sku: String(pur.productSku || ""),
         brand: String(pur.brand || ""),
         size: String(pur.size || ""),
@@ -433,24 +444,18 @@ export default function PosBillingView() {
       return [newItem, ...prev];
     });
 
-    const alreadyInCart = cleanShortcode
-      ? cartItemsRef.current.some(
-          (item) => (item.shortcode || "").trim().toUpperCase() === cleanShortcode
-        )
-      : false;
-
     playScanBeep("success");
-    setLastCameraScan(`${itemTitle} (${cleanShortcode || scannedCode})`);
+    setLastCameraScan(`${itemTitle} (${cleanScanned})`);
     setToast({
       type: "success",
       message: alreadyInCart
-        ? `Increased qty for Shortcode ${cleanShortcode} (${itemTitle})`
-        : `Added ${itemTitle} (${cleanShortcode || scannedCode}) — select Staff required`,
+        ? `Increased qty for ${itemTitle} at ₹${salePrice.toFixed(2)} (${cleanScanned})`
+        : `Added ${itemTitle} (${cleanScanned}) — select Staff required`,
     });
     setBarcodeInput("");
   };
 
-  // Add product to cart with explicit entered amount (from SKU/Name search)
+  // Add product to cart with explicit entered amount (from SKU/Name search or catalog barcode)
   const handleAddProductWithAmount = (
     product: ProductItem,
     unitPrice: number,
@@ -461,6 +466,7 @@ export default function PosBillingView() {
     const safePrice = Number(unitPrice) || 0;
     const safeQty = Math.max(1, Math.floor(qty));
     const cleanScanned = scannedUniqueBarcode?.trim() || "";
+    const targetBarcode = cleanScanned || product.barcode || "";
 
     if (cleanScanned && isBarcodeAlreadyInCart(cleanScanned)) {
       playScanBeep("error");
@@ -476,8 +482,8 @@ export default function PosBillingView() {
       const existingIndex = prev.findIndex(
         (item) =>
           item.productId === product.id &&
-          !item.shortcode &&
-          item.price === safePrice
+          item.price === safePrice &&
+          (cleanScanned ? true : item.barcode === targetBarcode)
       );
 
       if (existingIndex > -1) {
@@ -509,9 +515,9 @@ export default function PosBillingView() {
         productId: product.id,
         variantId: "",
         title: displayName,
-        barcode: cleanScanned || product.barcode || "",
+        barcode: targetBarcode,
         scannedBarcodes: cleanScanned ? [cleanScanned] : [],
-        shortcode: product.shortcode || "",
+        shortcode: "",
         sku: product.sku || "",
         categoryName: product.categoryName || "General",
         price: safePrice,
@@ -552,40 +558,27 @@ export default function PosBillingView() {
   };
 
   // Scan or input barcode handler:
-  // 1) Look up unique 8-digit barcode in purchases (cache -> Firestore array-contains)
-  // 2) Fallback: check shortcode in purchases / shortcodes
-  // 3) Fallback: check legacy products list (if matched, prompt amount if price is 0)
+  // 1) Reject duplicate in-cart barcode & check live used_barcodes ledger (never reuse settled barcodes)
+  // 2) Look up unique barcode in purchases (cache -> Firestore array-contains)
+  // 3) Fallback: check legacy products catalog by barcode / SKU
   const processBarcodeCode = async (rawCode: string) => {
     const code = rawCode.trim();
     if (!code || scanningBarcode) return;
 
-    const codeUpper = code.toUpperCase();
     const codeLower = code.toLowerCase();
 
-    // Reject duplicate barcode scans immediately
+    // Reject duplicate barcode scans immediately in current cart
     if (isBarcodeAlreadyInCart(code)) {
       playScanBeep("error");
       setToast({
         type: "error",
-        message: `Duplicate barcode (${code}) is already selected — not acceptable!`,
+        message: `Duplicate barcode (${code}) is already scanned in this bill!`,
       });
       setBarcodeInput("");
       return;
     }
 
-    // Reject already settled/used barcodes immediately (memory check)
-    if (usedBarcodesRef.current.has(codeLower)) {
-      const priorBill = usedBarcodesRef.current.get(codeLower) || "";
-      playScanBeep("error");
-      setToast({
-        type: "error",
-        message: `Barcode (${code}) is already USED${priorBill ? ` in Bill ${priorBill}` : ""} — cannot use again!`,
-      });
-      setBarcodeInput("");
-      return;
-    }
-
-    // Live check in Firestore used_barcodes ledger (catches sales settled on other devices/tabs)
+    // Live check in Firestore used_barcodes ledger (single source of truth; catches returns & other tabs)
     setScanningBarcode(true);
     try {
       const usedSnap = await getDoc(doc(db, "used_barcodes", code.replace(/\//g, "_")));
@@ -596,46 +589,26 @@ export default function PosBillingView() {
         playScanBeep("error");
         setToast({
           type: "error",
-          message: `Barcode (${code}) is already USED${priorBill ? ` in Bill ${priorBill}` : ""} — cannot use again!`,
+          message: `Barcode (${code}) is already USED${priorBill ? ` in Bill ${priorBill}` : ""} — never usable again!`,
         });
         setBarcodeInput("");
         return;
       }
+      // Ensure stale memory cache is cleared if barcode was released via Return/Exchange
+      usedBarcodesRef.current.delete(codeLower);
 
-      // 1. Fast check in cached purchases by barcode or shortcode
+      // 1. Check cached purchases by unique barcode
       const cachedByBarcode = purchasesCacheRef.current.find(
         (pur) =>
           Array.isArray(pur.barcodes) &&
           pur.barcodes.some((bc) => bc.trim().toLowerCase() === codeLower)
       );
       if (cachedByBarcode) {
-        const purUsedList = (cachedByBarcode as PurchaseEntryRecord & { usedBarcodes?: string[] }).usedBarcodes;
-        if (
-          Array.isArray(purUsedList) &&
-          purUsedList.some((ub) => ub.trim().toLowerCase() === codeLower)
-        ) {
-          usedBarcodesRef.current.set(codeLower, "");
-          playScanBeep("error");
-          setToast({
-            type: "error",
-            message: `Barcode (${code}) is already USED — cannot use again!`,
-          });
-          setBarcodeInput("");
-          return;
-        }
         addPurchaseRecordToCart(cachedByBarcode, code, true);
         return;
       }
 
-      const cachedByShortcode = purchasesCacheRef.current.find(
-        (pur) => (pur.shortcode || "").trim().toUpperCase() === codeUpper
-      );
-      if (cachedByShortcode) {
-        addPurchaseRecordToCart(cachedByShortcode, codeUpper, false);
-        return;
-      }
-
-      // 2. Live Firestore lookup for purchase barcode or shortcode
+      // 2. Live Firestore lookup for purchase barcode
       const bcSnap = await getDocs(
         query(
           collection(db, "purchases"),
@@ -648,54 +621,15 @@ export default function PosBillingView() {
           id: bcSnap.docs[0].id,
           ...bcSnap.docs[0].data(),
         } as PurchaseEntryRecord & { usedBarcodes?: string[] };
-        if (
-          Array.isArray(pur.usedBarcodes) &&
-          pur.usedBarcodes.some((ub) => ub.trim().toLowerCase() === codeLower)
-        ) {
-          usedBarcodesRef.current.set(codeLower, "");
-          playScanBeep("error");
-          setToast({
-            type: "error",
-            message: `Barcode (${code}) is already USED — cannot use again!`,
-          });
-          setBarcodeInput("");
-          return;
-        }
         purchasesCacheRef.current = [pur, ...purchasesCacheRef.current];
         addPurchaseRecordToCart(pur, code, true);
         return;
       }
 
-      // Try shortcode doc lookup
-      const scDoc = await getDoc(doc(db, "shortcodes", codeUpper));
-      if (scDoc.exists()) {
-        const scData = scDoc.data();
-        addPurchaseRecordToCart(
-          {
-            shortcode: String(scData.shortcode || codeUpper),
-            productId: String(scData.productId || ""),
-            productSku: String(scData.productSku || ""),
-            productName: String(scData.productName || "Untitled Product"),
-            categoryName: String(scData.categoryName || "General"),
-            brand: String(scData.brand || ""),
-            size: String(scData.size || ""),
-            color: String(scData.color || ""),
-            design: String(scData.design || ""),
-            listPrice: Number(scData.listPrice) || 0,
-            discountRupees: Number(scData.discountRupees) || 0,
-            salePrice: Number(scData.salePrice) || 0,
-          },
-          codeUpper,
-          false
-        );
-        return;
-      }
-
-      // 3. Fallback: check products catalog by barcode / SKU
+      // 3. Fallback: check products catalog by barcode / SKU (non-unique catalog item)
       const matchedProduct = products.find(
         (p) =>
           p.barcode?.toLowerCase() === codeLower ||
-          p.shortcode?.toLowerCase() === codeLower ||
           p.sku?.toLowerCase() === codeLower
       );
       if (matchedProduct) {
@@ -703,8 +637,7 @@ export default function PosBillingView() {
           handleAddProductWithAmount(
             matchedProduct,
             matchedProduct.salePrice || matchedProduct.listPrice || 0,
-            1,
-            code
+            1
           );
         } else {
           playScanBeep("success");
@@ -1132,7 +1065,7 @@ export default function PosBillingView() {
 
     setSettlingBill(true);
     try {
-      const billNo = generateBillNumber();
+      const billNo = await generateDailyBillNumber();
 
       // Clean customer object to ensure no undefined fields
       const cleanCustomer = selectedCustomer
@@ -1309,15 +1242,21 @@ export default function PosBillingView() {
         saveDraftsToStorage(remainingDrafts);
       }
 
-      // Try decrementing product stock in Firestore if tracked
+      // Decrement product totalStock & record lastSoldAt in Firestore
       try {
         for (const item of cartItems) {
           if (item.productId) {
             const pRef = doc(db, "products", item.productId);
-            // Non-blocking firestore stock adjustment
-            updateDoc(pRef, {
-              lastSoldAt: new Date().toISOString(),
-            }).catch(() => {});
+            getDoc(pRef)
+              .then((pSnap) => {
+                if (!pSnap.exists()) return;
+                const curStock = Number(pSnap.data()?.totalStock) || 0;
+                return updateDoc(pRef, {
+                  totalStock: Math.max(0, curStock - (Number(item.quantity) || 1)),
+                  lastSoldAt: new Date().toISOString(),
+                });
+              })
+              .catch(() => {});
           }
         }
       } catch (e) {
@@ -1429,7 +1368,18 @@ export default function PosBillingView() {
         </div>
 
         {/* Top Action Controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {isEditable && (
+            <button
+              type="button"
+              onClick={() => setShowReturnExchangeModal(true)}
+              className="flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 shadow-2xs cursor-pointer transition-colors"
+            >
+              <ArrowLeftRight className="h-3.5 w-3.5" />
+              <span>Return &amp; Exchange</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => setShowDraftsDrawer(true)}
@@ -1679,19 +1629,18 @@ export default function PosBillingView() {
                       </div>
 
                       <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-zinc-500 font-mono">
-                        {item.shortcode && (
+                        {Array.isArray(item.scannedBarcodes) && item.scannedBarcodes.length > 0 ? (
                           <span className="bg-emerald-50 rounded px-1.5 py-0.5 border border-emerald-200 text-emerald-800 font-semibold">
-                            SC: {item.shortcode}
+                            BC: {item.scannedBarcodes.join(", ")}
                           </span>
-                        )}
+                        ) : item.barcode ? (
+                          <span className="bg-zinc-100 rounded px-1.5 py-0.5 border border-zinc-200 text-zinc-700">
+                            BC: {item.barcode}
+                          </span>
+                        ) : null}
                         {item.sku && (
                           <span className="bg-zinc-100 rounded px-1.5 py-0.5 border border-zinc-200 text-zinc-700">
                             SKU: {item.sku}
-                          </span>
-                        )}
-                        {item.barcode && (
-                          <span className="bg-zinc-100 rounded px-1.5 py-0.5 border border-zinc-200 text-zinc-700">
-                            BC: {item.barcode}
                           </span>
                         )}
                         <span>Rate: ₹{item.price.toFixed(2)}</span>
@@ -2825,6 +2774,42 @@ export default function PosBillingView() {
           </div>
         </div>
       )}
+
+      {/* ================= MODAL: RETURN & EXCHANGE ================= */}
+      <ReturnExchangeModal
+        isOpen={showReturnExchangeModal}
+        onClose={() => setShowReturnExchangeModal(false)}
+        initialMode="return"
+        allowModeSwitch
+        productsList={products}
+        onCompleted={(res) => {
+          if (res.releasedBarcode) {
+            const relLower = res.releasedBarcode.toLowerCase();
+            usedBarcodesRef.current.delete(relLower);
+            purchasesCacheRef.current = purchasesCacheRef.current.map((p) =>
+              Array.isArray(p.usedBarcodes)
+                ? {
+                    ...p,
+                    usedBarcodes: p.usedBarcodes.filter(
+                      (ub) => ub.trim().toLowerCase() !== relLower
+                    ),
+                  }
+                : p
+            );
+          }
+          setToast({
+            type: "success",
+            message: `${res.mode === "exchange" ? "Exchange" : "Return"} ${res.refNo} saved (+${res.quantity} qty restored${res.releasedBarcode ? `, barcode ${res.releasedBarcode} available` : ""}).`,
+          });
+        }}
+        onApplyExchangeToBill={(ex) => {
+          setAppliedExchange(ex);
+          setToast({
+            type: "success",
+            message: `Applied Exchange ${ex.exchangeNo} (-₹${ex.exchangeValue.toFixed(2)}) to current bill.`,
+          });
+        }}
+      />
     </div>
   );
 }
