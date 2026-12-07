@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signInWithEmailAndPassword } from "firebase/auth";
@@ -26,6 +26,8 @@ import {
 
 type LoginMode = "admin" | "staff";
 
+const emptySubscribe = () => () => {};
+
 function getSafeRedirect(raw: string | null): string | null {
   if (!raw) return null;
   if (!raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/login")) {
@@ -39,6 +41,14 @@ function LoginFormContent() {
   const searchParams = useSearchParams();
   const { setAuthenticatedUser } = useAuth();
   const { isInstalled, isIos, canPromptInstall, triggerInstall } = usePwa();
+  const isHydrated = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+  const showInstalled = isHydrated && isInstalled;
+  const showCanPromptInstall = isHydrated && canPromptInstall;
+  const showIos = isHydrated && isIos;
 
   const [mode, setMode] = useState<LoginMode>("admin");
 
@@ -369,7 +379,7 @@ function LoginFormContent() {
 
         {/* PWA Install Bar */}
         <div className="border-t border-zinc-100 bg-emerald-50/50 px-6 py-4 space-y-2.5">
-          {isInstalled ? (
+          {showInstalled ? (
             <div className="flex items-center justify-center gap-2 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs font-semibold text-[#107548]">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               <span>Running as Installed App (Auto-Updates Active)</span>
@@ -396,9 +406,9 @@ function LoginFormContent() {
                     Install Madhu Creations App
                   </div>
                   <div className="text-[11px] text-zinc-500 truncate">
-                    {canPromptInstall
+                    {showCanPromptInstall
                       ? "Ready for desktop & mobile one-click install"
-                      : isIos
+                      : showIos
                         ? "Add to iPhone / iPad Home Screen"
                         : "Fast app mode with automatic updates"}
                   </div>
