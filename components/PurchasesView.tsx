@@ -31,6 +31,10 @@ import SearchableDropdown, { type DropdownOption } from "@/components/Searchable
 import BarcodePrinterModal from "@/components/BarcodePrinterModal";
 import { allocateDailySerials, allocateSingleDailyId } from "@/lib/dailySequence";
 import {
+  deleteBarcodeIndexEntries,
+  writeBarcodeIndexEntries,
+} from "@/lib/barcodeIndex";
+import {
   getBarcodePrinterState,
   isBarcodePrinterConnected,
   sendBarcodePrinterBytes,
@@ -618,6 +622,31 @@ export default function PurchasesView() {
 
       const purRef = await addDoc(collection(db, "purchases"), purchasePayload);
 
+      // Write lightweight O(1) barcode_index/{barcode} docs for instant POS & return lookups
+      try {
+        await writeBarcodeIndexEntries(db, uniqueBarcodes, {
+          purchaseId: purRef.id,
+          purchaseNo,
+          hasVariant: isVariant,
+          shortcode: cleanShortcode,
+          productId: selectedProduct.id,
+          productSku: selectedProduct.sku,
+          productName: selectedProduct.name,
+          categoryId: selectedProduct.categoryId,
+          categoryName: selectedProduct.categoryName,
+          brand: cleanBrand,
+          size: cleanSize,
+          color: cleanColor,
+          design: cleanDesign,
+          listPrice: lpNum,
+          discountRupees: discNum,
+          salePrice: spNum,
+          createdAt: nowIso,
+        });
+      } catch {
+        // Non-blocking; array-contains fallback remains available
+      }
+
       // Persist/update variant shortcode template
       if (isVariant && cleanShortcode) {
         try {
@@ -848,6 +877,13 @@ export default function PurchasesView() {
     }
     try {
       await deleteDoc(doc(db, "purchases", rec.id));
+      if (Array.isArray(rec.barcodes) && rec.barcodes.length > 0) {
+        try {
+          await deleteBarcodeIndexEntries(db, rec.barcodes);
+        } catch {
+          // Non-blocking
+        }
+      }
       if (rec.productId && rec.stockCount > 0) {
         try {
           const prodRef = doc(db, "products", rec.productId);

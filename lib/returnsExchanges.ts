@@ -16,6 +16,7 @@ import {
 import { db } from "@/lib/firebase";
 import { getStoreSettings } from "@/lib/storeSettings";
 import { allocateSingleDailyId } from "@/lib/dailySequence";
+import { getBarcodeDocId, type BarcodeIndexEntry } from "@/lib/barcodeIndex";
 import { sanitizeForFirestore } from "@/lib/salesTypes";
 
 export interface ReturnExchangeLineItem {
@@ -354,15 +355,29 @@ export async function lookupBarcodeForReturnExchange(
   const code = rawCode.trim();
   if (!code) return null;
 
-  const safeDocId = code.replace(/\//g, "_");
-  const [usedSnap, purSnap] = await Promise.all([
+  const safeDocId = getBarcodeDocId(code);
+  const [usedSnap, indexSnap] = await Promise.all([
     getDoc(doc(db, "used_barcodes", safeDocId)),
-    getDocs(query(collection(db, "purchases"), where("barcodes", "array-contains", code), limit(1))),
+    getDoc(doc(db, "barcode_index", safeDocId)),
   ]);
 
+  let purDocId = "";
+  let purData: Record<string, unknown> | null = null;
+  if (indexSnap.exists()) {
+    const idx = indexSnap.data() as BarcodeIndexEntry;
+    purDocId = idx.purchaseId;
+    purData = { ...idx } as unknown as Record<string, unknown>;
+  } else {
+    const purSnap = await getDocs(
+      query(collection(db, "purchases"), where("barcodes", "array-contains", code), limit(1))
+    );
+    if (!purSnap.empty) {
+      purDocId = purSnap.docs[0].id;
+      purData = purSnap.docs[0].data() as Record<string, unknown>;
+    }
+  }
+
   const usedData = usedSnap.exists() ? (usedSnap.data() as Record<string, unknown>) : null;
-  const purDoc = !purSnap.empty ? purSnap.docs[0] : null;
-  const purData = purDoc ? (purDoc.data() as Record<string, unknown>) : null;
 
   const billId = usedData && typeof usedData.billId === "string" ? usedData.billId : "";
   let billNo = usedData && typeof usedData.billNo === "string" ? usedData.billNo : "";
@@ -391,7 +406,7 @@ export async function lookupBarcodeForReturnExchange(
     }
   }
 
-  if (purDoc && purData) {
+  if (purDocId && purData) {
     const purUsed = Array.isArray(purData.usedBarcodes)
       ? purData.usedBarcodes.map((x) => String(x).trim().toLowerCase())
       : [];
@@ -399,8 +414,8 @@ export async function lookupBarcodeForReturnExchange(
     return {
       barcode: code,
       source: "purchase",
-      purchaseId: purDoc.id,
-      purchaseNo: String(purData.purchaseNo || purDoc.id),
+      purchaseId: purDocId,
+      purchaseNo: String(purData.purchaseNo || purDocId),
       productId: String(purData.productId || (usedData?.productId as string) || ""),
       productSku: String(purData.productSku || ""),
       productName: String(

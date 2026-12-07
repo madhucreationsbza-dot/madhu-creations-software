@@ -7,6 +7,7 @@ import {
   getDocs, 
   getDoc,
   addDoc, 
+  setDoc,
   doc, 
   updateDoc, 
   writeBatch,
@@ -25,6 +26,7 @@ import { useAuth } from "@/components/AuthContext";
 import type { DiscountItem } from "@/components/DiscountManagerView";
 import type { EmployeeItem } from "@/components/EmployeesView";
 import type { ProductItem } from "@/components/ProductsView";
+import { getBarcodeDocId, type BarcodeIndexEntry } from "@/lib/barcodeIndex";
 import type { PurchaseEntryRecord } from "@/components/PurchasesView";
 import { 
   PosCartItem, 
@@ -155,6 +157,7 @@ export default function PosBillingView() {
     handlePaymentMode: () => {},
   });
   const purchasesCacheRef = useRef<PurchaseEntryRecord[]>([]);
+  const barcodeMapRef = useRef<Map<string, Partial<PurchaseEntryRecord>>>(new Map());
   const usedBarcodesRef = useRef<Map<string, string>>(new Map());
   const cartItemsRef = useRef<PosCartItem[]>([]);
   const html5QrCodeRef = useRef<Html5Qrcode | null>(null);
@@ -246,9 +249,19 @@ export default function PosBillingView() {
             ),
             getDocs(query(collection(db, "used_barcodes"), limit(1000))),
           ]);
-          purchasesCacheRef.current = purSnap.docs.map(
+          const cachedPurchases = purSnap.docs.map(
             (d) => ({ id: d.id, ...d.data() } as PurchaseEntryRecord)
           );
+          purchasesCacheRef.current = cachedPurchases;
+          const nextBcMap = new Map<string, Partial<PurchaseEntryRecord>>();
+          for (const pur of cachedPurchases) {
+            if (!Array.isArray(pur.barcodes)) continue;
+            for (const rawBc of pur.barcodes) {
+              const key = String(rawBc || "").trim().toLowerCase();
+              if (key) nextBcMap.set(key, pur);
+            }
+          }
+          barcodeMapRef.current = nextBcMap;
           const nextUsed = new Map<string, string>();
           usedSnap.forEach((d) => {
             const rawUsed = d.data();
@@ -629,10 +642,17 @@ export default function PosBillingView() {
       return;
     }
 
-    // Live check in Firestore used_barcodes ledger (single source of truth; catches returns & other tabs)
+    // Live check in Firestore used_barcodes + O(1) barcode_index in parallel
     setScanningBarcode(true);
     try {
-      const usedSnap = await getDoc(doc(db, "used_barcodes", code.replace(/\//g, "_")));
+      const safeDocId = getBarcodeDocId(code);
+      const cachedInMap = barcodeMapRef.current.get(codeLower);
+
+      const [usedSnap, indexSnap] = await Promise.all([
+        getDoc(doc(db, "used_barcodes", safeDocId)),
+        cachedInMap ? Promise.resolve(null) : getDoc(doc(db, "barcode_index", safeDocId)),
+      ]);
+
       if (usedSnap.exists()) {
         const usedData = usedSnap.data();
         const priorBill = String(usedData.billNo || "");
@@ -648,18 +668,39 @@ export default function PosBillingView() {
       // Ensure stale memory cache is cleared if barcode was released via Return/Exchange
       usedBarcodesRef.current.delete(codeLower);
 
-      // 1. Check cached purchases by unique barcode
-      const cachedByBarcode = purchasesCacheRef.current.find(
-        (pur) =>
-          Array.isArray(pur.barcodes) &&
-          pur.barcodes.some((bc) => bc.trim().toLowerCase() === codeLower)
-      );
-      if (cachedByBarcode) {
-        addPurchaseRecordToCart(cachedByBarcode, code, true);
+      // 1. O(1) in-memory map hit (zero array scan)
+      if (cachedInMap) {
+        addPurchaseRecordToCart(cachedInMap, code, true);
         return;
       }
 
-      // 2. Live Firestore lookup for purchase barcode
+      // 2. O(1) direct Firestore barcode_index hit (~300B doc)
+      if (indexSnap && indexSnap.exists()) {
+        const idx = indexSnap.data() as BarcodeIndexEntry;
+        const indexedPur: Partial<PurchaseEntryRecord> = {
+          id: idx.purchaseId,
+          purchaseNo: idx.purchaseNo,
+          hasVariant: idx.hasVariant,
+          shortcode: idx.shortcode || "",
+          productId: idx.productId,
+          productSku: idx.productSku,
+          productName: idx.productName,
+          categoryId: idx.categoryId,
+          categoryName: idx.categoryName,
+          brand: idx.brand,
+          size: idx.size,
+          color: idx.color,
+          design: idx.design,
+          listPrice: idx.listPrice,
+          discountRupees: idx.discountRupees,
+          salePrice: idx.salePrice,
+        };
+        barcodeMapRef.current.set(codeLower, indexedPur);
+        addPurchaseRecordToCart(indexedPur, code, true);
+        return;
+      }
+
+      // 3. Fallback: live array-contains query for legacy purchases created before barcode_index
       const bcSnap = await getDocs(
         query(
           collection(db, "purchases"),
@@ -673,6 +714,33 @@ export default function PosBillingView() {
           ...bcSnap.docs[0].data(),
         } as PurchaseEntryRecord & { usedBarcodes?: string[] };
         purchasesCacheRef.current = [pur, ...purchasesCacheRef.current];
+        if (Array.isArray(pur.barcodes)) {
+          for (const rawBc of pur.barcodes) {
+            const key = String(rawBc || "").trim().toLowerCase();
+            if (key) barcodeMapRef.current.set(key, pur);
+          }
+        }
+        // Self-heal direct O(1) index entry non-blocking
+        void setDoc(doc(db, "barcode_index", safeDocId), {
+          barcode: code,
+          purchaseId: pur.id,
+          purchaseNo: pur.purchaseNo || "",
+          hasVariant: Boolean(pur.hasVariant),
+          shortcode: pur.shortcode || "",
+          productId: pur.productId || "",
+          productSku: pur.productSku || "",
+          productName: pur.productName || "Untitled Product",
+          categoryId: pur.categoryId || "",
+          categoryName: pur.categoryName || "",
+          brand: pur.brand || "",
+          size: pur.size || "",
+          color: pur.color || "",
+          design: pur.design || "",
+          listPrice: Number(pur.listPrice) || 0,
+          discountRupees: Number(pur.discountRupees) || 0,
+          salePrice: Number(pur.salePrice) || 0,
+          createdAt: pur.createdAt || new Date().toISOString(),
+        }).catch(() => {});
         addPurchaseRecordToCart(pur, code, true);
         return;
       }
