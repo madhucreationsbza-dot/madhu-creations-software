@@ -316,21 +316,23 @@ export function buildTsplNativeStickers(cfg: StickerPrintConfig): Uint8Array {
           const sizeStr = cfg.size ? `SIZE: ${cfg.size.toUpperCase()}` : "";
           const designStr = cfg.design ? `DESIGN: ${cfg.design.toUpperCase()}` : "";
           const colorStr = cfg.color ? `C: ${cfg.color.toUpperCase()}` : "";
-          const leftTxt = sizeStr ? truncateToDots(sizeStr, Math.round(innerW * 0.30), 8.5) : "";
-          const rightTxt = colorStr ? truncateToDots(colorStr, Math.round(innerW * 0.22), 8.5) : "";
-          const leftEnd = originX + padX + leftTxt.length * 8.5 + 8;
-          const rightStart = originX + slotDotsW - padX - rightTxt.length * 8.5 - 8;
+          const leftTxt = sizeStr ? truncateToDots(sizeStr, Math.round(safeInnerW * 0.30), 9) : "";
+          const rightTxt = colorStr ? truncateToDots(colorStr, Math.round(safeInnerW * 0.25), 9.5) : "";
+          const leftEnd = originX + padX + Math.ceil(leftTxt.length * 9) + 6;
+          const rightW = Math.ceil(rightTxt.length * 9.5);
+          const rightX = originX + slotDotsW - padRight - rightW;
+          const rightStart = rightX - 6;
           const midAvail = Math.max(36, rightStart - leftEnd);
           if (leftTxt) {
             cmdLines.push(`TEXT ${originX + padX},36,"1",0,1,1,"${leftTxt}"`);
           }
           if (designStr && midAvail >= 40) {
-            const dt = truncateToDots(designStr, midAvail, 8.5);
-            const dx = Math.max(leftEnd, Math.floor((leftEnd + rightStart - dt.length * 8.5) / 2));
+            const dt = truncateToDots(designStr, midAvail, 9);
+            const dx = Math.max(leftEnd, Math.floor((leftEnd + rightStart - dt.length * 9) / 2));
             cmdLines.push(`TEXT ${dx},36,"1",0,1,1,"${dt}"`);
           }
           if (rightTxt) {
-            cmdLines.push(`TEXT ${Math.round(originX + slotDotsW - padX - rightTxt.length * 8.5)},36,"1",0,1,1,"${rightTxt}"`);
+            cmdLines.push(`TEXT ${Math.max(leftEnd, rightX)},36,"1",0,1,1,"${rightTxt}"`);
           }
         }
 
@@ -633,13 +635,13 @@ export function renderStickerRowCanvas(
         const colorStr = cfg.color ? `C: ${cfg.color.toUpperCase()}` : "";
 
         ctx.font = `700 ${subFs}px sans-serif`;
-        const leftText = sizeStr ? truncateCanvasText(ctx, sizeStr, Math.round(innerW * 0.31)) : "";
-        const rightText = colorStr ? truncateCanvasText(ctx, colorStr, Math.round(innerW * 0.22)) : "";
+        const leftText = sizeStr ? truncateCanvasText(ctx, sizeStr, Math.round(safeRowW * 0.31)) : "";
+        const rightText = colorStr ? truncateCanvasText(ctx, colorStr, Math.round(safeRowW * 0.24)) : "";
         const leftW = leftText ? ctx.measureText(leftText).width : 0;
         const rightW = rightText ? ctx.measureText(rightText).width : 0;
         const midGap = Math.round(6 * scale);
         const midLeft = ox + padX + leftW + (leftText ? midGap : 0);
-        const midRight = ox + slotW - padX - rightW - (rightText ? midGap : 0);
+        const midRight = ox + slotW - padRight - rightW - (rightText ? midGap : 0);
         const midAvailW = Math.max(0, midRight - midLeft);
 
         if (leftText) {
@@ -656,7 +658,7 @@ export function renderStickerRowCanvas(
         }
         if (rightText) {
           ctx.textAlign = "right";
-          ctx.fillText(rightText, ox + slotW - padX, row2Y);
+          ctx.fillText(rightText, ox + slotW - padRight, row2Y);
         }
         barZoneTop = row2Y + subFs + Math.round(5 * compactV * scale);
       }
@@ -1094,19 +1096,21 @@ export function buildZplStickers(cfg: StickerPrintConfig): Uint8Array {
           const sizeStr = cfg.size ? `SIZE: ${cfg.size.toUpperCase()}` : "";
           const designStr = cfg.design ? `DESIGN: ${cfg.design.toUpperCase()}` : "";
           const colorStr = cfg.color ? `C: ${cfg.color.toUpperCase()}` : "";
-          const leftTxt = sizeStr ? truncateToDots(sizeStr, Math.round(innerW * 0.30), 8.5) : "";
-          const rightTxt = colorStr ? truncateToDots(colorStr, Math.round(innerW * 0.22), 8.5) : "";
-          const leftEnd = originX + padX + leftTxt.length * 8.5 + 8;
-          const rightStart = originX + slotDotsW - padX - rightTxt.length * 8.5 - 8;
+          const leftTxt = sizeStr ? truncateToDots(sizeStr, Math.round(safeInnerW * 0.30), 9) : "";
+          const rightTxt = colorStr ? truncateToDots(colorStr, Math.round(safeInnerW * 0.25), 9.5) : "";
+          const leftEnd = originX + padX + Math.ceil(leftTxt.length * 9) + 6;
+          const rightW = Math.ceil(rightTxt.length * 9.5);
+          const rightX = originX + slotDotsW - padRight - rightW;
+          const rightStart = rightX - 6;
           const midAvail = Math.max(36, rightStart - leftEnd);
           if (leftTxt) {
             lines.push(`^FO${originX + padX},34^A0N,15,15^FD${leftTxt}^FS`);
           }
           if (designStr && midAvail >= 40) {
-            lines.push(`^FO${Math.round(leftEnd)},34^FB${Math.round(midAvail)},1,0,C^A0N,15,15^FD${truncateToDots(designStr, midAvail, 8.5)}^FS`);
+            lines.push(`^FO${Math.round(leftEnd)},34^FB${Math.round(midAvail)},1,0,C^A0N,15,15^FD${truncateToDots(designStr, midAvail, 9)}^FS`);
           }
           if (rightTxt) {
-            lines.push(`^FO${Math.round(originX + slotDotsW - padX - rightTxt.length * 8.5)},34^A0N,15,15^FD${rightTxt}^FS`);
+            lines.push(`^FO${Math.max(leftEnd, rightX)},34^A0N,15,15^FD${rightTxt}^FS`);
           }
         }
 
@@ -1278,19 +1282,21 @@ export function buildCpclStickers(cfg: StickerPrintConfig): Uint8Array {
       const sizeStr = cfg.size ? `SIZE: ${cfg.size.toUpperCase()}` : "";
       const designStr = cfg.design ? `DESIGN: ${cfg.design.toUpperCase()}` : "";
       const colorStr = cfg.color ? `C: ${cfg.color.toUpperCase()}` : "";
-      const leftTxt = sizeStr ? truncateToDots(sizeStr, Math.round(innerW * 0.30), 8.5) : "";
-      const rightTxt = colorStr ? truncateToDots(colorStr, Math.round(innerW * 0.22), 8.5) : "";
-      const leftEnd = padX + leftTxt.length * 8.5 + 8;
-      const rightStart = dotsW - padX - rightTxt.length * 8.5 - 8;
+      const leftTxt = sizeStr ? truncateToDots(sizeStr, Math.round(safeInnerW * 0.30), 9) : "";
+      const rightTxt = colorStr ? truncateToDots(colorStr, Math.round(safeInnerW * 0.25), 9.5) : "";
+      const leftEnd = padX + Math.ceil(leftTxt.length * 9) + 6;
+      const rightW = Math.ceil(rightTxt.length * 9.5);
+      const rightX = dotsW - padRight - rightW;
+      const rightStart = rightX - 6;
       const midAvail = Math.max(36, rightStart - leftEnd);
       if (leftTxt) lines.push(`TEXT 7 0 ${padX} 34 ${leftTxt}`);
       if (designStr && midAvail >= 40) {
-        const dt = truncateToDots(designStr, midAvail, 8.5);
-        const dx = Math.max(leftEnd, Math.floor((leftEnd + rightStart - dt.length * 8.5) / 2));
+        const dt = truncateToDots(designStr, midAvail, 9);
+        const dx = Math.max(leftEnd, Math.floor((leftEnd + rightStart - dt.length * 9) / 2));
         lines.push(`TEXT 7 0 ${Math.round(dx)} 34 ${dt}`);
       }
       if (rightTxt) {
-        lines.push(`TEXT 7 0 ${Math.round(dotsW - padX - rightTxt.length * 8.5)} 34 ${rightTxt}`);
+        lines.push(`TEXT 7 0 ${Math.max(leftEnd, rightX)} 34 ${rightTxt}`);
       }
     }
 
@@ -1528,19 +1534,21 @@ export function buildGoDexEzplStickers(cfg: StickerPrintConfig): Uint8Array {
           const sizeStr = cfg.size ? `SIZE: ${cfg.size.toUpperCase()}` : "";
           const designStr = cfg.design ? `DESIGN: ${cfg.design.toUpperCase()}` : "";
           const colorStr = cfg.color ? `C: ${cfg.color.toUpperCase()}` : "";
-          const leftTxt = sizeStr ? truncateToDots(sizeStr, Math.round(innerW * 0.30), 8.5) : "";
-          const rightTxt = colorStr ? truncateToDots(colorStr, Math.round(innerW * 0.22), 8.5) : "";
-          const leftEnd = originX + padX + leftTxt.length * 8.5 + 8;
-          const rightStart = originX + slotDotsW - padX - rightTxt.length * 8.5 - 8;
+          const leftTxt = sizeStr ? truncateToDots(sizeStr, Math.round(safeInnerW * 0.30), 9) : "";
+          const rightTxt = colorStr ? truncateToDots(colorStr, Math.round(safeInnerW * 0.25), 9.5) : "";
+          const leftEnd = originX + padX + Math.ceil(leftTxt.length * 9) + 6;
+          const rightW = Math.ceil(rightTxt.length * 9.5);
+          const rightX = originX + slotDotsW - padRight - rightW;
+          const rightStart = rightX - 6;
           const midAvail = Math.max(36, rightStart - leftEnd);
           if (leftTxt) lines.push(`AA,${originX + padX},34,1,1,0,0,${leftTxt}`);
           if (designStr && midAvail >= 40) {
-            const dt = truncateToDots(designStr, midAvail, 8.5);
-            const dx = Math.max(leftEnd, Math.floor((leftEnd + rightStart - dt.length * 8.5) / 2));
+            const dt = truncateToDots(designStr, midAvail, 9);
+            const dx = Math.max(leftEnd, Math.floor((leftEnd + rightStart - dt.length * 9) / 2));
             lines.push(`AA,${Math.round(dx)},34,1,1,0,0,${dt}`);
           }
           if (rightTxt) {
-            lines.push(`AA,${Math.round(originX + slotDotsW - padX - rightTxt.length * 8.5)},34,1,1,0,0,${rightTxt}`);
+            lines.push(`AA,${Math.max(leftEnd, rightX)},34,1,1,0,0,${rightTxt}`);
           }
         }
 

@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { doc, setDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 import { SESSION_COOKIE_NAME, SESSION_TTL_SECONDS, signSessionToken } from "@/lib/session";
 
 export async function POST(req: NextRequest) {
@@ -53,6 +55,14 @@ export async function POST(req: NextRequest) {
       email: firebaseUser.email || "",
       permissions: {},
     };
+
+    if (firebaseUser.email) {
+      setDoc(
+        doc(db, "settings", "businessConfig"),
+        { adminLoginEmail: firebaseUser.email },
+        { merge: true }
+      ).catch(() => {});
+    }
 
     const token = await signSessionToken(sessionUser);
     const res = NextResponse.json({

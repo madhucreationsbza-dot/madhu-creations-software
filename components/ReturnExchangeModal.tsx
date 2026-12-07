@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useMemo } from "react";
-import { collection, getDocs, limit, query } from "firebase/firestore";
+import { collection, getDocs, limit, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import SearchableDropdown, { type DropdownOption } from "@/components/SearchableDropdown";
 import {
@@ -21,11 +21,13 @@ import {
   Check,
   CheckCircle2,
   Package,
+  Phone,
   RefreshCw,
   RotateCcw,
   Scan,
   Search,
   Sparkles,
+  User,
   X,
 } from "lucide-react";
 
@@ -86,7 +88,13 @@ export default function ReturnExchangeModal({
   const [manualQty, setManualQty] = useState("1");
   const [manualUnitPrice, setManualUnitPrice] = useState("");
   const [manualBillNo, setManualBillNo] = useState("");
-  const [manualCustomerName, setManualCustomerName] = useState("");
+
+  // Customer info (Mobile required for Exchange so value attaches to customer mobile)
+  const [customerMobile, setCustomerMobile] = useState("");
+  const [customerName, setCustomerName] = useState("");
+  const [matchedCustomerId, setMatchedCustomerId] = useState("");
+  const [matchedCustomerCode, setMatchedCustomerCode] = useState("");
+  const [lookingUpCustomer, setLookingUpCustomer] = useState(false);
 
   // Shared reason & notes & submit state
   const [reason, setReason] = useState(
@@ -114,7 +122,10 @@ export default function ReturnExchangeModal({
       setManualQty("1");
       setManualUnitPrice("");
       setManualBillNo("");
-      setManualCustomerName("");
+      setCustomerMobile("");
+      setCustomerName("");
+      setMatchedCustomerId("");
+      setMatchedCustomerCode("");
       setReason(initialMode === "exchange" ? EXCHANGE_REASONS[0] : RETURN_REASONS[0]);
       setNotes("");
       setSubmitError("");
@@ -182,6 +193,14 @@ export default function ReturnExchangeModal({
         setLookupError(`No item found for barcode "${code}". Use "No Barcode" tab if tag is missing.`);
       } else {
         setScannedData(res);
+        if (res.customerMobile) {
+          setCustomerMobile(res.customerMobile);
+        }
+        if (res.customerName && res.customerName !== "Walk-in Retail Buyer") {
+          setCustomerName(res.customerName);
+        }
+        if (res.customerId) setMatchedCustomerId(res.customerId);
+        if (res.customerCode) setMatchedCustomerCode(res.customerCode);
       }
     } catch (err) {
       console.error("Barcode lookup error:", err);
@@ -215,9 +234,51 @@ export default function ReturnExchangeModal({
     }
   };
 
+  const handleCustomerMobileChange = async (rawVal: string) => {
+    const cleaned = rawVal.replace(/[^0-9+\- ]/g, "").slice(0, 15);
+    setCustomerMobile(cleaned);
+    const digits = cleaned.replace(/[^0-9]/g, "");
+    if (digits.length === 10) {
+      setLookingUpCustomer(true);
+      try {
+        let custSnap = await getDocs(
+          query(collection(db, "customers"), where("mobile", "==", digits), limit(1))
+        );
+        if (custSnap.empty) {
+          custSnap = await getDocs(
+            query(collection(db, "customers"), where("mobile", "==", cleaned.trim()), limit(1))
+          );
+        }
+        if (!custSnap.empty) {
+          const d = custSnap.docs[0];
+          const data = d.data();
+          setMatchedCustomerId(d.id);
+          setMatchedCustomerCode(String(data.customerId || data.code || ""));
+          if (data.name) setCustomerName(String(data.name));
+        } else {
+          setMatchedCustomerId("");
+          setMatchedCustomerCode("");
+        }
+      } catch {
+        // Non-blocking
+      } finally {
+        setLookingUpCustomer(false);
+      }
+    } else if (digits.length < 10) {
+      setMatchedCustomerId("");
+      setMatchedCustomerCode("");
+    }
+  };
+
   const handleConfirm = async () => {
     if (submitting) return;
     setSubmitError("");
+
+    const mobileDigits = customerMobile.replace(/[^0-9]/g, "");
+    if (mode === "exchange" && mobileDigits.length < 10) {
+      setSubmitError("Customer Mobile Number (at least 10 digits) is required to save an Exchange.");
+      return;
+    }
 
     if (!reason.trim()) {
       setSubmitError("Please select or enter a reason.");
@@ -232,6 +293,11 @@ export default function ReturnExchangeModal({
 
       setSubmitting(true);
       try {
+        const finalMobile = mobileDigits || scannedData.customerMobile || "";
+        const finalName =
+          customerName.trim() ||
+          scannedData.customerName ||
+          (finalMobile ? `Customer (${finalMobile})` : "Walk-in Retail Buyer");
         const res = await processSimpleReturnOrExchange({
           mode,
           hasBarcode: true,
@@ -249,13 +315,13 @@ export default function ReturnExchangeModal({
           notes: notes.trim(),
           billId: scannedData.billId,
           billNo: scannedData.billNo,
-          customerId: scannedData.customerId,
-          customerCode: scannedData.customerCode,
-          customerName: scannedData.customerName,
-          customerMobile: scannedData.customerMobile,
+          customerId: matchedCustomerId || scannedData.customerId,
+          customerCode: matchedCustomerCode || scannedData.customerCode,
+          customerName: finalName,
+          customerMobile: finalMobile,
         });
 
-        const msg = `${mode === "exchange" ? "Exchange" : "Return"} ${res.refNo} confirmed! +1 added to "${scannedData.productName}" and barcode ${scannedData.barcode} is now Available.`;
+        const msg = `${mode === "exchange" ? "Exchange" : "Return"} ${res.refNo} confirmed! +1 added to "${scannedData.productName}" and barcode ${scannedData.barcode} is now Available.${mode === "exchange" && finalMobile ? ` Saved for customer mobile ${finalMobile}.` : ""}`;
         setCompletedResult({
           mode,
           refNo: res.refNo,
@@ -272,6 +338,10 @@ export default function ReturnExchangeModal({
         });
         setScannedData(null);
         setBarcodeInput("");
+        setCustomerMobile("");
+        setCustomerName("");
+        setMatchedCustomerId("");
+        setMatchedCustomerCode("");
         setNotes("");
       } catch (err) {
         console.error("Failed processing barcode return/exchange:", err);
@@ -296,6 +366,10 @@ export default function ReturnExchangeModal({
 
     setSubmitting(true);
     try {
+      const finalMobile = mobileDigits;
+      const finalName =
+        customerName.trim() ||
+        (finalMobile ? `Customer (${finalMobile})` : "Walk-in Retail Buyer");
       const res = await processSimpleReturnOrExchange({
         mode,
         hasBarcode: false,
@@ -306,10 +380,13 @@ export default function ReturnExchangeModal({
         reason: reason.trim(),
         notes: notes.trim(),
         billNo: manualBillNo.trim() || "Direct",
-        customerName: manualCustomerName.trim() || "Walk-in Retail Buyer",
+        customerId: matchedCustomerId || undefined,
+        customerCode: matchedCustomerCode || undefined,
+        customerName: finalName,
+        customerMobile: finalMobile || undefined,
       });
 
-      const msg = `${mode === "exchange" ? "Exchange" : "Return"} ${res.refNo} confirmed! +${qtyNum} qty added to "${selectedManualProduct.title}".`;
+      const msg = `${mode === "exchange" ? "Exchange" : "Return"} ${res.refNo} confirmed! +${qtyNum} qty added to "${selectedManualProduct.title}".${mode === "exchange" && finalMobile ? ` Saved for customer mobile ${finalMobile}.` : ""}`;
       setCompletedResult({
         mode,
         refNo: res.refNo,
@@ -327,7 +404,10 @@ export default function ReturnExchangeModal({
       setManualQty("1");
       setManualUnitPrice("");
       setManualBillNo("");
-      setManualCustomerName("");
+      setCustomerMobile("");
+      setCustomerName("");
+      setMatchedCustomerId("");
+      setMatchedCustomerCode("");
       setNotes("");
     } catch (err) {
       console.error("Failed processing manual return/exchange:", err);
@@ -676,34 +756,69 @@ export default function ReturnExchangeModal({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="block font-semibold text-zinc-700">
-                    Bill No (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. 071220261"
-                    value={manualBillNo}
-                    onChange={(e) => setManualBillNo(e.target.value)}
-                    className="w-full h-8 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-mono text-zinc-900 focus:border-[#107548] focus:outline-hidden"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="block font-semibold text-zinc-700">
-                    Customer Name (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Walk-in Retail Buyer"
-                    value={manualCustomerName}
-                    onChange={(e) => setManualCustomerName(e.target.value)}
-                    className="w-full h-8 rounded-lg border border-zinc-200 bg-white px-3 text-xs text-zinc-900 focus:border-[#107548] focus:outline-hidden"
-                  />
-                </div>
+              <div className="space-y-1">
+                <label className="block font-semibold text-zinc-700">
+                  Original Bill No (Optional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. 071220261"
+                  value={manualBillNo}
+                  onChange={(e) => setManualBillNo(e.target.value)}
+                  className="w-full h-8 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-mono text-zinc-900 focus:border-[#107548] focus:outline-hidden"
+                />
               </div>
             </div>
           )}
+
+          {/* Customer Mobile Number & Name (Required for Exchange so value links to customer) */}
+          <div
+            className={`rounded-xl border p-3.5 space-y-2.5 ${
+              isExchange
+                ? "border-blue-200 bg-blue-50/50"
+                : "border-zinc-200 bg-zinc-50/60"
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 font-bold text-zinc-800">
+                <Phone className={`h-3.5 w-3.5 ${isExchange ? "text-blue-600" : "text-zinc-500"}`} />
+                <span>
+                  Customer Mobile {isExchange ? "(Required to Save Exchange Value)" : "(Optional)"}
+                </span>
+                {isExchange && <span className="text-rose-500">*</span>}
+              </div>
+              {matchedCustomerCode && (
+                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-mono font-bold text-emerald-700">
+                  Matched: {matchedCustomerCode}
+                </span>
+              )}
+              {lookingUpCustomer && (
+                <span className="text-[10px] text-zinc-500 font-medium">Checking...</span>
+              )}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="relative">
+                <Phone className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
+                <input
+                  type="tel"
+                  value={customerMobile}
+                  onChange={(e) => void handleCustomerMobileChange(e.target.value)}
+                  placeholder="10-digit customer mobile..."
+                  className="w-full h-9 rounded-lg border border-zinc-300 bg-white pl-8 pr-3 text-xs font-mono font-semibold text-zinc-900 focus:border-[#107548] focus:outline-hidden"
+                />
+              </div>
+              <div className="relative">
+                <User className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
+                <input
+                  type="text"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  placeholder="Customer name (auto-fills if registered)"
+                  className="w-full h-9 rounded-lg border border-zinc-300 bg-white pl-8 pr-3 text-xs text-zinc-900 focus:border-[#107548] focus:outline-hidden"
+                />
+              </div>
+            </div>
+          </div>
 
           {/* Reason & Notes (Required for both Return and Exchange) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">

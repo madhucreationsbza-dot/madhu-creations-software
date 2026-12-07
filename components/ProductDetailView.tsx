@@ -28,7 +28,24 @@ import {
   Tag,
 } from "lucide-react";
 
-type ProductDetailTab = "info" | "purchases" | "barcodes";
+type ProductDetailTab = "info" | "purchases" | "shortcodes" | "barcodes";
+
+interface ProductShortCodeSummary {
+  shortcode: string;
+  brand: string;
+  size: string;
+  color: string;
+  design: string;
+  listPrice: number;
+  discountRupees: number;
+  salePrice: number;
+  layoutName: string;
+  purchaseCount: number;
+  totalBarcodes: number;
+  availableBarcodes: number;
+  usedBarcodes: number;
+  updatedAt: string;
+}
 
 interface UsedBarcodeMeta {
   billNo?: string;
@@ -41,6 +58,7 @@ interface AttachedBarcodeCardItem {
   purchaseNo: string;
   purchaseId: string;
   hasVariant: boolean;
+  shortcode: string;
   brand: string;
   size: string;
   color: string;
@@ -138,6 +156,20 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
 
   const [product, setProduct] = useState<ProductItem | null>(null);
   const [purchases, setPurchases] = useState<PurchaseEntryRecord[]>([]);
+  const [shortCodeDocs, setShortCodeDocs] = useState<
+    Array<{
+      shortcode: string;
+      brand: string;
+      size: string;
+      color: string;
+      design: string;
+      listPrice: number;
+      discountRupees: number;
+      salePrice: number;
+      layoutName: string;
+      updatedAt: string;
+    }>
+  >([]);
   const [usedBarcodesMap, setUsedBarcodesMap] = useState<Record<string, UsedBarcodeMeta>>({});
   const [barcodeFilter, setBarcodeFilter] = useState<"all" | "available" | "used">("all");
   const [barcodePage, setBarcodePage] = useState<number>(1);
@@ -150,10 +182,11 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
   const loadProductData = useCallback(async () => {
-    const [snap, purSnap, usedSnap] = await Promise.all([
+    const [snap, purSnap, usedSnap, scSnap] = await Promise.all([
       getDoc(doc(db, "products", productDocId)),
       getDocs(query(collection(db, "purchases"), where("productId", "==", productDocId))),
       getDocs(query(collection(db, "used_barcodes"), where("productId", "==", productDocId))),
+      getDocs(query(collection(db, "shortcodes"), where("productId", "==", productDocId))),
     ]);
 
     if (!snap.exists()) {
@@ -188,9 +221,26 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
       .map((d) => mapPurchaseSnapshot(d.id, d.data()))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
+    const scDocs = scSnap.docs.map((d) => {
+      const data = d.data();
+      return {
+        shortcode: String(data.shortcode || d.id || "").trim().toUpperCase(),
+        brand: String(data.brand || ""),
+        size: String(data.size || ""),
+        color: String(data.color || ""),
+        design: String(data.design || ""),
+        listPrice: Number(data.listPrice) || 0,
+        discountRupees: Number(data.discountRupees) || 0,
+        salePrice: Number(data.salePrice) || 0,
+        layoutName: String(data.layoutName || "Standard"),
+        updatedAt: String(data.updatedAt || ""),
+      };
+    });
+
     return {
       product: mapProductSnapshot(snap.id, snap.data()),
       purchases: purList,
+      shortCodeDocs: scDocs,
       usedMap: nextUsedMap,
     };
   }, [productDocId]);
@@ -207,6 +257,7 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
       }
       setProduct(res.product);
       setPurchases(res.purchases);
+      setShortCodeDocs(res.shortCodeDocs);
       setUsedBarcodesMap(res.usedMap);
     } catch (err) {
       console.error("Failed to load product details:", err);
@@ -234,6 +285,7 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
         setNotFound(false);
         setProduct(res.product);
         setPurchases(res.purchases);
+        setShortCodeDocs(res.shortCodeDocs);
         setUsedBarcodesMap(res.usedMap);
       } catch (err) {
         if (!cancelled) {
@@ -303,6 +355,7 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
         purchaseNo: pur.purchaseNo,
         purchaseId: pur.id,
         hasVariant: pur.hasVariant,
+        shortcode: String(pur.shortcode || "").trim().toUpperCase(),
         brand: pur.brand,
         size: pur.size,
         color: pur.color,
@@ -331,6 +384,60 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
     if (barcodeFilter === "used") return item.isUsed;
     return true;
   });
+
+  // Aggregate Variant Short Codes for the Short Codes tab
+  const shortCodeMap = new Map<string, ProductShortCodeSummary>();
+  for (const sc of shortCodeDocs) {
+    if (!sc.shortcode) continue;
+    shortCodeMap.set(sc.shortcode, {
+      ...sc,
+      purchaseCount: 0,
+      totalBarcodes: 0,
+      availableBarcodes: 0,
+      usedBarcodes: 0,
+    });
+  }
+  for (const pur of purchases) {
+    const code = String(pur.shortcode || "").trim().toUpperCase();
+    if (!code) continue;
+    const usedInPur = pur.barcodes.filter((bc) => Boolean(usedBarcodesMap[String(bc || "").trim()])).length;
+    const totalInPur = pur.barcodes.length;
+    const availInPur = Math.max(0, totalInPur - usedInPur);
+    const existing = shortCodeMap.get(code);
+    if (existing) {
+      existing.purchaseCount += 1;
+      existing.totalBarcodes += totalInPur;
+      existing.availableBarcodes += availInPur;
+      existing.usedBarcodes += usedInPur;
+      if (!existing.brand && pur.brand) existing.brand = pur.brand;
+      if (!existing.size && pur.size) existing.size = pur.size;
+      if (!existing.color && pur.color) existing.color = pur.color;
+      if (!existing.design && pur.design) existing.design = pur.design;
+      if (pur.salePrice > 0) existing.salePrice = pur.salePrice;
+      if (pur.listPrice > 0) existing.listPrice = pur.listPrice;
+      if (pur.createdAt > existing.updatedAt) existing.updatedAt = pur.createdAt;
+    } else {
+      shortCodeMap.set(code, {
+        shortcode: code,
+        brand: pur.brand,
+        size: pur.size,
+        color: pur.color,
+        design: pur.design,
+        listPrice: pur.listPrice,
+        discountRupees: pur.discountRupees,
+        salePrice: pur.salePrice,
+        layoutName: pur.layoutName,
+        purchaseCount: 1,
+        totalBarcodes: totalInPur,
+        availableBarcodes: availInPur,
+        usedBarcodes: usedInPur,
+        updatedAt: pur.createdAt,
+      });
+    }
+  }
+  const shortCodeSummaries = Array.from(shortCodeMap.values()).sort((a, b) =>
+    a.shortcode.localeCompare(b.shortcode)
+  );
   const totalBarcodePages = Math.max(1, Math.ceil(filteredBarcodes.length / BARCODES_PER_PAGE));
   const safeBarcodePage = Math.min(barcodePage, totalBarcodePages);
   const displayedBarcodes = filteredBarcodes.slice(
@@ -361,6 +468,7 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
   const tabs: Array<{ id: ProductDetailTab; label: string; count?: number; icon: typeof Info }> = [
     { id: "info", label: "Info", icon: Info },
     { id: "purchases", label: "Purchases", count: purchases.length, icon: ShoppingBag },
+    { id: "shortcodes", label: "Short Codes", count: shortCodeSummaries.length, icon: Hash },
     { id: "barcodes", label: "Barcodes", count: sortedBarcodes.length, icon: Barcode },
   ];
 
@@ -741,6 +849,11 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                               >
                                 {pur.hasVariant ? "VARIANT" : "NOT VARIANT"}
                               </span>
+                              {pur.hasVariant && pur.shortcode && (
+                                <span className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-emerald-800">
+                                  {pur.shortcode}
+                                </span>
+                              )}
                             </div>
                             <div className="text-[10.5px] font-mono text-zinc-500 mt-0.5">
                               {formatDateTime(pur.createdAt)}
@@ -854,10 +967,15 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                               <td className="px-3.5 py-2.5 border-r border-zinc-200/60">
                                 {pur.hasVariant ? (
                                   <>
-                                    <div className="flex items-center gap-1.5">
+                                    <div className="flex items-center gap-1.5 flex-wrap">
                                       <span className="rounded bg-blue-50 border border-blue-200 px-1 py-0.2 text-[9px] font-semibold text-blue-700">
                                         VARIANT
                                       </span>
+                                      {pur.shortcode && (
+                                        <span className="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 font-mono text-[9.5px] font-bold text-emerald-800">
+                                          {pur.shortcode}
+                                        </span>
+                                      )}
                                       <span className="font-semibold text-zinc-800">{pur.brand || "—"}</span>
                                     </div>
                                     {attrs && <div className="text-[10px] text-zinc-500 mt-0.5">{attrs}</div>}
@@ -938,7 +1056,109 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
           </div>
         )}
 
-        {/* TAB 3: BARCODES */}
+        {/* TAB 3: SHORT CODES */}
+        {activeTab === "shortcodes" && (
+          <div className="space-y-4">
+            <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-bold text-zinc-900">
+                  Variant Short Codes ({shortCodeSummaries.length})
+                </h2>
+                <p className="text-xs text-zinc-500">
+                  Short codes created on Variant purchases for this product, with live barcode stock.
+                </p>
+              </div>
+              <Link
+                href="/purchases"
+                className="rounded-lg bg-[#107548] hover:bg-[#0d603a] px-3 py-1.5 text-xs font-semibold text-white"
+              >
+                + Add Variant Purchase
+              </Link>
+            </div>
+
+            {shortCodeSummaries.length === 0 ? (
+              <div className="rounded-xl border border-zinc-200 bg-white p-12 text-center shadow-2xs">
+                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-zinc-100 text-zinc-400 border border-zinc-200 mb-3">
+                  <Hash className="h-5 w-5" />
+                </div>
+                <h3 className="text-sm font-semibold text-zinc-800">No Short Codes Yet</h3>
+                <p className="text-xs text-zinc-500 mt-1">
+                  Variant purchases with a Short Code will appear here automatically.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {shortCodeSummaries.map((sc) => {
+                  const spec = [sc.brand, sc.size, sc.color, sc.design]
+                    .filter(Boolean)
+                    .join(" · ");
+                  return (
+                    <div
+                      key={sc.shortcode}
+                      className="rounded-xl border border-zinc-200 bg-white p-4 shadow-2xs space-y-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="flex items-center gap-1.5">
+                            <span className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-sm font-extrabold text-[#107548]">
+                              {sc.shortcode}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => void handleCopyBarcode(sc.shortcode)}
+                              className="rounded p-1 text-zinc-400 hover:text-emerald-700 hover:bg-emerald-50 cursor-pointer"
+                              title="Copy short code"
+                            >
+                              {copiedBarcode === sc.shortcode ? (
+                                <Check className="h-3.5 w-3.5 text-emerald-600" />
+                              ) : (
+                                <Copy className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+                          </div>
+                          <div className="mt-1.5 text-xs font-medium text-zinc-700">
+                            {spec || "Variant item"}
+                          </div>
+                        </div>
+                        <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-[11px] font-bold text-emerald-800">
+                          Stock: {sc.availableBarcodes}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2 rounded-lg bg-zinc-50 border border-zinc-100 p-2 text-center font-mono text-xs">
+                        <div>
+                          <div className="text-[9px] text-zinc-400 uppercase">List</div>
+                          <div className="text-zinc-600">₹{sc.listPrice.toFixed(0)}</div>
+                        </div>
+                        <div>
+                          <div className="text-[9px] text-zinc-400 uppercase">Disc</div>
+                          <div className="text-amber-700">-₹{sc.discountRupees.toFixed(0)}</div>
+                        </div>
+                        <div>
+                          <div className="text-[9px] text-zinc-400 uppercase">Sale</div>
+                          <div className="font-bold text-emerald-700">
+                            ₹{sc.salePrice.toFixed(2)}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between text-[11px] text-zinc-500 pt-1 border-t border-zinc-100">
+                        <span>
+                          {sc.purchaseCount} purchase{sc.purchaseCount === 1 ? "" : "s"}
+                        </span>
+                        <span className="font-mono">
+                          {sc.availableBarcodes} avail / {sc.usedBarcodes} used
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 4: BARCODES */}
         {activeTab === "barcodes" && (
           <div className="space-y-4">
             <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
@@ -1046,11 +1266,16 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                                 )}
                               </button>
                             </div>
-                            <div className="mt-1 flex items-center gap-1.5 text-[11px] font-medium text-zinc-600">
+                            <div className="mt-1 flex items-center gap-1.5 flex-wrap text-[11px] font-medium text-zinc-600">
                               <ShoppingBag className="h-3 w-3 shrink-0 text-zinc-400" />
                               <span className="font-mono font-semibold text-zinc-800">
                                 Purchase #{item.purchaseNo}
                               </span>
+                              {item.shortcode && (
+                                <span className="rounded border border-emerald-200 bg-white/80 px-1.5 py-0.2 font-mono text-[10px] font-bold text-emerald-800">
+                                  {item.shortcode}
+                                </span>
+                              )}
                             </div>
                           </div>
 

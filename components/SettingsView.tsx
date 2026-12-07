@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { doc, getDoc, setDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 import {
   Building2,
   Printer,
@@ -18,6 +20,7 @@ import {
   Upload,
   Image as ImageIcon,
   Trash2,
+  KeyRound,
 } from "lucide-react";
 import Toast, { ToastMessage } from "./Toast";
 import { useAuth } from "./AuthContext";
@@ -45,16 +48,35 @@ import {
   subscribePrinterState,
 } from "@/lib/thermalPrinter";
 
-type SettingsTab = "profile" | "thermal" | "invoice";
+type SettingsTab = "profile" | "thermal" | "invoice" | "email";
+
+interface EmailOtpConfig {
+  adminEmail: string;
+  smtpHost: string;
+  smtpPort: number;
+  smtpSecure: boolean;
+  smtpUser: string;
+  smtpPass: string;
+  smtpFrom: string;
+}
 
 export default function SettingsView() {
-  const { canEdit } = useAuth();
+  const { canEdit, isAdmin } = useAuth();
   const isEditable = canEdit("/settings");
   const [activeTab, setActiveTab] = useState<SettingsTab>("profile");
 
   const [profile, setProfile] = useState<ProfileSettings>(DEFAULT_STORE_SETTINGS.profile);
   const [thermal, setThermal] = useState<ThermalSettings>(DEFAULT_STORE_SETTINGS.thermal);
   const [invoice, setInvoice] = useState<InvoiceSettings>(DEFAULT_STORE_SETTINGS.invoice);
+  const [emailConfig, setEmailConfig] = useState<EmailOtpConfig>({
+    adminEmail: "",
+    smtpHost: "smtp.gmail.com",
+    smtpPort: 465,
+    smtpSecure: true,
+    smtpUser: "",
+    smtpPass: "",
+    smtpFrom: "",
+  });
 
   const [printerState, setPrinterState] = useState<PrinterState>(() => getPrinterState());
   const [loading, setLoading] = useState(true);
@@ -86,12 +108,57 @@ export default function SettingsView() {
     });
 
     loadStoreSettingsFromFirestore(true).finally(() => setLoading(false));
+    if (isAdmin) {
+      getDoc(doc(db, "settings", "emailConfig"))
+        .then((snap) => {
+          if (snap.exists()) {
+            const d = snap.data() as Partial<EmailOtpConfig>;
+            setEmailConfig({
+              adminEmail: String(d.adminEmail || ""),
+              smtpHost: String(d.smtpHost || "smtp.gmail.com"),
+              smtpPort: Number(d.smtpPort) || 465,
+              smtpSecure: d.smtpSecure !== undefined ? Boolean(d.smtpSecure) : true,
+              smtpUser: String(d.smtpUser || ""),
+              smtpPass: String(d.smtpPass || ""),
+              smtpFrom: String(d.smtpFrom || ""),
+            });
+          }
+        })
+        .catch(() => {});
+    }
 
     return () => {
       unsubSettings();
       unsubPrinter();
     };
-  }, []);
+  }, [isAdmin]);
+
+  const handleSaveEmailConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isAdmin) return;
+    setSavingTab("email");
+    try {
+      await setDoc(
+        doc(db, "settings", "emailConfig"),
+        {
+          adminEmail: emailConfig.adminEmail.trim(),
+          smtpHost: emailConfig.smtpHost.trim() || "smtp.gmail.com",
+          smtpPort: Number(emailConfig.smtpPort) || 465,
+          smtpSecure: Boolean(emailConfig.smtpSecure),
+          smtpUser: emailConfig.smtpUser.trim(),
+          smtpPass: emailConfig.smtpPass.trim(),
+          smtpFrom: emailConfig.smtpFrom.trim(),
+          updatedAt: new Date().toISOString(),
+        },
+        { merge: true }
+      );
+      setToast({ type: "success", message: "Admin OTP & SMTP email settings saved!" });
+    } catch {
+      setToast({ type: "error", message: "Failed to save email settings." });
+    } finally {
+      setSavingTab(null);
+    }
+  };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -314,6 +381,21 @@ export default function SettingsView() {
             <FileText className="h-4 w-4" />
             <span>Invoice</span>
           </button>
+
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => setActiveTab("email")}
+              className={`flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all cursor-pointer shrink-0 ${
+                activeTab === "email"
+                  ? "bg-emerald-600 text-white shadow-xs"
+                  : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-900"
+              }`}
+            >
+              <KeyRound className="h-4 w-4" />
+              <span>Admin OTP &amp; Email</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -1115,6 +1197,150 @@ export default function SettingsView() {
                   <Save className="h-3.5 w-3.5" />
                 )}
                 <span>{savingTab === "invoice" ? "Saving..." : "Save"}</span>
+              </button>
+            </div>
+          </form>
+        )}
+
+        {/* ================= TAB 4: ADMIN OTP & EMAIL (NODEMAILER SMTP) ================= */}
+        {activeTab === "email" && isAdmin && (
+          <form
+            onSubmit={handleSaveEmailConfig}
+            className="rounded-2xl border border-zinc-200 bg-white shadow-xs overflow-hidden"
+          >
+            <div className="border-b border-zinc-100 px-6 py-4 bg-zinc-50/60 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200/60">
+                  <KeyRound className="h-4 w-4" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-bold text-zinc-900">Admin OTP &amp; Nodemailer SMTP</h2>
+                  <p className="text-xs text-zinc-500">
+                    Used when Staff select a past or future billing date in POS Terminal
+                  </p>
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                Super Admin Only
+              </span>
+            </div>
+
+            <div className="p-6 space-y-4 text-xs">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-semibold text-zinc-700 mb-1.5">
+                    Admin OTP Email Address *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={emailConfig.adminEmail}
+                    onChange={(e) => setEmailConfig({ ...emailConfig, adminEmail: e.target.value })}
+                    placeholder="admin@yourdomain.com"
+                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                  />
+                  <p className="text-[11px] text-zinc-400 mt-1">
+                    OTP codes for past/future POS billing dates are sent to this email.
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-zinc-700 mb-1.5">
+                    SMTP Host
+                  </label>
+                  <input
+                    type="text"
+                    value={emailConfig.smtpHost}
+                    onChange={(e) => setEmailConfig({ ...emailConfig, smtpHost: e.target.value })}
+                    placeholder="smtp.gmail.com"
+                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-zinc-700 mb-1.5">
+                    SMTP Port &amp; SSL
+                  </label>
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="number"
+                      value={emailConfig.smtpPort}
+                      onChange={(e) =>
+                        setEmailConfig({ ...emailConfig, smtpPort: parseInt(e.target.value, 10) || 465 })
+                      }
+                      className="w-28 rounded-lg border border-zinc-300 px-3 py-2 text-xs font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                    />
+                    <label className="flex items-center gap-1.5 text-xs text-zinc-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={emailConfig.smtpSecure}
+                        onChange={(e) =>
+                          setEmailConfig({ ...emailConfig, smtpSecure: e.target.checked })
+                        }
+                        className="h-3.5 w-3.5 rounded border-zinc-300 text-emerald-600"
+                      />
+                      <span>Use SSL/TLS (port 465)</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-zinc-700 mb-1.5">
+                    SMTP User (Sender Email) *
+                  </label>
+                  <input
+                    type="email"
+                    value={emailConfig.smtpUser}
+                    onChange={(e) => setEmailConfig({ ...emailConfig, smtpUser: e.target.value })}
+                    placeholder="yourgmail@gmail.com"
+                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-zinc-700 mb-1.5">
+                    SMTP Password / App Password *
+                  </label>
+                  <input
+                    type="password"
+                    value={emailConfig.smtpPass}
+                    onChange={(e) => setEmailConfig({ ...emailConfig, smtpPass: e.target.value })}
+                    placeholder="16-char Google App Password"
+                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-zinc-700 mb-1.5">
+                    From Display Header (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={emailConfig.smtpFrom}
+                    onChange={(e) => setEmailConfig({ ...emailConfig, smtpFrom: e.target.value })}
+                    placeholder='"Madhu Creations" <yourgmail@gmail.com>'
+                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="border-t border-zinc-100 bg-zinc-50/70 px-6 py-4 flex items-center justify-between">
+              <span className="text-[11px] text-zinc-500">
+                Or configure <code>SMTP_HOST</code>, <code>SMTP_USER</code>, <code>SMTP_PASS</code>, and{" "}
+                <code>ADMIN_OTP_EMAIL</code> in <code>.env</code>.
+              </span>
+              <button
+                type="submit"
+                disabled={savingTab === "email"}
+                className="flex items-center gap-2 rounded-lg bg-[#107548] hover:bg-[#0d603a] px-5 py-2 text-xs font-semibold text-white shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                {savingTab === "email" ? (
+                  <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Save className="h-3.5 w-3.5" />
+                )}
+                <span>{savingTab === "email" ? "Saving..." : "Save Email Settings"}</span>
               </button>
             </div>
           </form>

@@ -89,8 +89,8 @@ export interface SettledBill {
 }
 
 // Generate sequential daily Bill Number: DDMMYYYYserial (1..n per day, resets to 1 next day)
-export async function generateDailyBillNumber(): Promise<string> {
-  return allocateSingleDailyId("bills");
+export async function generateDailyBillNumber(date?: Date): Promise<string> {
+  return allocateSingleDailyId("bills", date);
 }
 
 // Synchronous fallback formatted as DDMMYYYYserial

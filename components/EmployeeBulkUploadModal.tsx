@@ -23,7 +23,10 @@ import {
   writeBatch 
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { generate8DigitEmpId } from "@/lib/employeeUtils";
+import {
+  bumpSequentialEmployeeCounter,
+  peekNextSequentialEmployeeId,
+} from "@/lib/employeeUtils";
 import type { EmployeeItem, EmergencyContact } from "@/components/EmployeesView";
 
 interface EmployeeBulkUploadModalProps {
@@ -308,8 +311,8 @@ export default function EmployeeBulkUploadModal({
     setParsingError(null);
     setSelectedFile(null);
 
-    const mapped: Omit<EmployeeItem, "id">[] = SAMPLE_EMPLOYEES_DATA.map((row) => ({
-      employeeId: row["Employee ID"] || generate8DigitEmpId(),
+    const mapped: Omit<EmployeeItem, "id">[] = SAMPLE_EMPLOYEES_DATA.map((row, idx) => ({
+      employeeId: row["Employee ID"] || String(idx + 1),
       name: row["Full Name"],
       mobile: String(row["Mobile"]),
       city: row["City"],
@@ -380,6 +383,7 @@ export default function EmployeeBulkUploadModal({
         return undefined;
       };
 
+      let nextSeqNum = parseInt(await peekNextSequentialEmployeeId(), 10) || 1;
       const normalized: Omit<EmployeeItem, "id">[] = rawRows.map((row) => {
         const idVal = getVal(row, ["Employee ID", "ID", "Employee Code", "Emp ID", "employee_id"]);
         const nameVal = getVal(row, ["Full Name", "Name", "Employee Name", "employee_name"]);
@@ -401,10 +405,15 @@ export default function EmployeeBulkUploadModal({
         const joinVal = getVal(row, ["Joining Date", "Join Date", "Date of Joining", "DOJ"]);
         const statusVal = getVal(row, ["Status", "status", "Employment Status"]);
 
-        // Auto 8-digit unique ID if missing or invalid
+        // Assign sequential ID (1..n) if missing or invalid
         let finalEmpId = String(idVal || "").replace(/[^0-9]/g, "");
-        if (finalEmpId.length !== 8) {
-          finalEmpId = generate8DigitEmpId();
+        if (!finalEmpId || parseInt(finalEmpId, 10) < 1) {
+          finalEmpId = String(nextSeqNum++);
+        } else {
+          const parsed = parseInt(finalEmpId, 10);
+          if (parsed < 100000 && parsed >= nextSeqNum) {
+            nextSeqNum = parsed + 1;
+          }
         }
 
         const name = String(nameVal || "Unnamed Employee").trim();
@@ -501,6 +510,15 @@ export default function EmployeeBulkUploadModal({
         committed += slice.length;
       }
 
+      let maxImportedSeq = 0;
+      for (const emp of parsedEmployees) {
+        const n = parseInt(emp.employeeId, 10);
+        if (n > maxImportedSeq && n < 100000) maxImportedSeq = n;
+      }
+      if (maxImportedSeq > 0) {
+        await bumpSequentialEmployeeCounter(String(maxImportedSeq)).catch(() => {});
+      }
+
       onUploadSuccess(committed);
       onClose();
     } catch (err: unknown) {
@@ -526,7 +544,7 @@ export default function EmployeeBulkUploadModal({
                 Bulk Import Employees
               </h2>
               <p className="text-xs text-zinc-500">
-                Upload staff lists via Excel (.xlsx, .xls) or CSV. Auto-assigns 8-digit unique IDs.
+                Upload staff lists via Excel (.xlsx, .xls) or CSV. Auto-assigns sequential IDs (1..n).
               </p>
             </div>
           </div>

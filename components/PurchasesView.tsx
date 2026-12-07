@@ -18,8 +18,10 @@ import {
   limit,
   orderBy,
   query,
+  setDoc,
   startAfter,
   updateDoc,
+  where,
   type DocumentSnapshot,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -115,6 +117,7 @@ const NON_VARIANT_CELL_IDS = [
 ] as const;
 
 const VARIANT_ROW_0_IDS = [
+  "cell-shortcode",
   "cell-product",
   "cell-brand",
   "cell-size",
@@ -212,6 +215,10 @@ export default function PurchasesView() {
 
   // Add Purchase Form State: Variant vs Not Variant
   const [isVariant, setIsVariant] = useState<boolean>(false);
+  const [shortcode, setShortcode] = useState("");
+  const [shortcodeStatus, setShortcodeStatus] = useState<
+    "idle" | "searching" | "existing" | "new"
+  >("idle");
   const [productId, setProductId] = useState("");
   const [brand, setBrand] = useState("");
   const [size, setSize] = useState("");
@@ -375,6 +382,8 @@ export default function PurchasesView() {
 
   // Clear form helper
   const handleClearForm = useCallback(() => {
+    setShortcode("");
+    setShortcodeStatus("idle");
     setProductId("");
     setBrand("");
     setSize("");
@@ -384,21 +393,87 @@ export default function PurchasesView() {
     setDiscountRupees("");
     setSalePrice("");
     setStockCount("1");
-    queueMicrotask(() => focusCell("cell-product"));
-  }, [focusCell]);
+    queueMicrotask(() => focusCell(isVariant ? "cell-shortcode" : "cell-product"));
+  }, [focusCell, isVariant]);
 
   const handleModeSwitch = useCallback(
     (nextVariant: boolean) => {
       setIsVariant(nextVariant);
       if (!nextVariant) {
+        setShortcode("");
+        setShortcodeStatus("idle");
         setBrand("");
         setSize("");
         setColor("");
         setDesign("");
       }
-      queueMicrotask(() => focusCell("cell-product"));
+      queueMicrotask(() => focusCell(nextVariant ? "cell-shortcode" : "cell-product"));
     },
     [focusCell]
+  );
+
+  // Lookup existing Variant Shortcode
+  const handleLookupShortcode = useCallback(
+    async (rawCode?: string, advanceOnComplete = false) => {
+      const code = (rawCode ?? shortcode).trim().toUpperCase();
+      if (!code) {
+        setShortcodeStatus("idle");
+        return;
+      }
+      setShortcode(code);
+      setShortcodeStatus("searching");
+      try {
+        let data: Record<string, unknown> | null = null;
+        const scSnap = await getDoc(doc(db, "shortcodes", code));
+        if (scSnap.exists()) {
+          data = scSnap.data() as Record<string, unknown>;
+        } else {
+          const fallbackSnap = await getDocs(
+            query(collection(db, "purchases"), where("shortcode", "==", code), limit(1))
+          );
+          if (!fallbackSnap.empty) {
+            data = fallbackSnap.docs[0].data() as Record<string, unknown>;
+          }
+        }
+
+        if (data) {
+          if (typeof data.productId === "string" && data.productId) {
+            setProductId(data.productId);
+          }
+          setBrand(String(data.brand || ""));
+          setSize(String(data.size || ""));
+          setColor(String(data.color || ""));
+          setDesign(String(data.design || ""));
+          if (data.listPrice !== undefined) setListPrice(String(data.listPrice));
+          if (data.discountRupees !== undefined) {
+            setDiscountRupees(String(data.discountRupees));
+          }
+          if (data.salePrice !== undefined) setSalePrice(String(data.salePrice));
+          if (typeof data.layoutId === "string" && data.layoutId) {
+            setLayoutId(data.layoutId);
+          }
+          setShortcodeStatus("existing");
+          setToast({
+            type: "info",
+            message: `Loaded Short Code ${code} details.`,
+          });
+          if (advanceOnComplete) {
+            queueMicrotask(() => focusCell("cell-stockcount"));
+          }
+        } else {
+          setShortcodeStatus("new");
+          if (advanceOnComplete) {
+            queueMicrotask(() => focusCell("cell-product"));
+          }
+        }
+      } catch {
+        setShortcodeStatus("idle");
+        if (advanceOnComplete) {
+          queueMicrotask(() => focusCell("cell-product"));
+        }
+      }
+    },
+    [focusCell, shortcode]
   );
 
   // Price calculation handlers
@@ -448,6 +523,16 @@ export default function PurchasesView() {
       return;
     }
     if (saving) return;
+
+    const cleanShortcode = isVariant ? shortcode.trim().toUpperCase() : "";
+    if (isVariant && !cleanShortcode) {
+      setToast({
+        type: "error",
+        message: "Please enter a Short Code for this Variant purchase.",
+      });
+      focusCell("cell-shortcode");
+      return;
+    }
 
     if (!selectedProduct) {
       setToast({ type: "error", message: "Please select a Product (SKU, Name)." });
@@ -508,6 +593,7 @@ export default function PurchasesView() {
       const purchasePayload = {
         purchaseNo,
         hasVariant: isVariant,
+        shortcode: cleanShortcode,
         productId: selectedProduct.id,
         productSku: selectedProduct.sku,
         productName: selectedProduct.name,
@@ -531,6 +617,36 @@ export default function PurchasesView() {
       };
 
       const purRef = await addDoc(collection(db, "purchases"), purchasePayload);
+
+      // Persist/update variant shortcode template
+      if (isVariant && cleanShortcode) {
+        try {
+          await setDoc(
+            doc(db, "shortcodes", cleanShortcode),
+            {
+              shortcode: cleanShortcode,
+              productId: selectedProduct.id,
+              productSku: selectedProduct.sku,
+              productName: selectedProduct.name,
+              categoryId: selectedProduct.categoryId,
+              categoryName: selectedProduct.categoryName,
+              brand: cleanBrand,
+              size: cleanSize,
+              color: cleanColor,
+              design: cleanDesign,
+              listPrice: lpNum,
+              discountRupees: discNum,
+              salePrice: spNum,
+              layoutId: selectedLayout.id,
+              layoutName: selectedLayout.name,
+              updatedAt: nowIso,
+            },
+            { merge: true }
+          );
+        } catch {
+          // Non-blocking
+        }
+      }
 
       // Update product totalStock snapshot on product doc (non-blocking)
       try {
@@ -592,6 +708,7 @@ export default function PurchasesView() {
     selectedLayout.id,
     selectedLayout.name,
     selectedProduct,
+    shortcode,
     size,
     stockCount,
   ]);
@@ -612,7 +729,7 @@ export default function PurchasesView() {
           barcode: bc,
           businessName,
           productName: rec.productName,
-          shortcode: "",
+          shortcode: rec.shortcode || "",
           brand: rec.brand,
           size: rec.size,
           color: rec.color,
@@ -775,6 +892,11 @@ export default function PurchasesView() {
     const flatIdx = activeOrder.indexOf(cellId);
 
     if (e.key === "Enter") {
+      if (cellId === "cell-shortcode") {
+        e.preventDefault();
+        void handleLookupShortcode(undefined, true);
+        return;
+      }
       if (cellId === "cell-savebtn") {
         e.preventDefault();
         void handleSavePurchase();
@@ -1033,6 +1155,14 @@ export default function PurchasesView() {
                     #{pendingPrintPurchase.purchaseNo}
                   </span>
                 </div>
+                {pendingPrintPurchase.shortcode && (
+                  <div className="flex justify-between gap-3">
+                    <span className="text-zinc-500">Short Code:</span>
+                    <span className="font-mono font-bold text-blue-700">
+                      {pendingPrintPurchase.shortcode}
+                    </span>
+                  </div>
+                )}
                 <div className="flex justify-between gap-3">
                   <span className="text-zinc-500">Product:</span>
                   <span className="font-semibold text-zinc-900 text-right truncate">
@@ -1417,10 +1547,43 @@ export default function PurchasesView() {
                   </div>
                 </div>
               ) : (
-                /* VARIANT FORM: Row 1 (Product, Brand, Size, Color, Design) + Row 2 (List Price, Discount, Sale Price, Format, Count, Save) */
+                /* VARIANT FORM: Row 1 (Short Code, Product, Brand, Size, Color, Design) + Row 2 (List Price, Discount, Sale Price, Format, Count, Save) */
                 <>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
-                    <div className="lg:col-span-4 space-y-1">
+                    <div className="lg:col-span-2 space-y-1">
+                      <div className="flex items-center justify-between gap-1">
+                        <label className="block text-xs font-semibold text-zinc-700">
+                          Short Code <span className="text-rose-500">*</span>
+                        </label>
+                        {shortcodeStatus === "existing" && (
+                          <span className="rounded bg-emerald-50 border border-emerald-200 px-1 text-[9.5px] font-semibold text-emerald-700">
+                            Matched
+                          </span>
+                        )}
+                        {shortcodeStatus === "new" && (
+                          <span className="rounded bg-blue-50 border border-blue-200 px-1 text-[9.5px] font-semibold text-blue-700">
+                            New
+                          </span>
+                        )}
+                      </div>
+                      <input
+                        id="cell-shortcode"
+                        type="text"
+                        placeholder="e.g. KS101"
+                        value={shortcode}
+                        onChange={(e) => {
+                          setShortcode(e.target.value.toUpperCase());
+                          if (shortcodeStatus !== "idle") setShortcodeStatus("idle");
+                        }}
+                        onBlur={() => {
+                          if (shortcode.trim()) void handleLookupShortcode();
+                        }}
+                        onKeyDown={(e) => handleCellKeyDown("cell-shortcode", e)}
+                        className="h-9 w-full rounded-lg border border-zinc-300 bg-white px-2.5 text-sm font-mono font-bold uppercase text-zinc-900 focus:border-[#107548] focus:bg-emerald-50/20 focus:outline-hidden focus:ring-2 focus:ring-[#107548]/20"
+                      />
+                    </div>
+
+                    <div className="lg:col-span-3 space-y-1">
                       <label className="block text-xs font-semibold text-zinc-700">
                         Product (SKU, Name) <span className="text-rose-500">*</span>
                       </label>
@@ -1455,16 +1618,16 @@ export default function PurchasesView() {
                       />
                     </div>
 
-                    <div className="lg:col-span-2 space-y-1">
+                    <div className="lg:col-span-1 space-y-1">
                       <label className="block text-xs font-semibold text-zinc-700">Size</label>
                       <input
                         id="cell-size"
                         type="text"
-                        placeholder="M, L, 36"
+                        placeholder="M, L"
                         value={size}
                         onChange={(e) => setSize(e.target.value)}
                         onKeyDown={(e) => handleCellKeyDown("cell-size", e)}
-                        className="h-9 w-full rounded-lg border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus:border-[#107548] focus:bg-emerald-50/20 focus:outline-hidden focus:ring-2 focus:ring-[#107548]/20"
+                        className="h-9 w-full rounded-lg border border-zinc-300 bg-white px-2 text-sm text-zinc-900 focus:border-[#107548] focus:bg-emerald-50/20 focus:outline-hidden focus:ring-2 focus:ring-[#107548]/20"
                       />
                     </div>
 
@@ -1668,6 +1831,11 @@ export default function PurchasesView() {
                               >
                                 {rec.hasVariant ? "VARIANT" : "NOT VARIANT"}
                               </span>
+                              {rec.hasVariant && rec.shortcode && (
+                                <span className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-emerald-800">
+                                  {rec.shortcode}
+                                </span>
+                              )}
                             </div>
                             <div className="text-sm font-bold text-zinc-900 mt-0.5 truncate">
                               {rec.productName}
@@ -1791,10 +1959,15 @@ export default function PurchasesView() {
                           <td className="px-3.5 py-2.5 border-r border-zinc-200/60 text-zinc-700">
                             {rec.hasVariant ? (
                               <>
-                                <div className="flex items-center gap-1.5">
+                                <div className="flex items-center gap-1.5 flex-wrap">
                                   <span className="rounded bg-blue-50 border border-blue-200 px-1 py-0.2 text-[9px] font-semibold text-blue-700">
                                     VARIANT
                                   </span>
+                                  {rec.shortcode && (
+                                    <span className="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 font-mono text-[9.5px] font-bold text-emerald-800">
+                                      {rec.shortcode}
+                                    </span>
+                                  )}
                                   <span className="font-medium">{rec.brand || "—"}</span>
                                 </div>
                                 {attrs && <div className="text-[10px] text-zinc-500 mt-0.5">{attrs}</div>}

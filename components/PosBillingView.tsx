@@ -71,12 +71,36 @@ import {
   Check, 
   Layers,
   Camera,
+  Calendar,
+  Lock,
+  Mail,
+  Phone,
+  ShieldCheck,
   Volume2,
   FolderOpen
 } from "lucide-react";
 
+function getTodayLocalIso(): string {
+  const d = new Date();
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function getDateObjFromBillDate(billDate: string): Date {
+  if (!billDate || billDate === getTodayLocalIso()) {
+    return new Date();
+  }
+  const parts = billDate.split("-").map(Number);
+  if (parts.length === 3 && parts.every((n) => !Number.isNaN(n))) {
+    return new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0);
+  }
+  return new Date();
+}
+
 export default function PosBillingView() {
-  const { canEdit } = useAuth();
+  const { isAdmin, canEdit } = useAuth();
   const isEditable = canEdit("/pos");
   // Master data states
   const [products, setProducts] = useState<ProductItem[]>([]);
@@ -94,6 +118,17 @@ export default function PosBillingView() {
   const [splitPayment, setSplitPayment] = useState<PaymentSplit>({ cash: 0, upi: 0, card: 0 });
   const [activeDraftId, setActiveDraftId] = useState<string | null>(null);
   const [billNotes, setBillNotes] = useState<string>("");
+  const [billDate, setBillDate] = useState<string>(() => getTodayLocalIso());
+  const [verifiedOtpDate, setVerifiedOtpDate] = useState<string | null>(null);
+
+  // Admin Email OTP modal state for staff back-dated / future-dated billing
+  const [otpModalTargetDate, setOtpModalTargetDate] = useState<string | null>(null);
+  const [otpCodeInput, setOtpCodeInput] = useState<string>("");
+  const [otpMaskedEmail, setOtpMaskedEmail] = useState<string>("");
+  const [otpSending, setOtpSending] = useState<boolean>(false);
+  const [otpVerifying, setOtpVerifying] = useState<boolean>(false);
+  const [otpError, setOtpError] = useState<string>("");
+  const [otpSent, setOtpSent] = useState<boolean>(false);
 
   // Barcode / manual product input & mobile camera scanner
   const [barcodeInput, setBarcodeInput] = useState<string>("");
@@ -104,6 +139,21 @@ export default function PosBillingView() {
   const [productSearchQuery, setProductSearchQuery] = useState<string>("");
   const [showProductDropdown, setShowProductDropdown] = useState<boolean>(false);
   const barcodeInputRef = useRef<HTMLInputElement>(null);
+  const productSearchInputRef = useRef<HTMLInputElement>(null);
+  const customerSearchInputRef = useRef<HTMLInputElement>(null);
+  const shortcutHandlersRef = useRef<{
+    handleSettle: () => void;
+    handleDraft: () => void;
+    handleOpenExchange: () => void;
+    handleClear: () => void;
+    handlePaymentMode: (nextMode: "cash" | "upi" | "card" | "split") => void;
+  }>({
+    handleSettle: () => {},
+    handleDraft: () => {},
+    handleOpenExchange: () => {},
+    handleClear: () => {},
+    handlePaymentMode: () => {},
+  });
   const purchasesCacheRef = useRef<PurchaseEntryRecord[]>([]);
   const usedBarcodesRef = useRef<Map<string, string>>(new Map());
   const cartItemsRef = useRef<PosCartItem[]>([]);
@@ -257,6 +307,7 @@ export default function PosBillingView() {
       !showSettleSuccessModal &&
       !pendingAmountProduct &&
       !pendingApplyAllEmployee &&
+      !otpModalTargetDate &&
       !showProductDropdown &&
       !showCustomerDropdown
     ) {
@@ -272,6 +323,7 @@ export default function PosBillingView() {
     showSettleSuccessModal,
     pendingAmountProduct,
     pendingApplyAllEmployee,
+    otpModalTargetDate,
     showProductDropdown,
     showCustomerDropdown,
     cartItems.length,
@@ -352,7 +404,7 @@ export default function PosBillingView() {
     });
   };
 
-  // Add item from scanned Purchase barcode (groups by same item + variant + sale price)
+  // Add item from scanned Purchase barcode (groups by same Short Code if variant, or same Product if no Short Code)
   const addPurchaseRecordToCart = (
     pur: Partial<PurchaseEntryRecord>,
     scannedCode: string,
@@ -363,10 +415,7 @@ export default function PosBillingView() {
     const cleanScanned = scannedCode.trim();
     const scannedLower = cleanScanned.toLowerCase();
     const normProductId = String(pur.productId || "");
-    const normBrand = String(pur.brand || "").trim().toLowerCase();
-    const normSize = String(pur.size || "").trim().toLowerCase();
-    const normColor = String(pur.color || "").trim().toLowerCase();
-    const normDesign = String(pur.design || "").trim().toLowerCase();
+    const normShortcode = String(pur.shortcode || "").trim().toUpperCase();
 
     if (trackUniqueBarcode && isBarcodeAlreadyInCart(cleanScanned)) {
       playScanBeep("error");
@@ -378,13 +427,13 @@ export default function PosBillingView() {
       return;
     }
 
-    const matchesExistingLine = (item: PosCartItem) =>
-      item.productId === normProductId &&
-      Number(item.price) === salePrice &&
-      (item.brand || "").trim().toLowerCase() === normBrand &&
-      (item.size || "").trim().toLowerCase() === normSize &&
-      (item.color || "").trim().toLowerCase() === normColor &&
-      (item.design || "").trim().toLowerCase() === normDesign;
+    const matchesExistingLine = (item: PosCartItem) => {
+      const itemShortcode = (item.shortcode || "").trim().toUpperCase();
+      if (normShortcode) {
+        return itemShortcode === normShortcode;
+      }
+      return item.productId === normProductId && !itemShortcode;
+    };
 
     const alreadyInCart = cartItemsRef.current.some(matchesExistingLine);
 
@@ -422,7 +471,7 @@ export default function PosBillingView() {
         title: itemTitle,
         barcode: cleanScanned,
         scannedBarcodes: trackUniqueBarcode ? [cleanScanned] : [],
-        shortcode: "",
+        shortcode: normShortcode,
         sku: String(pur.productSku || ""),
         brand: String(pur.brand || ""),
         size: String(pur.size || ""),
@@ -449,13 +498,13 @@ export default function PosBillingView() {
     setToast({
       type: "success",
       message: alreadyInCart
-        ? `Increased qty for ${itemTitle} at ₹${salePrice.toFixed(2)} (${cleanScanned})`
-        : `Added ${itemTitle} (${cleanScanned}) — select Staff required`,
+        ? `Increased qty for ${normShortcode ? `${itemTitle} [${normShortcode}]` : itemTitle} (${cleanScanned})`
+        : `Added ${itemTitle}${normShortcode ? ` [${normShortcode}]` : ""} (${cleanScanned}) — select Staff required`,
     });
     setBarcodeInput("");
   };
 
-  // Add product to cart with explicit entered amount (from SKU/Name search or catalog barcode)
+  // Add product to cart with explicit entered amount (groups by shortcode if present, else productId without shortcode)
   const handleAddProductWithAmount = (
     product: ProductItem,
     unitPrice: number,
@@ -467,6 +516,7 @@ export default function PosBillingView() {
     const safeQty = Math.max(1, Math.floor(qty));
     const cleanScanned = scannedUniqueBarcode?.trim() || "";
     const targetBarcode = cleanScanned || product.barcode || "";
+    const normShortcode = (product.shortcode || "").trim().toUpperCase();
 
     if (cleanScanned && isBarcodeAlreadyInCart(cleanScanned)) {
       playScanBeep("error");
@@ -479,12 +529,13 @@ export default function PosBillingView() {
     }
 
     setCartItems((prev) => {
-      const existingIndex = prev.findIndex(
-        (item) =>
-          item.productId === product.id &&
-          item.price === safePrice &&
-          (cleanScanned ? true : item.barcode === targetBarcode)
-      );
+      const existingIndex = prev.findIndex((item) => {
+        const itemShortcode = (item.shortcode || "").trim().toUpperCase();
+        if (normShortcode) {
+          return itemShortcode === normShortcode;
+        }
+        return item.productId === product.id && !itemShortcode;
+      });
 
       if (existingIndex > -1) {
         const updated = [...prev];
@@ -517,7 +568,7 @@ export default function PosBillingView() {
         title: displayName,
         barcode: targetBarcode,
         scannedBarcodes: cleanScanned ? [cleanScanned] : [],
-        shortcode: "",
+        shortcode: normShortcode,
         sku: product.sku || "",
         categoryName: product.categoryName || "General",
         price: safePrice,
@@ -852,7 +903,7 @@ export default function PosBillingView() {
     setPendingApplyAllEmployee(null);
     setToast({
       type: "success",
-      message: `Assigned ${emp.name} to all ${cartItems.length} line items!`,
+      message: `Assigned Employee Code ${emp.employeeId} to all ${cartItems.length} line items!`,
     });
   };
 
@@ -884,10 +935,119 @@ export default function PosBillingView() {
   const taxAmount = (netPayableSubtotal * 5) / 105; // 5% GST inclusive
   const finalTotal = Math.round(netPayableSubtotal);
 
-  // Open Include Exchange modal & fetch available unredeemed exchanges
+  // Send Admin Email OTP for staff changing billing date
+  const sendAdminDateOtp = async (targetDate: string) => {
+    setOtpSending(true);
+    setOtpError("");
+    setOtpSent(false);
+    try {
+      const res = await fetch("/api/pos/date-otp/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ targetDate }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        bypassed?: boolean;
+        maskedAdminEmail?: string;
+        error?: string;
+      };
+      if (!res.ok) {
+        setOtpError(data.error || "Failed to send OTP to Admin email.");
+        return;
+      }
+      if (data.bypassed) {
+        setVerifiedOtpDate(targetDate);
+        setBillDate(targetDate);
+        setOtpModalTargetDate(null);
+        return;
+      }
+      setOtpMaskedEmail(data.maskedAdminEmail || "Admin Email");
+      setOtpSent(true);
+    } catch {
+      setOtpError("Network error while sending Admin OTP.");
+    } finally {
+      setOtpSending(false);
+    }
+  };
+
+  const handleBillDateChange = async (nextDate: string) => {
+    if (!nextDate) return;
+    const todayStr = getTodayLocalIso();
+    if (nextDate === todayStr || isAdmin || nextDate === verifiedOtpDate) {
+      setBillDate(nextDate);
+      return;
+    }
+
+    try {
+      const statusRes = await fetch(
+        `/api/pos/date-otp/status?date=${encodeURIComponent(nextDate)}`
+      );
+      if (statusRes.ok) {
+        const statusData = (await statusRes.json()) as { authorized?: boolean };
+        if (statusData.authorized) {
+          setVerifiedOtpDate(nextDate);
+          setBillDate(nextDate);
+          return;
+        }
+      }
+    } catch {
+      // Fallback to OTP modal
+    }
+
+    setOtpModalTargetDate(nextDate);
+    setOtpCodeInput("");
+    setOtpError("");
+    setOtpSent(false);
+    setOtpMaskedEmail("");
+    void sendAdminDateOtp(nextDate);
+  };
+
+  const handleVerifyDateOtp = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!otpModalTargetDate) return;
+    const code = otpCodeInput.trim();
+    if (!/^[0-9]{6}$/.test(code)) {
+      setOtpError("Please enter the 6-digit numeric OTP from Admin email.");
+      return;
+    }
+    setOtpVerifying(true);
+    setOtpError("");
+    try {
+      const res = await fetch("/api/pos/date-otp/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ targetDate: otpModalTargetDate, otp: code }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        verifiedDate?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        setOtpError(data.error || "Invalid or expired OTP.");
+        return;
+      }
+      const unlockedDate = data.verifiedDate || otpModalTargetDate;
+      setVerifiedOtpDate(unlockedDate);
+      setBillDate(unlockedDate);
+      setOtpModalTargetDate(null);
+      setOtpCodeInput("");
+      setToast({
+        type: "success",
+        message: `Admin OTP verified! Billing date set to ${unlockedDate}.`,
+      });
+    } catch {
+      setOtpError("Failed to verify OTP. Please try again.");
+    } finally {
+      setOtpVerifying(false);
+    }
+  };
+
+  // Open Add Exchange Value modal & fetch available unredeemed exchanges (prefilled by customer mobile if selected)
   const handleOpenExchangeModal = async () => {
     setShowExchangeModal(true);
-    setExchangeSearchQuery("");
+    setExchangeSearchQuery(selectedCustomer?.mobile || "");
     setExchangesLoading(true);
     try {
       const exSnap = await getDocs(
@@ -922,16 +1082,17 @@ export default function PosBillingView() {
     });
   };
 
-  // Keep split payment sum synced if split mode is toggled
-  useEffect(() => {
-    if (paymentMethod === "split") {
-      const currentSum = (splitPayment.cash || 0) + (splitPayment.upi || 0) + (splitPayment.card || 0);
-      if (currentSum === 0) {
-        // default full to cash or upi
-        setSplitPayment({ cash: finalTotal, upi: 0, card: 0 });
-      }
+  // Switch payment method and initialize split default if currently zero
+  const selectPaymentMode = (nextMode: "cash" | "upi" | "card" | "split") => {
+    setPaymentMethod(nextMode);
+    if (nextMode === "split") {
+      setSplitPayment((prev) =>
+        (prev.cash || 0) + (prev.upi || 0) + (prev.card || 0) === 0
+          ? { cash: finalTotal, upi: 0, card: 0 }
+          : prev
+      );
     }
-  }, [paymentMethod, finalTotal]);
+  };
 
   // Draft current bill
   const handleDraftBill = () => {
@@ -1063,9 +1224,40 @@ export default function PosBillingView() {
       }
     }
 
+    // Enforce Admin OTP verification on server for staff settling past/future billing dates
+    const todayStr = getTodayLocalIso();
+    if (!isAdmin && billDate !== todayStr) {
+      try {
+        const statusRes = await fetch(
+          `/api/pos/date-otp/status?date=${encodeURIComponent(billDate)}`
+        );
+        const statusData = (await statusRes.json().catch(() => ({}))) as {
+          authorized?: boolean;
+        };
+        if (!statusRes.ok || !statusData.authorized) {
+          setToast({
+            type: "error",
+            message: `Admin Email OTP verification is required to bill for ${billDate}.`,
+          });
+          setOtpModalTargetDate(billDate);
+          setOtpCodeInput("");
+          setOtpError("");
+          void sendAdminDateOtp(billDate);
+          return;
+        }
+      } catch {
+        setToast({
+          type: "error",
+          message: "Could not verify billing date authorization. Try again.",
+        });
+        return;
+      }
+    }
+
     setSettlingBill(true);
     try {
-      const billNo = await generateDailyBillNumber();
+      const billDateObj = getDateObjFromBillDate(billDate);
+      const billNo = await generateDailyBillNumber(billDateObj);
 
       // Clean customer object to ensure no undefined fields
       const cleanCustomer = selectedCustomer
@@ -1111,8 +1303,8 @@ export default function PosBillingView() {
       const newBill: SettledBill = {
         id: "",
         billNo,
-        date: new Date().toISOString(),
-        timestamp: Date.now(),
+        date: billDateObj.toISOString(),
+        timestamp: billDateObj.getTime(),
         customer: cleanCustomer,
         items: cleanItems,
         itemCount: cleanItems.length,
@@ -1286,6 +1478,7 @@ export default function PosBillingView() {
     setAppliedExchange(null);
     setActiveDraftId(null);
     setBillNotes("");
+    setBillDate(getTodayLocalIso());
     setPaymentMethod("cash");
     setSplitPayment({ cash: 0, upi: 0, card: 0 });
     setShowSettleSuccessModal(false);
@@ -1339,6 +1532,159 @@ export default function PosBillingView() {
 
   const missingEmployeeCount = cartItems.filter((item) => !item.employeeDocId).length;
 
+  useEffect(() => {
+    shortcutHandlersRef.current = {
+      handleSettle: () => {
+        if (!settlingBill && cartItems.length > 0 && isEditable) {
+          void handleSettleBill();
+        }
+      },
+      handleDraft: () => {
+        if (cartItems.length > 0 && isEditable) {
+          handleDraftBill();
+        }
+      },
+      handleOpenExchange: () => {
+        void handleOpenExchangeModal();
+      },
+      handleClear: () => {
+        if (cartItems.length > 0 && isEditable) {
+          if (confirm("Are you sure you want to clear current billing items?")) {
+            setCartItems([]);
+            setAppliedCoupon(null);
+            setAppliedExchange(null);
+            setActiveDraftId(null);
+          }
+        }
+      },
+      handlePaymentMode: (nextMode) => {
+        selectPaymentMode(nextMode);
+      },
+    };
+  });
+
+  // POS global keyboard shortcuts for every action button (avoids Sidebar Alt+ shortcuts & browser F5/F11)
+  useEffect(() => {
+    const onPosKeyDown = (e: KeyboardEvent) => {
+      const hasOpenModal =
+        showAddCustomerModal ||
+        showCouponModal ||
+        showExchangeModal ||
+        showReturnExchangeModal ||
+        showDraftsDrawer ||
+        showSettleSuccessModal ||
+        Boolean(pendingAmountProduct) ||
+        Boolean(pendingApplyAllEmployee) ||
+        Boolean(otpModalTargetDate);
+
+      if (e.key === "Escape") {
+        if (otpModalTargetDate) setOtpModalTargetDate(null);
+        else if (showExchangeModal) setShowExchangeModal(false);
+        else if (showCouponModal) setShowCouponModal(false);
+        else if (showDraftsDrawer) setShowDraftsDrawer(false);
+        else if (pendingAmountProduct) setPendingAmountProduct(null);
+        return;
+      }
+
+      if (hasOpenModal) return;
+
+      if (e.key === "F2") {
+        e.preventDefault();
+        barcodeInputRef.current?.focus();
+        barcodeInputRef.current?.select();
+        return;
+      }
+      if (e.key === "F3") {
+        e.preventDefault();
+        productSearchInputRef.current?.focus();
+        productSearchInputRef.current?.select();
+        return;
+      }
+      if (e.key === "F4") {
+        e.preventDefault();
+        if (e.shiftKey) {
+          if (isEditable) setShowAddCustomerModal(true);
+        } else {
+          customerSearchInputRef.current?.focus();
+          customerSearchInputRef.current?.select();
+        }
+        return;
+      }
+      if (e.key === "F6") {
+        e.preventDefault();
+        if (isEditable) setShowReturnExchangeModal(true);
+        return;
+      }
+      if (e.key === "F7") {
+        e.preventDefault();
+        setShowCouponModal(true);
+        return;
+      }
+      if (e.key === "F8") {
+        e.preventDefault();
+        shortcutHandlersRef.current.handleOpenExchange();
+        return;
+      }
+      if (e.key === "F9") {
+        e.preventDefault();
+        shortcutHandlersRef.current.handleDraft();
+        return;
+      }
+      if (e.key === "F10") {
+        e.preventDefault();
+        setShowDraftsDrawer(true);
+        return;
+      }
+      if (e.key === "F12" || (e.ctrlKey && e.key === "Enter")) {
+        e.preventDefault();
+        shortcutHandlersRef.current.handleSettle();
+        return;
+      }
+
+      if (e.altKey && !e.ctrlKey && !e.metaKey) {
+        const k = e.key.toLowerCase();
+        if (k === "1") {
+          e.preventDefault();
+          shortcutHandlersRef.current.handlePaymentMode("cash");
+        } else if (k === "2") {
+          e.preventDefault();
+          shortcutHandlersRef.current.handlePaymentMode("upi");
+        } else if (k === "3") {
+          e.preventDefault();
+          shortcutHandlersRef.current.handlePaymentMode("card");
+        } else if (k === "4") {
+          e.preventDefault();
+          shortcutHandlersRef.current.handlePaymentMode("split");
+        } else if (k === "q") {
+          e.preventDefault();
+          if (isEditable) {
+            setCameraError("");
+            setCameraScannerOpen((prev) => !prev);
+          }
+        } else if (e.key === "Delete" || e.key === "Backspace") {
+          e.preventDefault();
+          shortcutHandlersRef.current.handleClear();
+        }
+      }
+    };
+
+    window.addEventListener("keydown", onPosKeyDown);
+    return () => window.removeEventListener("keydown", onPosKeyDown);
+  }, [
+    isEditable,
+    otpModalTargetDate,
+    pendingAmountProduct,
+    pendingApplyAllEmployee,
+    showAddCustomerModal,
+    showCouponModal,
+    showDraftsDrawer,
+    showExchangeModal,
+    showReturnExchangeModal,
+    showSettleSuccessModal,
+  ]);
+
+  const isNonTodayDate = billDate !== getTodayLocalIso();
+
   return (
     <div className="flex flex-1 flex-col lg:h-full bg-white font-sans text-zinc-900 select-none lg:overflow-hidden">
       <Toast toast={toast} onClose={() => setToast(null)} />
@@ -1367,8 +1713,49 @@ export default function PosBillingView() {
           </div>
         </div>
 
-        {/* Top Action Controls */}
+        {/* Top Action Controls + Billing Date Selector */}
         <div className="flex flex-wrap items-center gap-2">
+          {/* Billing Date Selector (Default Today; Non-today requires Admin Email OTP for Staff, bypassed for Super Admin) */}
+          <div
+            className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs shadow-2xs ${
+              isNonTodayDate
+                ? "border-amber-300 bg-amber-50/70 text-amber-900"
+                : "border-zinc-200 bg-zinc-50 text-zinc-700"
+            }`}
+          >
+            <Calendar className="h-3.5 w-3.5 text-[#107548] shrink-0" />
+            <span className="text-[10.5px] font-semibold text-zinc-500 hidden sm:inline">
+              Bill Date:
+            </span>
+            <input
+              type="date"
+              value={billDate}
+              onChange={(e) => void handleBillDateChange(e.target.value)}
+              disabled={!isEditable}
+              className="bg-transparent font-mono text-xs font-bold text-zinc-900 focus:outline-hidden cursor-pointer"
+              title={
+                isAdmin
+                  ? "Super Admin: select any billing date without OTP"
+                  : "Staff: changing away from today's date requires Admin Email OTP"
+              }
+            />
+            {isAdmin ? (
+              <span className="rounded bg-emerald-100 border border-emerald-200 px-1 py-0.2 text-[9px] font-mono font-bold text-emerald-800">
+                ADMIN
+              </span>
+            ) : isNonTodayDate && verifiedOtpDate === billDate ? (
+              <span className="rounded bg-emerald-100 border border-emerald-200 px-1 py-0.2 text-[9px] font-mono font-bold text-emerald-800">
+                OTP OK
+              </span>
+            ) : !isNonTodayDate ? (
+              <span className="rounded bg-zinc-200/70 px-1 py-0.2 text-[9px] font-mono font-semibold text-zinc-600">
+                TODAY
+              </span>
+            ) : (
+              <Lock className="h-3 w-3 text-amber-600 shrink-0" />
+            )}
+          </div>
+
           {isEditable && (
             <button
               type="button"
@@ -1377,6 +1764,9 @@ export default function PosBillingView() {
             >
               <ArrowLeftRight className="h-3.5 w-3.5" />
               <span>Return &amp; Exchange</span>
+              <kbd className="rounded bg-white/80 border border-blue-200 px-1 text-[10px] font-mono text-blue-700">
+                F6
+              </kbd>
             </button>
           )}
 
@@ -1392,6 +1782,9 @@ export default function PosBillingView() {
                 {draftedBills.length}
               </span>
             )}
+            <kbd className="rounded bg-zinc-100 border border-zinc-200 px-1 text-[10px] font-mono text-zinc-500">
+              F10
+            </kbd>
           </button>
 
           <Link
@@ -1409,6 +1802,7 @@ export default function PosBillingView() {
                 if (confirm("Are you sure you want to clear current billing items?")) {
                   setCartItems([]);
                   setAppliedCoupon(null);
+                  setAppliedExchange(null);
                   setActiveDraftId(null);
                 }
               }}
@@ -1416,6 +1810,9 @@ export default function PosBillingView() {
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Clear</span>
+              <kbd className="rounded bg-white/80 border border-rose-200 px-1 text-[10px] font-mono text-rose-700">
+                Alt+Del
+              </kbd>
             </button>
           )}
         </div>
@@ -1451,6 +1848,7 @@ export default function PosBillingView() {
                   <>
                     <Camera className="h-4 w-4" />
                     <span>Scan Barcode with Camera</span>
+                    <kbd className="rounded bg-white/20 px-1 text-[10px] font-mono">Alt+Q</kbd>
                     <Volume2 className="h-3.5 w-3.5 opacity-80" />
                   </>
                 )}
@@ -1507,17 +1905,18 @@ export default function PosBillingView() {
                 <input
                   ref={barcodeInputRef}
                   type="text"
-                  placeholder="Scan barcode or type & press Enter..."
+                  placeholder="Scan barcode [F2] & press Enter..."
                   value={barcodeInput}
                   onChange={(e) => setBarcodeInput(e.target.value)}
-                  className="w-full h-9 rounded-lg border border-zinc-200 bg-zinc-50/70 pl-9 pr-20 text-xs font-mono text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500 focus:bg-white focus:outline-hidden transition-colors"
+                  className="w-full h-9 rounded-lg border border-zinc-200 bg-zinc-50/70 pl-9 pr-24 text-xs font-mono text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500 focus:bg-white focus:outline-hidden transition-colors"
                 />
                 <button
                   type="submit"
                   disabled={scanningBarcode}
-                  className="absolute right-1 top-1/2 -translate-y-1/2 rounded-md bg-[#107548] hover:bg-[#0e633d] disabled:opacity-60 px-2.5 py-1 text-[11px] font-medium text-white cursor-pointer transition-colors"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 rounded-md bg-[#107548] hover:bg-[#0e633d] disabled:opacity-60 px-2.5 py-1 text-[11px] font-medium text-white cursor-pointer transition-colors"
                 >
-                  {scanningBarcode ? "Finding..." : "Add Item"}
+                  <span>{scanningBarcode ? "Finding..." : "Add"}</span>
+                  <kbd className="rounded bg-white/20 px-1 text-[9.5px] font-mono">F2</kbd>
                 </button>
               </form>
 
@@ -1525,8 +1924,9 @@ export default function PosBillingView() {
               <div className="relative w-full sm:w-64">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
                 <input
+                  ref={productSearchInputRef}
                   type="text"
-                  placeholder="Search item name / SKU..."
+                  placeholder="Search item / SKU... [F3]"
                   value={productSearchQuery}
                   onChange={(e) => {
                     setProductSearchQuery(e.target.value);
@@ -1638,6 +2038,11 @@ export default function PosBillingView() {
                             BC: {item.barcode}
                           </span>
                         ) : null}
+                        {item.shortcode && (
+                          <span className="bg-blue-50 rounded px-1.5 py-0.5 border border-blue-200 text-blue-800 font-bold">
+                            SC: {item.shortcode}
+                          </span>
+                        )}
                         {item.sku && (
                           <span className="bg-zinc-100 rounded px-1.5 py-0.5 border border-zinc-200 text-zinc-700">
                             SKU: {item.sku}
@@ -1671,22 +2076,21 @@ export default function PosBillingView() {
                         }`}
                       >
                         <User className={`h-3.5 w-3.5 shrink-0 ${item.employeeDocId ? "text-emerald-700" : "text-amber-600"}`} />
-                        <span className="text-[10px] font-medium text-zinc-700">Staff:</span>
+                        <span className="text-[10px] font-medium text-zinc-700">Code:</span>
                         <SearchableDropdown
                           size="sm"
                           allowClear
-                          className="w-48 sm:w-56!"
-                          minMenuWidth={250}
-                          placeholder="-- Select Staff --"
-                          searchPlaceholder="Search staff name or ID..."
+                          className="w-32 sm:w-36!"
+                          minMenuWidth={140}
+                          placeholder="-- Code --"
+                          searchPlaceholder="Search code..."
                           value={item.employeeDocId}
                           onChange={(val) => handleItemEmployeeChange(item.id, val)}
                           options={employees.map((emp) => ({
                             value: emp.id,
-                            label: `${emp.employeeId} - ${emp.name}`,
-                            sublabel: emp.role || "Staff",
+                            label: emp.employeeId || emp.id,
                           }))}
-                          triggerClassName="py-1! text-[11px]!"
+                          triggerClassName="py-1! text-[11px]! font-mono font-bold!"
                         />
                       </div>
                     </div>
@@ -1756,6 +2160,7 @@ export default function PosBillingView() {
                 >
                   <Plus className="h-3 w-3" />
                   <span>Add Customer</span>
+                  <kbd className="rounded bg-white/20 px-1 text-[9px] font-mono">Shift+F4</kbd>
                 </button>
               </div>
 
@@ -1783,8 +2188,9 @@ export default function PosBillingView() {
                   <div className="relative">
                     <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
                     <input
+                      ref={customerSearchInputRef}
                       type="text"
-                      placeholder="Search customer by name, mobile, or code..."
+                      placeholder="Search customer mobile, name, or code... [F4]"
                       value={customerSearchQuery}
                       onChange={(e) => {
                         setCustomerSearchQuery(e.target.value);
@@ -1918,9 +2324,12 @@ export default function PosBillingView() {
                 <button
                   type="button"
                   onClick={() => setShowCouponModal(true)}
-                  className="w-full py-2 border border-dashed border-emerald-300 rounded-lg text-center text-xs font-semibold text-emerald-700 bg-emerald-50/40 hover:bg-emerald-50 transition-colors cursor-pointer"
+                  className="w-full py-2 border border-dashed border-emerald-300 rounded-lg flex items-center justify-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50/40 hover:bg-emerald-50 transition-colors cursor-pointer"
                 >
-                  + Apply Coupon / Store Discount
+                  <span>+ Apply Coupon / Store Discount</span>
+                  <kbd className="rounded bg-white border border-emerald-200 px-1 text-[10px] font-mono text-emerald-700">
+                    F7
+                  </kbd>
                 </button>
               )}
             </div>
@@ -1935,9 +2344,12 @@ export default function PosBillingView() {
                 <button
                   type="button"
                   onClick={() => void handleOpenExchangeModal()}
-                  className="text-[11px] font-semibold text-blue-700 hover:text-blue-800 cursor-pointer"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 hover:text-blue-800 cursor-pointer"
                 >
-                  Search Exchanged Bills
+                  <span>Search by Mobile</span>
+                  <kbd className="rounded bg-white border border-blue-200 px-1 text-[9.5px] font-mono text-blue-700">
+                    F8
+                  </kbd>
                 </button>
               </div>
 
@@ -1970,9 +2382,12 @@ export default function PosBillingView() {
                 <button
                   type="button"
                   onClick={() => void handleOpenExchangeModal()}
-                  className="w-full py-2 border border-dashed border-blue-300 rounded-lg text-center text-xs font-semibold text-blue-700 bg-blue-50/40 hover:bg-blue-50 transition-colors cursor-pointer"
+                  className="w-full py-2 border border-dashed border-blue-300 rounded-lg flex items-center justify-center gap-1.5 text-xs font-semibold text-blue-700 bg-blue-50/40 hover:bg-blue-50 transition-colors cursor-pointer"
                 >
-                  Include Exchange
+                  <span>+ Add Exchange Value (by Customer Mobile)</span>
+                  <kbd className="rounded bg-white border border-blue-200 px-1 text-[10px] font-mono text-blue-700">
+                    F8
+                  </kbd>
                 </button>
               )}
             </div>
@@ -1986,10 +2401,10 @@ export default function PosBillingView() {
 
               <div className="grid grid-cols-4 gap-1.5">
                 {[
-                  { id: "cash", label: "Cash", icon: Banknote },
-                  { id: "upi", label: "UPI", icon: Smartphone },
-                  { id: "card", label: "Card", icon: CreditCard },
-                  { id: "split", label: "Split", icon: Split },
+                  { id: "cash", label: "Cash", keyHint: "Alt+1", icon: Banknote },
+                  { id: "upi", label: "UPI", keyHint: "Alt+2", icon: Smartphone },
+                  { id: "card", label: "Card", keyHint: "Alt+3", icon: CreditCard },
+                  { id: "split", label: "Split", keyHint: "Alt+4", icon: Split },
                 ].map((m) => {
                   const Icon = m.icon;
                   const isSelected = paymentMethod === m.id;
@@ -1997,15 +2412,24 @@ export default function PosBillingView() {
                     <button
                       key={m.id}
                       type="button"
-                      onClick={() => setPaymentMethod(m.id as any)}
-                      className={`flex flex-col items-center justify-center py-2.5 px-1 rounded-lg border font-medium text-xs transition-all cursor-pointer ${
+                      onClick={() => selectPaymentMode(m.id as "cash" | "upi" | "card" | "split")}
+                      className={`flex flex-col items-center justify-center py-2 px-1 rounded-lg border font-medium text-xs transition-all cursor-pointer ${
                         isSelected
                           ? "border-[#107548] bg-[#107548] text-white shadow-xs"
                           : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
                       }`}
                     >
-                      <Icon className="h-4 w-4 mb-1" />
+                      <Icon className="h-4 w-4 mb-0.5" />
                       <span>{m.label}</span>
+                      <kbd
+                        className={`mt-0.5 rounded px-1 text-[9px] font-mono ${
+                          isSelected
+                            ? "bg-white/20 text-white"
+                            : "bg-zinc-100 text-zinc-500 border border-zinc-200"
+                        }`}
+                      >
+                        {m.keyHint}
+                      </kbd>
                     </button>
                   );
                 })}
@@ -2138,6 +2562,9 @@ export default function PosBillingView() {
               >
                 <Clock className="h-4 w-4 text-zinc-500" />
                 <span>Park / Draft</span>
+                <kbd className="rounded bg-zinc-100 border border-zinc-200 px-1 text-[10px] font-mono text-zinc-500">
+                  F9
+                </kbd>
               </button>
 
               {/* Settle Bill Button */}
@@ -2156,6 +2583,9 @@ export default function PosBillingView() {
                   <>
                     <CheckCircle2 className="h-4 w-4" />
                     <span>Settle Bill ({formatCurrency(finalTotal)})</span>
+                    <kbd className="rounded bg-white/20 px-1.5 py-0.2 text-[10px] font-mono">
+                      F12
+                    </kbd>
                   </>
                 )}
               </button>
@@ -2287,7 +2717,7 @@ export default function PosBillingView() {
             </div>
             <div className="p-5 space-y-4">
               <p className="text-xs text-zinc-700 leading-relaxed">
-                Assign <span className="font-semibold text-zinc-900">{pendingApplyAllEmployee.employee.name}</span> to all line items in this bill for employee sales calculation?
+                Assign Employee Code <span className="font-mono font-bold text-zinc-900">{pendingApplyAllEmployee.employee.employeeId}</span> to all line items in this bill for sales tracking?
               </p>
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-100">
                 <button
@@ -2491,7 +2921,7 @@ export default function PosBillingView() {
                   <FolderOpen className="h-10 w-10 text-zinc-300 mb-2" />
                   <p className="text-xs font-semibold text-zinc-700">No Parked Bills</p>
                   <p className="text-[11px] text-zinc-400 mt-0.5">
-                    Click "Park / Draft Bill" during any active bill to hold it here.
+                    Click &ldquo;Park / Draft&rdquo; during any active bill to hold it here.
                   </p>
                 </div>
               ) : (
@@ -2644,7 +3074,7 @@ export default function PosBillingView() {
         </div>
       )}
 
-      {/* ================= MODAL: INCLUDE EXCHANGE ================= */}
+      {/* ================= MODAL: ADD EXCHANGE VALUE BY CUSTOMER MOBILE ================= */}
       {showExchangeModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
           <div className="w-full max-w-xl rounded-2xl bg-white shadow-2xl border border-zinc-200 overflow-hidden flex flex-col max-h-[85vh]">
@@ -2655,10 +3085,10 @@ export default function PosBillingView() {
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-zinc-900">
-                    Include Exchange Credit on Bill
+                    Add Exchange Value to Bill
                   </h3>
                   <p className="text-[11px] text-zinc-500">
-                    Search by original Bill No, Exchange No, customer name, or mobile number
+                    Enter Customer Mobile Number to find &amp; apply their saved exchange credit
                   </p>
                 </div>
               </div>
@@ -2671,16 +3101,19 @@ export default function PosBillingView() {
               </button>
             </div>
 
-            <div className="p-4 border-b border-zinc-100 bg-white">
+            <div className="p-4 border-b border-zinc-100 bg-white space-y-1.5">
+              <label className="block text-[11px] font-bold text-zinc-700">
+                Customer Mobile Number (or Exchange No / Name)
+              </label>
               <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
+                <Phone className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-blue-600" />
                 <input
                   type="text"
                   autoFocus
                   value={exchangeSearchQuery}
                   onChange={(e) => setExchangeSearchQuery(e.target.value)}
-                  placeholder="Search Bill No (MC-...), Exchange No (EXC-...), Customer Name or Mobile..."
-                  className="w-full rounded-lg border border-zinc-200 bg-zinc-50/70 pl-9 pr-8 py-2 text-xs text-zinc-900 focus:border-[#107548] focus:bg-white focus:outline-hidden"
+                  placeholder="Enter 10-digit customer mobile number (e.g. 9876543210)..."
+                  className="w-full rounded-lg border border-zinc-300 bg-zinc-50/70 pl-9 pr-8 py-2 text-xs font-mono font-semibold text-zinc-900 focus:border-[#107548] focus:bg-white focus:outline-hidden"
                 />
                 {exchangeSearchQuery && (
                   <button
@@ -2702,21 +3135,26 @@ export default function PosBillingView() {
               ) : (
                 (() => {
                   const q = exchangeSearchQuery.trim().toLowerCase();
-                  const filtered = availableExchanges.filter(
-                    (ex) =>
-                      !q ||
-                      ex.billNo?.toLowerCase().includes(q) ||
-                      ex.exchangeNo?.toLowerCase().includes(q) ||
-                      ex.customerName?.toLowerCase().includes(q) ||
+                  const qDigits = exchangeSearchQuery.replace(/[^0-9]/g, "");
+                  const filtered = availableExchanges.filter((ex) => {
+                    if (!q) return true;
+                    const exMobileDigits = (ex.customerMobile || "").replace(/[^0-9]/g, "");
+                    if (qDigits.length >= 3 && exMobileDigits.includes(qDigits)) return true;
+                    return (
                       ex.customerMobile?.toLowerCase().includes(q) ||
+                      ex.customerName?.toLowerCase().includes(q) ||
+                      ex.exchangeNo?.toLowerCase().includes(q) ||
+                      ex.billNo?.toLowerCase().includes(q) ||
                       ex.items?.some((i) => i.title?.toLowerCase().includes(q))
-                  );
+                    );
+                  });
 
                   if (filtered.length === 0) {
                     return (
                       <div className="py-10 text-center text-xs text-zinc-500">
-                        No available exchanges matching &ldquo;{exchangeSearchQuery || "all"}&rdquo;.
-                        Create an exchange first under <strong>Return &amp; Exchange → Exchanges</strong>.
+                        No available exchange credit found for &ldquo;{exchangeSearchQuery || "all"}&rdquo;.
+                        Save an exchange with this customer mobile number under{" "}
+                        <strong>Return &amp; Exchange → Exchange</strong>.
                       </div>
                     );
                   }
@@ -2731,18 +3169,20 @@ export default function PosBillingView() {
                           <span className="rounded bg-blue-600 text-white font-mono font-bold text-[10px] px-1.5 py-0.5">
                             {ex.exchangeNo}
                           </span>
-                          <span className="font-mono text-xs font-bold text-zinc-800">
-                            Orig Bill: {ex.billNo}
-                          </span>
+                          {ex.customerMobile && (
+                            <span className="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 font-mono text-[10.5px] font-bold text-emerald-800">
+                              Mob: {ex.customerMobile}
+                            </span>
+                          )}
                           <span className="text-[10px] text-zinc-400">
                             {new Date(ex.timestamp || ex.createdAt).toLocaleDateString("en-IN")}
                           </span>
                         </div>
                         <div className="mt-1 text-xs font-semibold text-zinc-900">
-                          {ex.customerName}{" "}
-                          {ex.customerMobile ? (
+                          {ex.customerName || "Customer"}{" "}
+                          {ex.billNo ? (
                             <span className="font-mono font-normal text-zinc-500">
-                              ({ex.customerMobile})
+                              (Bill: {ex.billNo})
                             </span>
                           ) : null}
                         </div>
@@ -2763,7 +3203,7 @@ export default function PosBillingView() {
                           onClick={() => handleSelectExchange(ex)}
                           className="rounded-lg bg-[#107548] hover:bg-[#0d603a] px-3 py-1.5 text-[11px] font-semibold text-white cursor-pointer"
                         >
-                          Select Exchange
+                          Add Exchange Value
                         </button>
                       </div>
                     </div>
@@ -2771,6 +3211,111 @@ export default function PosBillingView() {
                 })()
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================= MODAL: ADMIN EMAIL OTP VERIFICATION FOR BILL DATE ================= */}
+      {otpModalTargetDate && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+          onClick={() => setOtpModalTargetDate(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-zinc-200 overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-zinc-200 bg-zinc-50 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="h-9 w-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center border border-amber-200">
+                  <ShieldCheck className="h-4.5 w-4.5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-zinc-900">
+                    Admin OTP Required for Date Change
+                  </h3>
+                  <p className="text-[11px] text-zinc-500">
+                    Billing for <span className="font-mono font-bold text-zinc-800">{otpModalTargetDate}</span>
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOtpModalTargetDate(null)}
+                className="h-7 w-7 rounded-lg hover:bg-zinc-200 flex items-center justify-center text-zinc-500 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={(e) => void handleVerifyDateOtp(e)} className="p-5 space-y-4 text-xs">
+              <div className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-3 flex items-start gap-2.5 text-zinc-700">
+                <Mail className="h-4 w-4 text-[#107548] shrink-0 mt-0.5" />
+                <div>
+                  {otpSending ? (
+                    <span>Sending a secure 6-digit OTP to Admin Email...</span>
+                  ) : otpSent ? (
+                    <span>
+                      A 6-digit OTP was sent to{" "}
+                      <strong className="font-mono text-zinc-900">{otpMaskedEmail}</strong>. Enter
+                      it below (valid for 5 minutes).
+                    </span>
+                  ) : (
+                    <span>
+                      Staff members need Admin Email OTP approval to bill for past or future dates.
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block font-bold text-zinc-800">Enter 6-Digit Admin OTP</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  autoFocus
+                  value={otpCodeInput}
+                  onChange={(e) => setOtpCodeInput(e.target.value.replace(/[^0-9]/g, "").slice(0, 6))}
+                  placeholder="000000"
+                  className="w-full h-11 rounded-lg border border-zinc-300 bg-white px-4 text-center text-lg font-mono font-extrabold tracking-[0.4em] text-zinc-900 focus:border-[#107548] focus:outline-hidden focus:ring-2 focus:ring-[#107548]/20"
+                />
+              </div>
+
+              {otpError && (
+                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-rose-700 font-medium flex items-center gap-2">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  <span>{otpError}</span>
+                </div>
+              )}
+
+              <div className="flex items-center justify-between gap-2 pt-2 border-t border-zinc-100">
+                <button
+                  type="button"
+                  disabled={otpSending}
+                  onClick={() => void sendAdminDateOtp(otpModalTargetDate)}
+                  className="text-xs font-semibold text-[#107548] hover:underline disabled:opacity-50 cursor-pointer"
+                >
+                  {otpSending ? "Sending..." : "Resend OTP"}
+                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setOtpModalTargetDate(null)}
+                    className="rounded-lg border border-zinc-200 bg-white px-3.5 py-2 font-semibold text-zinc-700 hover:bg-zinc-100 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={otpVerifying || otpCodeInput.trim().length !== 6}
+                    className="rounded-lg bg-[#107548] hover:bg-[#0d603a] px-4 py-2 font-bold text-white disabled:opacity-50 cursor-pointer"
+                  >
+                    {otpVerifying ? "Verifying..." : "Verify & Unlock Date"}
+                  </button>
+                </div>
+              </div>
+            </form>
           </div>
         </div>
       )}

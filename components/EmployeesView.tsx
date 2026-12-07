@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { 
   collection, 
@@ -21,11 +21,12 @@ import Toast, { type ToastMessage } from "@/components/Toast";
 import EmployeeBulkUploadModal from "@/components/EmployeeBulkUploadModal";
 import SearchableDropdown from "@/components/SearchableDropdown";
 import CustomDateTimePicker from "@/components/CustomDateTimePicker";
-import { 
-  generate8DigitEmpId, 
-  uploadFileToImageKit, 
-  formatINR, 
-  EMPLOYEE_ROLES 
+import {
+  bumpSequentialEmployeeCounter,
+  peekNextSequentialEmployeeId,
+  uploadFileToImageKit,
+  formatINR,
+  EMPLOYEE_ROLES,
 } from "@/lib/employeeUtils";
 import * as XLSX from "xlsx";
 import { 
@@ -104,7 +105,7 @@ const RELATIONS = ["Father", "Mother", "Spouse", "Brother", "Sister", "Friend", 
 function getDefaultEmployeeFormData(): Omit<EmployeeItem, "id"> {
   const today = new Date().toISOString().split("T")[0];
   return {
-    employeeId: generate8DigitEmpId(),
+    employeeId: "1",
     name: "",
     mobile: "",
     city: "Hyderabad",
@@ -292,8 +293,11 @@ export default function EmployeesView() {
 
   // Initial load
   useEffect(() => {
-    fetchTotalCount();
-    fetchPage(1);
+    const t = window.setTimeout(() => {
+      void fetchTotalCount();
+      void fetchPage(1);
+    }, 0);
+    return () => window.clearTimeout(t);
   }, [fetchTotalCount, fetchPage]);
 
   // Open Add Modal
@@ -312,6 +316,9 @@ export default function EmployeesView() {
     setFormError("");
     setUploadProgress("");
     setIsModalOpen(true);
+    void peekNextSequentialEmployeeId().then((nextId) => {
+      setFormData((prev) => ({ ...prev, employeeId: nextId }));
+    });
   };
 
   // Open Edit Modal
@@ -367,8 +374,9 @@ export default function EmployeesView() {
       setFormError("Please enter a valid mobile number.");
       return;
     }
-    if (!formData.employeeId || formData.employeeId.length !== 8) {
-      setFormError("Employee ID must be an 8-digit numeric number.");
+    const cleanEmpId = formData.employeeId.trim();
+    if (!cleanEmpId || !/^[0-9]+$/.test(cleanEmpId) || parseInt(cleanEmpId, 10) < 1) {
+      setFormError("Employee ID must be a positive number starting from 1.");
       return;
     }
 
@@ -446,6 +454,11 @@ export default function EmployeesView() {
       if (modalMode === "add") {
         payload.createdAt = nowIso;
         await addDoc(collection(db, "employees"), payload);
+        try {
+          await bumpSequentialEmployeeCounter(payload.employeeId);
+        } catch {
+          // Non-blocking counter bump
+        }
         setToast({ 
           type: "success", 
           message: `Employee "${payload.name}" (ID: ${payload.employeeId}) created successfully!` 
@@ -524,27 +537,25 @@ export default function EmployeesView() {
   };
 
   // Filtered List
-  const filteredEmployees = useMemo(() => {
-    return employees.filter((emp) => {
-      if (roleFilter !== "all" && emp.role !== roleFilter) return false;
-      if (wageFilter !== "all" && emp.wageType !== wageFilter) return false;
-      if (statusFilter !== "all" && emp.status !== statusFilter) return false;
+  const filteredEmployees = employees.filter((emp) => {
+    if (roleFilter !== "all" && emp.role !== roleFilter) return false;
+    if (wageFilter !== "all" && emp.wageType !== wageFilter) return false;
+    if (statusFilter !== "all" && emp.status !== statusFilter) return false;
 
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        const matchesName = emp.name.toLowerCase().includes(q);
-        const matchesId = emp.employeeId.includes(q);
-        const matchesMobile = emp.mobile.includes(q);
-        const matchesCity = emp.city.toLowerCase().includes(q);
-        const matchesRole = emp.role.toLowerCase().includes(q);
-        if (!matchesName && !matchesId && !matchesMobile && !matchesCity && !matchesRole) {
-          return false;
-        }
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      const matchesName = emp.name.toLowerCase().includes(q);
+      const matchesId = emp.employeeId.includes(q);
+      const matchesMobile = emp.mobile.includes(q);
+      const matchesCity = emp.city.toLowerCase().includes(q);
+      const matchesRole = emp.role.toLowerCase().includes(q);
+      if (!matchesName && !matchesId && !matchesMobile && !matchesCity && !matchesRole) {
+        return false;
       }
+    }
 
-      return true;
-    });
-  }, [employees, roleFilter, wageFilter, statusFilter, searchQuery]);
+    return true;
+  });
 
   // Pagination
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
@@ -1202,41 +1213,45 @@ export default function EmployeesView() {
                   </div>
                 </div>
 
-                {/* 8-Digit Auto Unique Employee ID */}
+                {/* Sequential Employee ID (1 to n) */}
                 <div className="sm:col-span-2">
                   <div className="flex items-center justify-between mb-1">
                     <label className="text-xs font-semibold text-zinc-700">
-                      Auto 8-Digit Unique Employee ID *
+                      Employee ID (1 to n) *
                     </label>
                     <button
                       type="button"
-                      onClick={() => setFormData({ ...formData, employeeId: generate8DigitEmpId() })}
+                      onClick={() => {
+                        void peekNextSequentialEmployeeId().then((nextId) =>
+                          setFormData((prev) => ({ ...prev, employeeId: nextId }))
+                        );
+                      }}
                       className="text-[10px] font-semibold text-emerald-700 hover:text-emerald-800 cursor-pointer flex items-center gap-1"
                     >
                       <Sparkles className="h-3 w-3" />
-                      Generate New 8-Digit ID
+                      Auto Next ID
                     </button>
                   </div>
                   <div className="relative">
                     <input
                       type="text"
                       required
-                      maxLength={8}
-                      pattern="[0-9]{8}"
+                      maxLength={10}
+                      pattern="[0-9]+"
                       value={formData.employeeId}
                       onChange={(e) => {
-                        const val = e.target.value.replace(/[^0-9]/g, "").slice(0, 8);
+                        const val = e.target.value.replace(/[^0-9]/g, "").slice(0, 10);
                         setFormData({ ...formData, employeeId: val });
                       }}
                       className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm font-mono font-bold text-zinc-900 tracking-wider focus:border-emerald-500 focus:outline-hidden"
-                      placeholder="e.g. 84920153"
+                      placeholder="e.g. 1"
                     />
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.5 text-[9px] font-mono font-bold">
-                      8-DIGIT NUMERIC
+                      SEQUENTIAL 1..N
                     </span>
                   </div>
                   <p className="mt-1 text-[10px] text-zinc-500">
-                    This ID will be used for attendance marking, QR code ID cards, and salary advances.
+                    Sequential employee code starting from 1, used in POS billing and attendance.
                   </p>
                 </div>
               </div>
