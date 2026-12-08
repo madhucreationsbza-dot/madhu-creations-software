@@ -442,10 +442,16 @@ export default function PosBillingView() {
 
     const matchesExistingLine = (item: PosCartItem) => {
       const itemShortcode = (item.shortcode || "").trim().toUpperCase();
+      const samePrice = Math.abs(Number(item.price) - salePrice) < 0.001;
+      if (!samePrice) return false;
       if (normShortcode) {
         return itemShortcode === normShortcode;
       }
-      return item.productId === normProductId && !itemShortcode;
+      if (itemShortcode) return false;
+      if (normProductId) {
+        return item.productId === normProductId;
+      }
+      return item.title.trim().toLowerCase() === itemTitle.trim().toLowerCase();
     };
 
     const alreadyInCart = cartItemsRef.current.some(matchesExistingLine);
@@ -544,10 +550,16 @@ export default function PosBillingView() {
     setCartItems((prev) => {
       const existingIndex = prev.findIndex((item) => {
         const itemShortcode = (item.shortcode || "").trim().toUpperCase();
+        const samePrice = Math.abs(Number(item.price) - safePrice) < 0.001;
+        if (!samePrice) return false;
         if (normShortcode) {
           return itemShortcode === normShortcode;
         }
-        return item.productId === product.id && !itemShortcode;
+        if (itemShortcode) return false;
+        if (product.id) {
+          return item.productId === product.id;
+        }
+        return item.title.trim().toLowerCase() === displayName.trim().toLowerCase();
       });
 
       if (existingIndex > -1) {
