@@ -918,19 +918,22 @@ export function buildEscPosReceipt(
     }
   }
 
-  const customerDiscount = Number(bill.discountAmount) || 0;
-  const totalDiscount = itemDiscountTotal + customerDiscount;
+  const grossSubtotal = Math.round((bill.grossSubtotal || totalListValue) * 100) / 100;
+  const customerDiscount = Number(bill.customerDiscountAmount) || 0;
+  const couponDiscount =
+    typeof bill.couponDiscountAmount === "number"
+      ? bill.couponDiscountAmount
+      : Math.max(0, (Number(bill.discountAmount) || 0) - customerDiscount);
+  const totalDiscount = itemDiscountTotal + customerDiscount + couponDiscount;
 
   b.divider("-")
-    .pair("Items / Qty:", `${bill.itemCount} Items / ${bill.totalQuantity} Pcs`);
-  if (totalListValue > bill.subtotal) {
-    b.pair("Total List (MRP):", formatEscAmount(totalListValue));
-  }
-  b.pair("Subtotal:", formatEscAmount(bill.subtotal))
+    .pair("Items / Qty:", `${bill.itemCount} Items / ${bill.totalQuantity} Pcs`)
+    .pair("Subtotal:", formatEscAmount(grossSubtotal))
     .pair("Item Discount:", itemDiscountTotal > 0 ? `-${formatEscAmount(itemDiscountTotal)}` : "Rs.0")
+    .pair("Customer Discount:", customerDiscount > 0 ? `-${formatEscAmount(customerDiscount)}` : "Rs.0")
     .pair(
-      `Customer Disc${bill.couponCode ? ` (${bill.couponCode})` : ""}:`,
-      customerDiscount > 0 ? `-${formatEscAmount(customerDiscount)}` : "Rs.0"
+      `Coupon Disc${bill.couponCode ? ` (${bill.couponCode})` : ""}:`,
+      couponDiscount > 0 ? `-${formatEscAmount(couponDiscount)}` : "Rs.0"
     )
     .pair("Total Discount:", totalDiscount > 0 ? `-${formatEscAmount(totalDiscount)}` : "Rs.0");
 
@@ -941,16 +944,15 @@ export function buildEscPosReceipt(
     );
   }
 
-  if (cfg.showTaxBreakdown) {
-    b.pair("GST (Included):", formatEscAmount(bill.taxAmount));
-  }
-
   b.divider("=")
     .bold(true)
     .size("double-height")
     .pair("NET PAYABLE:", formatEscAmount(bill.totalAmount))
     .size("normal")
     .bold(false)
+    .align("center")
+    .line("(Inclusive of all taxes)")
+    .align("left")
     .divider("-");
 
   if (cfg.showPaymentMode) {

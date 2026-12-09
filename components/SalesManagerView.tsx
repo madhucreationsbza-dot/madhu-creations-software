@@ -769,28 +769,51 @@ export default function SalesManagerView() {
 
               {/* Total Calculation */}
               {(() => {
+                const grossSubtotal =
+                  typeof viewingBill.grossSubtotal === "number" && viewingBill.grossSubtotal > 0
+                    ? viewingBill.grossSubtotal
+                    : (viewingBill.items || []).reduce((acc, it) => {
+                        const q = Math.max(1, Number(it.quantity) || 1);
+                        const lu =
+                          typeof it.listPrice === "number" && it.listPrice > it.price
+                            ? it.listPrice
+                            : it.price;
+                        return acc + lu * q;
+                      }, 0);
                 const itemDiscTotal = (viewingBill.items || []).reduce((acc, it) => {
                   const q = Math.max(1, Number(it.quantity) || 1);
                   const lu = typeof it.listPrice === "number" && it.listPrice > it.price ? it.listPrice : it.price;
                   return acc + Math.max(0, lu - it.price) * q + (Number(it.discount) || 0);
                 }, 0);
-                const custDisc = Number(viewingBill.discountAmount) || 0;
-                const totalDisc = itemDiscTotal + custDisc;
+                const custDisc = Number(viewingBill.customerDiscountAmount) || 0;
+                const couponDisc =
+                  typeof viewingBill.couponDiscountAmount === "number"
+                    ? viewingBill.couponDiscountAmount
+                    : Math.max(0, (Number(viewingBill.discountAmount) || 0) - custDisc);
+                const totalDisc = itemDiscTotal + custDisc + couponDisc;
                 return (
                   <div className="p-3 rounded-xl border border-zinc-200 bg-zinc-50 space-y-1 text-right">
-                    <div className="text-zinc-600">Subtotal: ₹{formatCleanNumber(viewingBill.subtotal || 0)}</div>
+                    <div className="font-semibold text-zinc-800">
+                      Subtotal: ₹{formatCleanNumber(grossSubtotal)}
+                    </div>
                     <div className="text-emerald-700">
                       Item Discount: {itemDiscTotal > 0 ? `-₹${formatCleanNumber(itemDiscTotal)}` : "₹0"}
                     </div>
                     <div className="text-emerald-700">
-                      Customer Discount ({viewingBill.couponCode || "Coupon"}): {custDisc > 0 ? `-₹${formatCleanNumber(custDisc)}` : "₹0"}
+                      Customer Discount: {custDisc > 0 ? `-₹${formatCleanNumber(custDisc)}` : "₹0"}
+                    </div>
+                    <div className="text-emerald-700">
+                      Coupon Discount{viewingBill.couponCode ? ` (${viewingBill.couponCode})` : ""}:{" "}
+                      {couponDisc > 0 ? `-₹${formatCleanNumber(couponDisc)}` : "₹0"}
                     </div>
                     <div className="text-emerald-800 font-semibold">
                       Total Discount: {totalDisc > 0 ? `-₹${formatCleanNumber(totalDisc)}` : "₹0"}
                     </div>
-                    <div className="text-zinc-500">GST (5% Inclusive): ₹{formatCleanNumber(viewingBill.taxAmount || 0)}</div>
-                    <div className="text-base font-extrabold text-emerald-800 pt-1 border-t border-zinc-200">
-                      Total Paid: {formatCurrency(viewingBill.totalAmount)}
+                    <div className="pt-1 border-t border-zinc-200">
+                      <div className="text-base font-extrabold text-emerald-800">
+                        Net Payable: {formatCurrency(viewingBill.totalAmount)}
+                      </div>
+                      <div className="text-[10px] text-zinc-500">(Inclusive of all taxes)</div>
                     </div>
                   </div>
                 );

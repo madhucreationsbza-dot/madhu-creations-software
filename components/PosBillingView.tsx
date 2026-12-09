@@ -1457,6 +1457,17 @@ export default function PosBillingView() {
         employeeRole: item.employeeRole || "",
       }));
 
+      const grossSubtotal = cleanItems.reduce((acc, it) => {
+        const lu =
+          typeof it.listPrice === "number" && it.listPrice > it.price
+            ? it.listPrice
+            : it.price;
+        return acc + lu * (Number(it.quantity) || 1);
+      }, 0);
+      const isCustomerDiscount = appliedCoupon?.type === "customer";
+      const customerDiscountAmount = isCustomerDiscount ? Number(discountAmount) || 0 : 0;
+      const couponDiscountAmount = isCustomerDiscount ? 0 : Number(discountAmount) || 0;
+
       const newBill: SettledBill = {
         id: "",
         billNo,
@@ -1467,7 +1478,10 @@ export default function PosBillingView() {
         itemCount: cleanItems.length,
         totalQuantity,
         subtotal: Number(subtotal) || 0,
+        grossSubtotal: Math.round(grossSubtotal * 100) / 100,
         discountAmount: Number(discountAmount) || 0,
+        customerDiscountAmount: Math.round(customerDiscountAmount * 100) / 100,
+        couponDiscountAmount: Math.round(couponDiscountAmount * 100) / 100,
         couponCode: appliedCoupon?.code || "",
         couponName: appliedCoupon?.name || "",
         ...(appliedExchange
@@ -2713,7 +2727,7 @@ export default function PosBillingView() {
 
             {/* Bill Summary Calculations */}
             {(() => {
-              const totalListValue = cartItems.reduce((acc, it) => {
+              const grossSubtotal = cartItems.reduce((acc, it) => {
                 const lu =
                   typeof it.listPrice === "number" && it.listPrice > it.price
                     ? it.listPrice
@@ -2728,18 +2742,14 @@ export default function PosBillingView() {
                     : it.price;
                 return acc + Math.max(0, lu - it.price) * q + (Number(it.discount) || 0);
               }, 0);
-              const totalDiscountSaved = itemDiscountTotal + discountAmount;
+              const customerDiscountVal = appliedCoupon?.type === "customer" ? discountAmount : 0;
+              const couponDiscountVal = appliedCoupon?.type === "customer" ? 0 : discountAmount;
+              const totalDiscountSaved = itemDiscountTotal + customerDiscountVal + couponDiscountVal;
               return (
                 <div className="space-y-1.5 pt-2 border-t border-zinc-200 text-xs text-zinc-600">
-                  {totalListValue > subtotal && (
-                    <div className="flex justify-between">
-                      <span>List Price (MRP):</span>
-                      <span className="font-mono text-zinc-500">₹{formatCleanNumber(totalListValue)}</span>
-                    </div>
-                  )}
                   <div className="flex justify-between">
-                    <span>Subtotal ({totalQuantity} units):</span>
-                    <span className="font-semibold text-zinc-800">₹{formatCleanNumber(subtotal)}</span>
+                    <span className="font-semibold text-zinc-800">Subtotal ({totalQuantity} units):</span>
+                    <span className="font-mono font-bold text-zinc-900">₹{formatCleanNumber(grossSubtotal)}</span>
                   </div>
                   <div className="flex justify-between text-emerald-700">
                     <span>Item Discount:</span>
@@ -2748,13 +2758,19 @@ export default function PosBillingView() {
                     </span>
                   </div>
                   <div className="flex justify-between text-emerald-700">
-                    <span>Customer Discount{appliedCoupon ? ` (${appliedCoupon.code})` : ""}:</span>
+                    <span>Customer Discount:</span>
                     <span className="font-mono font-semibold">
-                      {discountAmount > 0 ? `-₹${formatCleanNumber(discountAmount)}` : "₹0"}
+                      {customerDiscountVal > 0 ? `-₹${formatCleanNumber(customerDiscountVal)}` : "₹0"}
                     </span>
                   </div>
-                  <div className="flex justify-between text-emerald-800 font-bold">
-                    <span>Total Discount Saved:</span>
+                  <div className="flex justify-between text-emerald-700">
+                    <span>Coupon Discount{appliedCoupon && appliedCoupon.type !== "customer" ? ` (${appliedCoupon.code})` : ""}:</span>
+                    <span className="font-mono font-semibold">
+                      {couponDiscountVal > 0 ? `-₹${formatCleanNumber(couponDiscountVal)}` : "₹0"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-emerald-800 font-bold pt-1 border-t border-dashed border-emerald-200">
+                    <span>Total Discount:</span>
                     <span className="font-mono">
                       {totalDiscountSaved > 0 ? `-₹${formatCleanNumber(totalDiscountSaved)}` : "₹0"}
                     </span>
@@ -2765,15 +2781,16 @@ export default function PosBillingView() {
                       <span className="font-mono font-semibold">-₹{formatCleanNumber(exchangeCreditApplied)}</span>
                     </div>
                   )}
-                  <div className="flex justify-between text-zinc-500 text-[11px]">
-                    <span>Taxes &amp; GST (Included):</span>
-                    <span className="font-mono">₹{formatCleanNumber(taxAmount)}</span>
-                  </div>
-                  <div className="flex justify-between items-baseline pt-2 border-t border-zinc-200 text-zinc-900">
-                    <span className="text-sm font-bold">Total Payable:</span>
-                    <span className="text-xl font-extrabold text-emerald-700 font-mono">
-                      {formatCurrency(finalTotal)}
-                    </span>
+                  <div className="pt-2 border-t border-zinc-200 text-zinc-900">
+                    <div className="flex justify-between items-baseline">
+                      <span className="text-sm font-bold">Net Payable:</span>
+                      <span className="text-xl font-extrabold text-emerald-700 font-mono">
+                        {formatCurrency(finalTotal)}
+                      </span>
+                    </div>
+                    <div className="text-right text-[10px] text-zinc-500">
+                      (Inclusive of all taxes)
+                    </div>
                   </div>
                 </div>
               );

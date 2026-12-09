@@ -41,7 +41,10 @@ export interface DraftBill {
   customer: CustomerItem | null;
   items: PosCartItem[];
   subtotal: number;
+  grossSubtotal?: number;
   discountAmount: number;
+  customerDiscountAmount?: number;
+  couponDiscountAmount?: number;
   couponCode?: string;
   couponName?: string;
   exchangeId?: string;
@@ -71,7 +74,10 @@ export interface SettledBill {
   itemCount: number;
   totalQuantity: number;
   subtotal: number;
+  grossSubtotal?: number;
   discountAmount: number;
+  customerDiscountAmount?: number;
+  couponDiscountAmount?: number;
   couponCode?: string;
   couponName?: string;
   exchangeId?: string;

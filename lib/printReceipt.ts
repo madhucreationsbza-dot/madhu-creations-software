@@ -28,7 +28,7 @@ function fmtBillPrice(amount: number): string {
 }
 
 function getBillDiscountSummary(bill: SettledBill) {
-  let totalListValue = 0;
+  let grossSubtotal = 0;
   let itemDiscountTotal = 0;
 
   for (const item of bill.items || []) {
@@ -41,17 +41,22 @@ function getBillDiscountSummary(bill: SettledBill) {
     const perUnitMrpDisc = Math.max(0, listUnit - saleUnit);
     const lineItemDisc =
       perUnitMrpDisc * qty + (Number(item.discount) || 0);
-    totalListValue += listUnit * qty;
+    grossSubtotal += listUnit * qty;
     itemDiscountTotal += lineItemDisc;
   }
 
-  const customerDiscount = Number(bill.discountAmount) || 0;
-  const totalDiscount = itemDiscountTotal + customerDiscount;
+  const customerDiscount = Number(bill.customerDiscountAmount) || 0;
+  const couponDiscount =
+    typeof bill.couponDiscountAmount === "number"
+      ? bill.couponDiscountAmount
+      : Math.max(0, (Number(bill.discountAmount) || 0) - customerDiscount);
+  const totalDiscount = itemDiscountTotal + customerDiscount + couponDiscount;
 
   return {
-    totalListValue: Math.round(totalListValue * 100) / 100,
+    grossSubtotal: Math.round((bill.grossSubtotal || grossSubtotal) * 100) / 100,
     itemDiscountTotal: Math.round(itemDiscountTotal * 100) / 100,
     customerDiscount: Math.round(customerDiscount * 100) / 100,
+    couponDiscount: Math.round(couponDiscount * 100) / 100,
     totalDiscount: Math.round(totalDiscount * 100) / 100,
   };
 }
@@ -446,26 +451,21 @@ export async function printThermalReceipt(bill: SettledBill): Promise<void> {
             <td>Items Count / Total Qty:</td>
             <td class="text-right bold">${bill.itemCount} Items / ${bill.totalQuantity} Pcs</td>
           </tr>
-          ${
-            billSummary.totalListValue > bill.subtotal
-              ? `
           <tr>
-            <td>Total List Price (MRP):</td>
-            <td class="text-right">₹${fmtBillPrice(billSummary.totalListValue)}</td>
-          </tr>`
-              : ""
-          }
-          <tr>
-            <td>Subtotal:</td>
-            <td class="text-right">₹${fmtBillPrice(bill.subtotal)}</td>
+            <td class="bold">Subtotal:</td>
+            <td class="text-right bold">₹${fmtBillPrice(billSummary.grossSubtotal)}</td>
           </tr>
           <tr style="color: #15803d;">
             <td>Item Discount:</td>
             <td class="text-right">${billSummary.itemDiscountTotal > 0 ? `-₹${fmtBillPrice(billSummary.itemDiscountTotal)}` : "₹0"}</td>
           </tr>
           <tr style="color: #15803d;">
-            <td>Customer Discount${bill.couponCode ? ` (${escapeHtml(bill.couponCode)})` : ""}:</td>
+            <td>Customer Discount:</td>
             <td class="text-right">${billSummary.customerDiscount > 0 ? `-₹${fmtBillPrice(billSummary.customerDiscount)}` : "₹0"}</td>
+          </tr>
+          <tr style="color: #15803d;">
+            <td>Coupon Discount${bill.couponCode ? ` (${escapeHtml(bill.couponCode)})` : ""}:</td>
+            <td class="text-right">${billSummary.couponDiscount > 0 ? `-₹${fmtBillPrice(billSummary.couponDiscount)}` : "₹0"}</td>
           </tr>
           <tr style="color: #15803d; font-weight: 700;">
             <td>Total Discount:</td>
@@ -481,15 +481,6 @@ export async function printThermalReceipt(bill: SettledBill): Promise<void> {
           `
               : ""
           }
-          ${
-            thermal.showTaxBreakdown
-              ? `
-          <tr>
-            <td>GST (Included):</td>
-            <td class="text-right">₹${fmtBillPrice(bill.taxAmount)}</td>
-          </tr>`
-              : ""
-          }
         </table>
 
         <div class="double-line"></div>
@@ -497,6 +488,9 @@ export async function printThermalReceipt(bill: SettledBill): Promise<void> {
         <div style="display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; font-weight: 800;">
           <span>NET PAYABLE:</span>
           <span>₹${fmtBillPrice(bill.totalAmount)}</span>
+        </div>
+        <div class="text-center" style="font-size: 9.5px; color: #475569; margin-top: 2px;">
+          (Inclusive of all taxes)
         </div>
 
         ${
@@ -819,26 +813,21 @@ export function printA4Invoice(bill: SettledBill) {
           <!-- Totals Calculation -->
           <div style="display: flex; justify-content: flex-end; margin-top: 16px;">
             <div style="width: 340px;" class="summary-card">
-              ${
-                a4Summary.totalListValue > bill.subtotal
-                  ? `
-              <div style="display: flex; justify-content: space-between; padding: 4px 0; color: #64748b;">
-                <span>Total List Price (MRP):</span>
-                <span>₹${fmtBillPrice(a4Summary.totalListValue)}</span>
-              </div>`
-                  : ""
-              }
               <div style="display: flex; justify-content: space-between; padding: 4px 0;">
-                <span style="color: #64748b;">Subtotal (${bill.totalQuantity} items):</span>
-                <span style="font-weight: 600;">₹${fmtBillPrice(bill.subtotal)}</span>
+                <span style="font-weight: 600; color: #0f172a;">Subtotal (${bill.totalQuantity} items):</span>
+                <span style="font-weight: 700;">₹${fmtBillPrice(a4Summary.grossSubtotal)}</span>
               </div>
               <div style="display: flex; justify-content: space-between; padding: 4px 0; color: #15803d;">
                 <span>Item Discount:</span>
                 <span style="font-weight: 600;">${a4Summary.itemDiscountTotal > 0 ? `-₹${fmtBillPrice(a4Summary.itemDiscountTotal)}` : "₹0"}</span>
               </div>
               <div style="display: flex; justify-content: space-between; padding: 4px 0; color: #15803d;">
-                <span>Customer Discount${bill.couponCode ? ` (${escapeHtml(bill.couponCode)})` : ""}:</span>
+                <span>Customer Discount:</span>
                 <span style="font-weight: 600;">${a4Summary.customerDiscount > 0 ? `-₹${fmtBillPrice(a4Summary.customerDiscount)}` : "₹0"}</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; padding: 4px 0; color: #15803d;">
+                <span>Coupon Discount${bill.couponCode ? ` (${escapeHtml(bill.couponCode)})` : ""}:</span>
+                <span style="font-weight: 600;">${a4Summary.couponDiscount > 0 ? `-₹${fmtBillPrice(a4Summary.couponDiscount)}` : "₹0"}</span>
               </div>
               <div style="display: flex; justify-content: space-between; padding: 4px 0; color: #15803d; font-weight: 700; border-top: 1px dashed #bbf7d0; margin-top: 2px;">
                 <span>Total Discount:</span>
@@ -854,13 +843,16 @@ export function printA4Invoice(bill: SettledBill) {
               `
                   : ""
               }
-              <div style="display: flex; justify-content: space-between; padding: 4px 0;">
-                <span style="color: #64748b;">${escapeHtml(invoice.gstLabel || "GST (CGST 9% + SGST 9%)")}:</span>
-                <span>₹${fmtBillPrice(bill.taxAmount)}</span>
-              </div>
               <div style="border-top: 2px solid #cbd5e1; margin-top: 6px; padding-top: 6px; display: flex; justify-content: space-between; font-size: 16px; font-weight: 800; color: #059669;">
-                <span>Total Amount:</span>
+                <span>Net Payable:</span>
                 <span>₹${fmtBillPrice(bill.totalAmount)}</span>
+              </div>
+              <div style="text-align: right; font-size: 10px; color: #64748b; margin-top: 2px;">
+                (Inclusive of all taxes)
+              </div>
+              <div style="border-top: 1px dashed #cbd5e1; margin-top: 6px; padding-top: 6px; display: flex; justify-content: space-between; font-size: 11px;">
+                <span style="color: #64748b;">Payment Mode:</span>
+                <span style="font-weight: 700; text-transform: uppercase;">${escapeHtml(bill.paymentMethod)}</span>
               </div>
             </div>
           </div>
