@@ -745,8 +745,13 @@ class EscPosBuilder {
   }
 }
 
+function formatCleanEscValue(amount: number): string {
+  const n = Math.round((Number(amount) || 0) * 100) / 100;
+  return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, "");
+}
+
 function formatEscAmount(amount: number): string {
-  return `Rs.${(Number(amount) || 0).toFixed(2)}`;
+  return `Rs.${formatCleanEscValue(amount)}`;
 }
 
 export interface EscPosReceiptConfig {
@@ -861,13 +866,27 @@ export function buildEscPosReceipt(
       .divider("-");
   }
 
+  let totalListValue = 0;
+  let itemDiscountTotal = 0;
+
   for (const item of bill.items) {
+    const qty = Math.max(1, Number(item.quantity) || 1);
+    const saleUnit = Number(item.price) || 0;
+    const listUnit =
+      typeof item.listPrice === "number" && item.listPrice > 0 ? item.listPrice : saleUnit;
+    const effectiveList = Math.max(listUnit, saleUnit);
+    const lineDisc = Math.max(0, effectiveList - saleUnit) * qty + (Number(item.discount) || 0);
+    totalListValue += effectiveList * qty;
+    itemDiscountTotal += lineDisc;
+
     const qtyStr = String(item.quantity);
-    const rateStr = (Number(item.price) || 0).toFixed(2);
-    const amtStr = (Number(item.total) || 0).toFixed(2);
+    const rateStr = formatCleanEscValue(saleUnit);
+    const amtStr = formatCleanEscValue(Number(item.total) || 0);
+    const staffPrefix = item.employeeId ? `[${item.employeeId}] ` : "";
+    const rawTitle = `${staffPrefix}${item.title || "Item"}`;
 
     if (cols >= 48) {
-      const title = sanitizeAscii(item.title || "Item");
+      const title = sanitizeAscii(rawTitle);
       if (title.length <= 24) {
         const line =
           title.padEnd(25, " ") +
@@ -884,25 +903,36 @@ export function buildEscPosReceipt(
             amtStr.padStart(10, " ")
         );
       }
-      const metaParts: string[] = [];
+      const metaParts: string[] = [
+        `MRP:Rs.${formatCleanEscValue(listUnit)}`,
+        `Disc:-Rs.${formatCleanEscValue(lineDisc)}`,
+      ];
       if (cfg.showItemBarcode && item.barcode) metaParts.push(`BC:${item.barcode}`);
-      if (cfg.showStaffName) metaParts.push(`Staff:${item.employeeName || "General"}`);
-      if (metaParts.length > 0) {
-        b.wrapText(`  ${metaParts.join(" ")}`);
-      }
+      b.wrapText(`  ${metaParts.join(" ")}`);
     } else {
-      b.wrapText(item.title || "Item");
+      b.wrapText(sanitizeAscii(rawTitle));
       b.pair(`  ${qtyStr} x ${rateStr}`, amtStr);
+      b.wrapText(
+        `  MRP:Rs.${formatCleanEscValue(listUnit)} Disc:-Rs.${formatCleanEscValue(lineDisc)}`
+      );
     }
   }
 
-  b.divider("-")
-    .pair("Items / Qty:", `${bill.itemCount} Items / ${bill.totalQuantity} Pcs`)
-    .pair("Subtotal:", formatEscAmount(bill.subtotal));
+  const customerDiscount = Number(bill.discountAmount) || 0;
+  const totalDiscount = itemDiscountTotal + customerDiscount;
 
-  if (bill.discountAmount > 0) {
-    b.pair(`Discount (${bill.couponCode || "Applied"}):`, `-${formatEscAmount(bill.discountAmount)}`);
+  b.divider("-")
+    .pair("Items / Qty:", `${bill.itemCount} Items / ${bill.totalQuantity} Pcs`);
+  if (totalListValue > bill.subtotal) {
+    b.pair("Total List (MRP):", formatEscAmount(totalListValue));
   }
+  b.pair("Subtotal:", formatEscAmount(bill.subtotal))
+    .pair("Item Discount:", itemDiscountTotal > 0 ? `-${formatEscAmount(itemDiscountTotal)}` : "Rs.0")
+    .pair(
+      `Customer Disc${bill.couponCode ? ` (${bill.couponCode})` : ""}:`,
+      customerDiscount > 0 ? `-${formatEscAmount(customerDiscount)}` : "Rs.0"
+    )
+    .pair("Total Discount:", totalDiscount > 0 ? `-${formatEscAmount(totalDiscount)}` : "Rs.0");
 
   if ((bill.exchangeAmount || 0) > 0) {
     b.pair(

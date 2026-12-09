@@ -123,6 +123,7 @@ interface BluetoothManagerLike {
     filters?: Array<Record<string, unknown>>;
     optionalServices?: string[];
   }): Promise<BluetoothDeviceLike>;
+  getDevices?(): Promise<BluetoothDeviceLike[]>;
 }
 
 type NavigatorBarcodeHardware = Navigator & {
@@ -160,8 +161,13 @@ interface BarcodeStoredPrefs {
   stickerWidthMm: number;
   stickerHeightMm: number;
   gapMm: number;
+  lastMethod?: BarcodeConnectionMethod;
   lastUsbVendorId?: number;
   lastUsbProductId?: number;
+  lastSerialVendorId?: number;
+  lastSerialProductId?: number;
+  lastBluetoothId?: string;
+  lastBluetoothName?: string;
 }
 
 const DEFAULT_PREFS: BarcodeStoredPrefs = {
@@ -209,10 +215,24 @@ function loadPrefs(): BarcodeStoredPrefs {
           : 25,
       gapMm:
         typeof parsed.gapMm === "number" ? Math.max(1, Math.min(15, parsed.gapMm)) : 3,
+      lastMethod:
+        parsed.lastMethod === "webusb" ||
+        parsed.lastMethod === "webserial" ||
+        parsed.lastMethod === "bluetooth"
+          ? parsed.lastMethod
+          : undefined,
       lastUsbVendorId:
         typeof parsed.lastUsbVendorId === "number" ? parsed.lastUsbVendorId : undefined,
       lastUsbProductId:
         typeof parsed.lastUsbProductId === "number" ? parsed.lastUsbProductId : undefined,
+      lastSerialVendorId:
+        typeof parsed.lastSerialVendorId === "number" ? parsed.lastSerialVendorId : undefined,
+      lastSerialProductId:
+        typeof parsed.lastSerialProductId === "number" ? parsed.lastSerialProductId : undefined,
+      lastBluetoothId:
+        typeof parsed.lastBluetoothId === "string" ? parsed.lastBluetoothId : undefined,
+      lastBluetoothName:
+        typeof parsed.lastBluetoothName === "string" ? parsed.lastBluetoothName : undefined,
     };
   } catch {
     return { ...DEFAULT_PREFS };
@@ -258,7 +278,7 @@ let bcBleDevice: BluetoothDeviceLike | null = null;
 let bcBleChar: BluetoothCharacteristicLike | null = null;
 
 let bcDisconnectBound = false;
-let bcAutoReconnectTried = false;
+let bcAutoReconnectInFlight: Promise<void> | null = null;
 
 const listeners = new Set<(s: BarcodePrinterState) => void>();
 
@@ -411,6 +431,7 @@ async function openAndClaimBarcodeUsb(device: USBDeviceLike): Promise<void> {
       .padStart(4, "0")})`;
 
   savePrefs({
+    lastMethod: "webusb",
     lastUsbVendorId: device.vendorId,
     lastUsbProductId: device.productId,
   });
@@ -427,28 +448,201 @@ async function openAndClaimBarcodeUsb(device: USBDeviceLike): Promise<void> {
   });
 }
 
-export async function tryAutoReconnectBarcodePrinter(): Promise<void> {
-  if (bcAutoReconnectTried || barcodeState.isConnected || !isBarcodeUsbSupported()) {
-    return;
+async function openAndClaimBarcodeSerial(port: SerialPortLike): Promise<void> {
+  await disconnectBarcodePrinter(true);
+  if (!port.writable) {
+    await port.open({ baudRate: barcodeState.serialBaudRate || 9600 });
   }
-  bcAutoReconnectTried = true;
 
-  const prefs = loadPrefs();
-  if (!prefs.lastUsbVendorId || !prefs.lastUsbProductId) return;
+  bcSerialPort = port;
+  const info = port.getInfo?.();
+  savePrefs({
+    lastMethod: "webserial",
+    lastSerialVendorId: info?.usbVendorId,
+    lastSerialProductId: info?.usbProductId,
+  });
 
-  try {
-    const usb = (navigator as NavigatorBarcodeHardware).usb;
-    if (!usb) return;
-    const devices = await usb.getDevices();
-    const matched = devices.find(
-      (d) => d.vendorId === prefs.lastUsbVendorId && d.productId === prefs.lastUsbProductId
-    );
-    if (matched) {
-      await openAndClaimBarcodeUsb(matched);
+  const name = info?.usbVendorId
+    ? `USB Serial Printer (VID:${info.usbVendorId.toString(16).toUpperCase()})`
+    : "USB Serial Barcode Printer (COM)";
+
+  updateBarcodeState({
+    isConnected: true,
+    isConnecting: false,
+    method: "webserial",
+    deviceName: name,
+    deviceDetails: `Web Serial • ${barcodeState.serialBaudRate || 9600} baud`,
+    lastError: null,
+  });
+}
+
+async function openAndClaimBarcodeBluetooth(device: BluetoothDeviceLike): Promise<void> {
+  if (!device.gatt) {
+    throw new Error("Selected Bluetooth barcode printer has no GATT service.");
+  }
+
+  await disconnectBarcodePrinter(true);
+  const server = device.gatt.connected ? device.gatt : await device.gatt.connect();
+  const services = await server.getPrimaryServices();
+
+  const writableChars: Array<{ serviceUuid: string; char: BluetoothCharacteristicLike }> = [];
+  for (const srv of services) {
+    try {
+      const chars = await srv.getCharacteristics();
+      for (const ch of chars) {
+        if (ch.properties.write || ch.properties.writeWithoutResponse) {
+          writableChars.push({ serviceUuid: srv.uuid, char: ch });
+        }
+      }
+    } catch {
+      // Skip locked services
     }
-  } catch {
-    // Silent best-effort auto reconnect
   }
+
+  let chosen = writableChars.find((entry) =>
+    PREFERRED_BLE_CHARS.includes(entry.char.uuid.toLowerCase())
+  );
+  if (!chosen && writableChars.length > 0) {
+    chosen = writableChars[0];
+  }
+  if (!chosen) {
+    server.disconnect();
+    throw new Error("No printable BLE characteristic found on this Bluetooth label printer.");
+  }
+
+  bcBleDevice = device;
+  bcBleChar = chosen.char;
+
+  device.addEventListener("gattserverdisconnected", () => {
+    if (bcBleDevice === device) {
+      bcBleDevice = null;
+      bcBleChar = null;
+      updateBarcodeState({
+        isConnected: false,
+        method: null,
+        deviceName: "",
+        deviceDetails: "",
+        lastError: "Bluetooth barcode printer disconnected.",
+      });
+    }
+  });
+
+  const name = device.name?.trim() || `BLE Label Printer (${device.id.slice(0, 6)})`;
+  savePrefs({
+    lastMethod: "bluetooth",
+    lastBluetoothId: device.id,
+    lastBluetoothName: name,
+  });
+
+  updateBarcodeState({
+    isConnected: true,
+    isConnecting: false,
+    method: "bluetooth",
+    deviceName: name,
+    deviceDetails: `Web Bluetooth • Service ${chosen.serviceUuid.slice(0, 8)}`,
+    lastError: null,
+  });
+}
+
+export async function tryAutoReconnectBarcodePrinter(): Promise<void> {
+  if (isBarcodePrinterConnected()) return;
+  if (bcAutoReconnectInFlight) return bcAutoReconnectInFlight;
+
+  const runReconnect = async () => {
+    const prefs = loadPrefs();
+    const tryUsb = async () => {
+      if (!isBarcodeUsbSupported()) return false;
+      try {
+        const usb = (navigator as NavigatorBarcodeHardware).usb;
+        if (!usb) return false;
+        const devices = await usb.getDevices();
+        const matched =
+          (prefs.lastUsbVendorId && prefs.lastUsbProductId
+            ? devices.find(
+                (d) =>
+                  d.vendorId === prefs.lastUsbVendorId &&
+                  d.productId === prefs.lastUsbProductId
+              )
+            : undefined) || (prefs.lastMethod === "webusb" ? devices[0] : undefined);
+        if (matched) {
+          await openAndClaimBarcodeUsb(matched);
+          return true;
+        }
+      } catch {
+        // Silent best-effort auto reconnect
+      }
+      return false;
+    };
+
+    const trySerial = async () => {
+      if (!isBarcodeSerialSupported()) return false;
+      try {
+        const serial = (navigator as NavigatorBarcodeHardware).serial;
+        if (!serial) return false;
+        const ports = await serial.getPorts();
+        const matched =
+          (prefs.lastSerialVendorId
+            ? ports.find((p) => {
+                const info = p.getInfo?.();
+                return (
+                  info?.usbVendorId === prefs.lastSerialVendorId &&
+                  (!prefs.lastSerialProductId ||
+                    info?.usbProductId === prefs.lastSerialProductId)
+                );
+              })
+            : undefined) || (prefs.lastMethod === "webserial" ? ports[0] : undefined);
+        if (matched) {
+          await openAndClaimBarcodeSerial(matched);
+          return true;
+        }
+      } catch {
+        // Silent best-effort auto reconnect
+      }
+      return false;
+    };
+
+    const tryBluetooth = async () => {
+      if (!isBarcodeBluetoothSupported()) return false;
+      try {
+        const bt = (navigator as NavigatorBarcodeHardware).bluetooth;
+        if (!bt?.getDevices) return false;
+        const devices = await bt.getDevices();
+        const matched =
+          (prefs.lastBluetoothId
+            ? devices.find((d) => d.id === prefs.lastBluetoothId)
+            : undefined) ||
+          (prefs.lastBluetoothName
+            ? devices.find((d) => d.name === prefs.lastBluetoothName)
+            : undefined) ||
+          (prefs.lastMethod === "bluetooth" ? devices[0] : undefined);
+        if (matched) {
+          await openAndClaimBarcodeBluetooth(matched);
+          return true;
+        }
+      } catch {
+        // Silent best-effort auto reconnect
+      }
+      return false;
+    };
+
+    const orderedAttempts =
+      prefs.lastMethod === "webserial"
+        ? [trySerial, tryUsb, tryBluetooth]
+        : prefs.lastMethod === "bluetooth"
+          ? [tryBluetooth, trySerial, tryUsb]
+          : [tryUsb, trySerial, tryBluetooth];
+
+    for (const attempt of orderedAttempts) {
+      if (isBarcodePrinterConnected()) break;
+      const connected = await attempt();
+      if (connected) break;
+    }
+  };
+
+  bcAutoReconnectInFlight = runReconnect().finally(() => {
+    bcAutoReconnectInFlight = null;
+  });
+  return bcAutoReconnectInFlight;
 }
 
 export async function connectBarcodeUsb(): Promise<BarcodePrinterState> {
@@ -493,23 +687,7 @@ export async function connectBarcodeSerial(): Promise<BarcodePrinterState> {
   updateBarcodeState({ isConnecting: true, lastError: null });
   try {
     const port = await serial.requestPort();
-    await disconnectBarcodePrinter(true);
-    await port.open({ baudRate: barcodeState.serialBaudRate || 9600 });
-
-    bcSerialPort = port;
-    const info = port.getInfo?.();
-    const name = info?.usbVendorId
-      ? `USB Serial Printer (VID:${info.usbVendorId.toString(16).toUpperCase()})`
-      : "USB Serial Barcode Printer (COM)";
-
-    updateBarcodeState({
-      isConnected: true,
-      isConnecting: false,
-      method: "webserial",
-      deviceName: name,
-      deviceDetails: `Web Serial • ${barcodeState.serialBaudRate || 9600} baud`,
-      lastError: null,
-    });
+    await openAndClaimBarcodeSerial(port);
     return barcodeState;
   } catch (err) {
     const raw = err instanceof Error ? err.message : String(err);
@@ -535,65 +713,7 @@ export async function connectBarcodeBluetooth(): Promise<BarcodePrinterState> {
       acceptAllDevices: true,
       optionalServices: COMMON_BLE_LABEL_SERVICES,
     });
-    if (!device.gatt) {
-      throw new Error("Selected Bluetooth barcode printer has no GATT service.");
-    }
-
-    await disconnectBarcodePrinter(true);
-    const server = await device.gatt.connect();
-    const services = await server.getPrimaryServices();
-
-    const writableChars: Array<{ serviceUuid: string; char: BluetoothCharacteristicLike }> = [];
-    for (const srv of services) {
-      try {
-        const chars = await srv.getCharacteristics();
-        for (const ch of chars) {
-          if (ch.properties.write || ch.properties.writeWithoutResponse) {
-            writableChars.push({ serviceUuid: srv.uuid, char: ch });
-          }
-        }
-      } catch {
-        // Skip locked services
-      }
-    }
-
-    let chosen = writableChars.find((entry) =>
-      PREFERRED_BLE_CHARS.includes(entry.char.uuid.toLowerCase())
-    );
-    if (!chosen && writableChars.length > 0) {
-      chosen = writableChars[0];
-    }
-    if (!chosen) {
-      server.disconnect();
-      throw new Error("No printable BLE characteristic found on this Bluetooth label printer.");
-    }
-
-    bcBleDevice = device;
-    bcBleChar = chosen.char;
-
-    device.addEventListener("gattserverdisconnected", () => {
-      if (bcBleDevice === device) {
-        bcBleDevice = null;
-        bcBleChar = null;
-        updateBarcodeState({
-          isConnected: false,
-          method: null,
-          deviceName: "",
-          deviceDetails: "",
-          lastError: "Bluetooth barcode printer disconnected.",
-        });
-      }
-    });
-
-    const name = device.name?.trim() || `BLE Label Printer (${device.id.slice(0, 6)})`;
-    updateBarcodeState({
-      isConnected: true,
-      isConnecting: false,
-      method: "bluetooth",
-      deviceName: name,
-      deviceDetails: `Web Bluetooth • Service ${chosen.serviceUuid.slice(0, 8)}`,
-      lastError: null,
-    });
+    await openAndClaimBarcodeBluetooth(device);
     return barcodeState;
   } catch (err) {
     const raw = err instanceof Error ? err.message : String(err);
@@ -649,7 +769,15 @@ export async function disconnectBarcodePrinter(silent = false): Promise<void> {
   }
 
   if (!silent) {
-    savePrefs({ lastUsbVendorId: undefined, lastUsbProductId: undefined });
+    savePrefs({
+      lastMethod: undefined,
+      lastUsbVendorId: undefined,
+      lastUsbProductId: undefined,
+      lastSerialVendorId: undefined,
+      lastSerialProductId: undefined,
+      lastBluetoothId: undefined,
+      lastBluetoothName: undefined,
+    });
   }
 
   updateBarcodeState({

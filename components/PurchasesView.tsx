@@ -103,6 +103,7 @@ export interface PurchaseEntryRecord {
 interface ProductDropdownItem {
   id: string;
   sku: string;
+  shortcode?: string;
   name: string;
   categoryId: string;
   categoryName: string;
@@ -302,6 +303,7 @@ export default function PurchasesView() {
             return {
               id: d.id,
               sku: String(data.sku || ""),
+              shortcode: String(data.shortcode || ""),
               name: String(data.name || data.title || "Untitled Product"),
               categoryId: String(data.categoryId || ""),
               categoryName: String(data.categoryName || "General"),
@@ -780,6 +782,9 @@ export default function PurchasesView() {
   const printPurchaseStickers = useCallback(
     async (rec: PurchaseEntryRecord, closePromptAfter = false, overrideLayoutId?: string) => {
       if (!isBarcodePrinterConnected()) {
+        await tryAutoReconnectBarcodePrinter();
+      }
+      if (!isBarcodePrinterConnected()) {
         setOpenedPrinterFromPrintPrompt(closePromptAfter);
         setIsPrinterModalOpen(true);
         setToast({ type: "info", message: "Connect your Barcode Sticker Printer first." });
@@ -1078,11 +1083,14 @@ export default function PurchasesView() {
 
   const productOptions: DropdownOption[] = useMemo(
     () =>
-      products.map((p) => ({
-        value: p.id,
-        label: p.sku ? `${p.sku} — ${p.name}` : p.name,
-        sublabel: p.categoryName,
-      })),
+      products.map((p) => {
+        const codePart = [p.shortcode, p.sku].filter(Boolean).join(" / ");
+        return {
+          value: p.id,
+          label: codePart ? `${codePart} — ${p.name}` : p.name,
+          sublabel: p.categoryName,
+        };
+      }),
     [products]
   );
 

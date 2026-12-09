@@ -71,7 +71,7 @@ export default function StoreRequestsView() {
     Array<{ productId: string; productTitle: string; barcode?: string; quantity: number }>
   >([]);
   const [catalogProducts, setCatalogProducts] = useState<
-    Array<{ id: string; title: string; barcode?: string }>
+    Array<{ id: string; title: string; sku?: string; shortcode?: string; barcode?: string }>
   >([]);
   const [savingRequest, setSavingRequest] = useState<boolean>(false);
 
@@ -110,12 +110,14 @@ export default function StoreRequestsView() {
     async function loadCatalog() {
       try {
         const snap = await getDocs(query(collection(db, "products"), limit(50)));
-        const list: Array<{ id: string; title: string; barcode?: string }> = [];
+        const list: Array<{ id: string; title: string; sku?: string; shortcode?: string; barcode?: string }> = [];
         snap.forEach((d) => {
           const data = d.data();
           list.push({
             id: d.id,
-            title: data.title || "Untitled Product",
+            title: data.name || data.title || "Untitled Product",
+            sku: data.sku || "",
+            shortcode: data.shortcode || "",
             barcode: data.barcode || "",
           });
         });
@@ -746,11 +748,14 @@ export default function StoreRequestsView() {
                             }
                           }}
                           searchPlaceholder="Search product or barcode..."
-                          options={catalogProducts.map((p) => ({
-                            value: p.id,
-                            label: p.title,
-                            sublabel: p.barcode ? `BC: ${p.barcode}` : undefined,
-                          }))}
+                          options={catalogProducts.map((p) => {
+                            const codePart = [p.shortcode, p.sku].filter(Boolean).join(" / ");
+                            return {
+                              value: p.id,
+                              label: codePart ? `${codePart} — ${p.title}` : p.title,
+                              sublabel: p.barcode ? `BC: ${p.barcode}` : undefined,
+                            };
+                          })}
                         />
                         <input
                           type="number"

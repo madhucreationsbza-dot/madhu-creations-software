@@ -5,15 +5,18 @@ import Link from "next/link";
 import { 
   collection, 
   getDocs, 
+  getDoc,
   query, 
   orderBy, 
   doc, 
   deleteDoc, 
-  updateDoc 
+  updateDoc,
+  increment,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import Toast, { type ToastMessage } from "@/components/Toast";
-import { SettledBill, formatCurrency } from "@/lib/salesTypes";
+import { SettledBill, formatCleanNumber, formatCurrency } from "@/lib/salesTypes";
+import { releaseSoldBarcodesToAvailable } from "@/lib/barcodeIndex";
 import { printThermalReceipt, printA4Invoice } from "@/lib/printReceipt";
 import { useAuth } from "@/components/AuthContext";
 import SearchableDropdown from "@/components/SearchableDropdown";
@@ -127,9 +130,55 @@ export default function SalesManagerView() {
 
     setDeletingId(billId);
     try {
+      const existingBill =
+        bills.find((b) => b.id === billId) ||
+        (await getDoc(doc(db, "sales", billId)).then((s) =>
+          s.exists() ? ({ id: s.id, ...s.data() } as SettledBill) : null
+        ));
+
       await deleteDoc(doc(db, "sales", billId));
+
+      // Restore all sold unique barcodes back to Available + restore product stock
+      if (existingBill && Array.isArray(existingBill.items)) {
+        const barcodesToRelease: string[] = [];
+        const qtyRestoreByProduct = new Map<string, number>();
+
+        for (const item of existingBill.items) {
+          if (Array.isArray(item.scannedBarcodes) && item.scannedBarcodes.length > 0) {
+            barcodesToRelease.push(...item.scannedBarcodes);
+          } else if (
+            item.barcode &&
+            item.barcode.trim().toUpperCase() !== (item.shortcode || "").trim().toUpperCase()
+          ) {
+            barcodesToRelease.push(item.barcode.trim());
+          }
+          if (item.productId) {
+            qtyRestoreByProduct.set(
+              item.productId,
+              (qtyRestoreByProduct.get(item.productId) || 0) + (Number(item.quantity) || 1)
+            );
+          }
+        }
+
+        if (barcodesToRelease.length > 0) {
+          await releaseSoldBarcodesToAvailable(db, barcodesToRelease).catch((e) =>
+            console.warn("Could not release barcodes on bill delete:", e)
+          );
+        }
+
+        for (const [productId, restoreQty] of qtyRestoreByProduct.entries()) {
+          await updateDoc(doc(db, "products", productId), {
+            totalStock: increment(restoreQty),
+            updatedAt: new Date().toISOString(),
+          }).catch(() => {});
+        }
+      }
+
       setBills(bills.filter((b) => b.id !== billId));
-      setToast({ type: "success", message: `Bill ${billNo} deleted successfully.` });
+      setToast({
+        type: "success",
+        message: `Bill ${billNo} deleted & its barcodes are now Available again.`,
+      });
     } catch (err) {
       console.error("Error deleting bill:", err);
       setToast({ type: "error", message: "Failed to delete bill." });
@@ -672,47 +721,80 @@ export default function SalesManagerView() {
                     <thead className="bg-zinc-100 text-[10px] uppercase font-semibold text-zinc-600">
                       <tr>
                         <th className="p-2">Item</th>
-                        <th className="p-2">Attributed Staff</th>
+                        <th className="p-2">Staff</th>
                         <th className="p-2 text-center">Qty</th>
+                        <th className="p-2 text-right">MRP</th>
                         <th className="p-2 text-right">Rate</th>
+                        <th className="p-2 text-right">Disc</th>
                         <th className="p-2 text-right">Total</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-200">
-                      {viewingBill.items?.map((item) => (
-                        <tr key={item.id}>
-                          <td className="p-2">
-                            <div className="font-semibold text-zinc-900">{item.title}</div>
-                            <div className="text-[10px] text-zinc-400 font-mono">BC: {item.barcode || "—"}</div>
-                          </td>
-                          <td className="p-2">
-                            <span className="rounded bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
-                              {item.employeeName} ({item.employeeId})
-                            </span>
-                          </td>
-                          <td className="p-2 text-center font-mono">{item.quantity}</td>
-                          <td className="p-2 text-right font-mono">₹{item.price.toFixed(2)}</td>
-                          <td className="p-2 text-right font-mono font-bold">₹{item.total.toFixed(2)}</td>
-                        </tr>
-                      ))}
+                      {viewingBill.items?.map((item) => {
+                        const qty = Math.max(1, Number(item.quantity) || 1);
+                        const listUnit =
+                          typeof item.listPrice === "number" && item.listPrice > 0
+                            ? item.listPrice
+                            : item.price;
+                        const itemDisc =
+                          Math.max(0, listUnit - item.price) * qty + (Number(item.discount) || 0);
+                        return (
+                          <tr key={item.id}>
+                            <td className="p-2">
+                              <div className="font-semibold text-zinc-900">
+                                {item.employeeId ? `[${item.employeeId}] ` : ""}
+                                {item.title}
+                              </div>
+                              <div className="text-[10px] text-zinc-400 font-mono">BC: {item.barcode || "—"}</div>
+                            </td>
+                            <td className="p-2">
+                              <span className="rounded bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-mono font-semibold text-emerald-800">
+                                {item.employeeId || "—"}
+                              </span>
+                            </td>
+                            <td className="p-2 text-center font-mono">{item.quantity}</td>
+                            <td className="p-2 text-right font-mono text-zinc-500">₹{formatCleanNumber(listUnit)}</td>
+                            <td className="p-2 text-right font-mono">₹{formatCleanNumber(item.price)}</td>
+                            <td className="p-2 text-right font-mono text-emerald-700">
+                              {itemDisc > 0 ? `-₹${formatCleanNumber(itemDisc)}` : "₹0"}
+                            </td>
+                            <td className="p-2 text-right font-mono font-bold">₹{formatCleanNumber(item.total)}</td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
               </div>
 
               {/* Total Calculation */}
-              <div className="p-3 rounded-xl border border-zinc-200 bg-zinc-50 space-y-1 text-right">
-                <div className="text-zinc-600">Subtotal: ₹{viewingBill.subtotal?.toFixed(2)}</div>
-                {viewingBill.discountAmount > 0 && (
-                  <div className="text-emerald-700">
-                    Discount ({viewingBill.couponCode || "Coupon"}): -₹{viewingBill.discountAmount.toFixed(2)}
+              {(() => {
+                const itemDiscTotal = (viewingBill.items || []).reduce((acc, it) => {
+                  const q = Math.max(1, Number(it.quantity) || 1);
+                  const lu = typeof it.listPrice === "number" && it.listPrice > it.price ? it.listPrice : it.price;
+                  return acc + Math.max(0, lu - it.price) * q + (Number(it.discount) || 0);
+                }, 0);
+                const custDisc = Number(viewingBill.discountAmount) || 0;
+                const totalDisc = itemDiscTotal + custDisc;
+                return (
+                  <div className="p-3 rounded-xl border border-zinc-200 bg-zinc-50 space-y-1 text-right">
+                    <div className="text-zinc-600">Subtotal: ₹{formatCleanNumber(viewingBill.subtotal || 0)}</div>
+                    <div className="text-emerald-700">
+                      Item Discount: {itemDiscTotal > 0 ? `-₹${formatCleanNumber(itemDiscTotal)}` : "₹0"}
+                    </div>
+                    <div className="text-emerald-700">
+                      Customer Discount ({viewingBill.couponCode || "Coupon"}): {custDisc > 0 ? `-₹${formatCleanNumber(custDisc)}` : "₹0"}
+                    </div>
+                    <div className="text-emerald-800 font-semibold">
+                      Total Discount: {totalDisc > 0 ? `-₹${formatCleanNumber(totalDisc)}` : "₹0"}
+                    </div>
+                    <div className="text-zinc-500">GST (5% Inclusive): ₹{formatCleanNumber(viewingBill.taxAmount || 0)}</div>
+                    <div className="text-base font-extrabold text-emerald-800 pt-1 border-t border-zinc-200">
+                      Total Paid: {formatCurrency(viewingBill.totalAmount)}
+                    </div>
                   </div>
-                )}
-                <div className="text-zinc-500">GST (5% Inclusive): ₹{viewingBill.taxAmount?.toFixed(2)}</div>
-                <div className="text-base font-extrabold text-emerald-800 pt-1 border-t border-zinc-200">
-                  Total Paid: {formatCurrency(viewingBill.totalAmount)}
-                </div>
-              </div>
+                );
+              })()}
             </div>
 
             <div className="p-4 border-t border-zinc-200 bg-zinc-50 flex justify-end gap-2">

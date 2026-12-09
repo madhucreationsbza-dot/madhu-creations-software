@@ -16,7 +16,11 @@ import {
 import { db } from "@/lib/firebase";
 import { getStoreSettings } from "@/lib/storeSettings";
 import { allocateSingleDailyId } from "@/lib/dailySequence";
-import { getBarcodeDocId, type BarcodeIndexEntry } from "@/lib/barcodeIndex";
+import {
+  getBarcodeDocId,
+  releaseSoldBarcodesToAvailable,
+  type BarcodeIndexEntry,
+} from "@/lib/barcodeIndex";
 import { sanitizeForFirestore } from "@/lib/salesTypes";
 
 export interface ReturnExchangeLineItem {
@@ -508,11 +512,15 @@ export async function releaseBarcodeFromUsedLedger(
   const code = rawCode.trim();
   if (!code) return false;
 
-  const safeDocId = code.replace(/\//g, "_");
+  const safeDocId = getBarcodeDocId(code);
   try {
-    await deleteDoc(doc(db, "used_barcodes", safeDocId));
+    await releaseSoldBarcodesToAvailable(db, [code]);
   } catch {
-    // Doc may not exist
+    try {
+      await deleteDoc(doc(db, "used_barcodes", safeDocId));
+    } catch {
+      // Doc may not exist
+    }
   }
 
   if (purchaseId) {
@@ -521,22 +529,6 @@ export async function releaseBarcodeFromUsedLedger(
         usedBarcodes: arrayRemove(code),
         updatedAt: new Date().toISOString(),
       });
-    } catch {
-      // Non-blocking
-    }
-  } else {
-    try {
-      const purSnap = await getDocs(
-        query(collection(db, "purchases"), where("barcodes", "array-contains", code), limit(5))
-      );
-      await Promise.all(
-        purSnap.docs.map((d) =>
-          updateDoc(doc(db, "purchases", d.id), {
-            usedBarcodes: arrayRemove(code),
-            updatedAt: new Date().toISOString(),
-          }).catch(() => {})
-        )
-      );
     } catch {
       // Non-blocking
     }

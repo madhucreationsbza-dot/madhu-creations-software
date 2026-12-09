@@ -26,7 +26,12 @@ import { useAuth } from "@/components/AuthContext";
 import type { DiscountItem } from "@/components/DiscountManagerView";
 import type { EmployeeItem } from "@/components/EmployeesView";
 import type { ProductItem } from "@/components/ProductsView";
-import { getBarcodeDocId, type BarcodeIndexEntry } from "@/lib/barcodeIndex";
+import {
+  getBarcodeDocId,
+  releaseReservedBarcodes,
+  reserveBarcodesInPos,
+  type BarcodeIndexEntry,
+} from "@/lib/barcodeIndex";
 import type { PurchaseEntryRecord } from "@/components/PurchasesView";
 import { 
   PosCartItem, 
@@ -34,6 +39,7 @@ import {
   SettledBill, 
   PaymentSplit, 
   generateDailyBillNumber, 
+  formatCleanNumber,
   formatCurrency,
   sanitizeForFirestore
 } from "@/lib/salesTypes";
@@ -143,6 +149,7 @@ export default function PosBillingView() {
   const barcodeInputRef = useRef<HTMLInputElement>(null);
   const productSearchInputRef = useRef<HTMLInputElement>(null);
   const customerSearchInputRef = useRef<HTMLInputElement>(null);
+  const pendingAmountQtyRef = useRef<HTMLInputElement>(null);
   const shortcutHandlersRef = useRef<{
     handleSettle: () => void;
     handleDraft: () => void;
@@ -512,6 +519,17 @@ export default function PosBillingView() {
       return [newItem, ...prev];
     });
 
+    if (trackUniqueBarcode && cleanScanned) {
+      void reserveBarcodesInPos(db, [
+        {
+          barcode: cleanScanned,
+          productId: normProductId,
+          productTitle: itemTitle,
+          shortcode: normShortcode,
+        },
+      ]).catch(() => {});
+    }
+
     playScanBeep("success");
     setLastCameraScan(`${itemTitle} (${cleanScanned})`);
     setToast({
@@ -609,6 +627,17 @@ export default function PosBillingView() {
       return [newItem, ...prev];
     });
 
+    if (cleanScanned) {
+      void reserveBarcodesInPos(db, [
+        {
+          barcode: cleanScanned,
+          productId: product.id,
+          productTitle: displayName,
+          shortcode: normShortcode,
+        },
+      ]).catch(() => {});
+    }
+
     playScanBeep("success");
     setLastCameraScan(displayName);
     setToast({
@@ -618,6 +647,7 @@ export default function PosBillingView() {
     setBarcodeInput("");
     setProductSearchQuery("");
     setShowProductDropdown(false);
+    setPendingAmountProduct(null);
   };
 
   const openAmountPromptForProduct = (product: ProductItem) => {
@@ -654,14 +684,15 @@ export default function PosBillingView() {
       return;
     }
 
-    // Live check in Firestore used_barcodes + O(1) barcode_index in parallel
+    // Live check in Firestore used_barcodes (Sold), reserved_barcodes (Reserved in POS), & O(1) barcode_index in parallel
     setScanningBarcode(true);
     try {
       const safeDocId = getBarcodeDocId(code);
       const cachedInMap = barcodeMapRef.current.get(codeLower);
 
-      const [usedSnap, indexSnap] = await Promise.all([
+      const [usedSnap, reservedSnap, indexSnap] = await Promise.all([
         getDoc(doc(db, "used_barcodes", safeDocId)),
+        getDoc(doc(db, "reserved_barcodes", safeDocId)),
         cachedInMap ? Promise.resolve(null) : getDoc(doc(db, "barcode_index", safeDocId)),
       ]);
 
@@ -672,7 +703,16 @@ export default function PosBillingView() {
         playScanBeep("error");
         setToast({
           type: "error",
-          message: `Barcode (${code}) is already USED${priorBill ? ` in Bill ${priorBill}` : ""} — never usable again!`,
+          message: `Barcode (${code}) is already SOLD${priorBill ? ` in Bill ${priorBill}` : ""} — never usable again!`,
+        });
+        setBarcodeInput("");
+        return;
+      }
+      if (reservedSnap.exists()) {
+        playScanBeep("error");
+        setToast({
+          type: "error",
+          message: `Barcode (${code}) is currently RESERVED in POS — remove it from active POS before rescanning!`,
         });
         setBarcodeInput("");
         return;
@@ -899,11 +939,34 @@ export default function PosBillingView() {
     };
   }, [cameraScannerOpen]);
 
-  // Update item quantity
+  // Collect tracked unique barcodes from one or more cart items
+  const collectBarcodesFromItems = (itemsList: PosCartItem[]): string[] => {
+    const out: string[] = [];
+    for (const item of itemsList) {
+      if (Array.isArray(item.scannedBarcodes) && item.scannedBarcodes.length > 0) {
+        out.push(...item.scannedBarcodes);
+      } else if (
+        item.barcode &&
+        item.barcode.trim().toUpperCase() !== (item.shortcode || "").trim().toUpperCase()
+      ) {
+        out.push(item.barcode.trim());
+      }
+    }
+    return out;
+  };
+
+  // Update item quantity (releasing excess barcodes from Reserved in POS when reduced)
   const handleUpdateQuantity = (lineId: string, newQty: number) => {
     if (newQty <= 0) {
       handleRemoveItem(lineId);
       return;
+    }
+    const targetItem = cartItems.find((item) => item.id === lineId);
+    if (targetItem && Array.isArray(targetItem.scannedBarcodes) && newQty < targetItem.scannedBarcodes.length) {
+      const removedCodes = targetItem.scannedBarcodes.slice(newQty);
+      if (removedCodes.length > 0) {
+        void releaseReservedBarcodes(db, removedCodes).catch(() => {});
+      }
     }
     setCartItems(
       cartItems.map((item) =>
@@ -921,8 +984,15 @@ export default function PosBillingView() {
     );
   };
 
-  // Remove item
+  // Remove item and release its POS-reserved barcodes back to Available
   const handleRemoveItem = (lineId: string) => {
+    const targetItem = cartItems.find((item) => item.id === lineId);
+    if (targetItem) {
+      const codesToRelease = collectBarcodesFromItems([targetItem]);
+      if (codesToRelease.length > 0) {
+        void releaseReservedBarcodes(db, codesToRelease).catch(() => {});
+      }
+    }
     setCartItems(cartItems.filter((item) => item.id !== lineId));
   };
 
@@ -1233,8 +1303,15 @@ export default function PosBillingView() {
     setToast({ type: "info", message: `Resumed parked bill ${draft.id}` });
   };
 
-  // Discard draft
+  // Discard draft and release any POS-reserved barcodes back to Available
   const handleDiscardDraft = (draftId: string) => {
+    const targetDraft = draftedBills.find((d) => d.id === draftId);
+    if (targetDraft && Array.isArray(targetDraft.items)) {
+      const codesToRelease = collectBarcodesFromItems(targetDraft.items);
+      if (codesToRelease.length > 0) {
+        void releaseReservedBarcodes(db, codesToRelease).catch(() => {});
+      }
+    }
     const updated = draftedBills.filter((d) => d.id !== draftId);
     saveDraftsToStorage(updated);
     if (activeDraftId === draftId) {
@@ -1460,7 +1537,8 @@ export default function PosBillingView() {
           const purUpdates = new Map<string, string[]>();
 
           for (const rec of usedRecords) {
-            const safeDocId = rec.barcode.replace(/\//g, "_");
+            const safeDocId = getBarcodeDocId(rec.barcode);
+            batch.delete(doc(db, "reserved_barcodes", safeDocId));
             batch.set(doc(db, "used_barcodes", safeDocId), {
               barcode: rec.barcode,
               productId: rec.productId,
@@ -1471,6 +1549,11 @@ export default function PosBillingView() {
               price: rec.price,
               usedAt: soldNowIso,
             });
+            batch.set(
+              doc(db, "barcode_index", safeDocId),
+              { barcode: rec.barcode, status: "sold", updatedAt: soldNowIso },
+              { merge: true }
+            );
             usedBarcodesRef.current.set(rec.barcode.toLowerCase(), billNo);
 
             const matchedPur = purchasesCacheRef.current.find(
@@ -1593,19 +1676,33 @@ export default function PosBillingView() {
         .slice(0, 8)
     : customers.slice(0, 8);
 
-  // Filter products for dropdown by SKU, Name, Category, HSN
+  // Filter products for dropdown by Shortcode/SKU first, then Name, Category, HSN
   const filteredProducts = productSearchQuery.trim()
     ? products
         .filter((p) => {
           const q = productSearchQuery.toLowerCase().trim();
           return (
-            (p.name || p.title || "").toLowerCase().includes(q) ||
+            (p.shortcode || "").toLowerCase().includes(q) ||
             (p.sku || "").toLowerCase().includes(q) ||
+            (p.name || p.title || "").toLowerCase().includes(q) ||
             (p.categoryName || "").toLowerCase().includes(q) ||
             (p.hsnCode || "").toLowerCase().includes(q) ||
-            (p.barcode || "").includes(productSearchQuery.trim()) ||
-            (p.shortcode || "").toLowerCase().includes(q)
+            (p.barcode || "").includes(productSearchQuery.trim())
           );
+        })
+        .sort((a, b) => {
+          const q = productSearchQuery.toLowerCase().trim();
+          const rank = (p: ProductItem) => {
+            const sc = (p.shortcode || "").toLowerCase();
+            const sku = (p.sku || "").toLowerCase();
+            const title = (p.name || p.title || "").toLowerCase();
+            if (sc === q || sku === q) return 0;
+            if (sc.startsWith(q) || sku.startsWith(q)) return 1;
+            if (sc.includes(q) || sku.includes(q)) return 2;
+            if (title.startsWith(q)) return 3;
+            return 4;
+          };
+          return rank(a) - rank(b);
         })
         .slice(0, 10)
     : [];
@@ -1630,6 +1727,10 @@ export default function PosBillingView() {
       handleClear: () => {
         if (cartItems.length > 0 && isEditable) {
           if (confirm("Are you sure you want to clear current billing items?")) {
+            const codes = collectBarcodesFromItems(cartItems);
+            if (codes.length > 0) {
+              void releaseReservedBarcodes(db, codes).catch(() => {});
+            }
             setCartItems([]);
             setAppliedCoupon(null);
             setAppliedExchange(null);
@@ -1880,6 +1981,10 @@ export default function PosBillingView() {
               type="button"
               onClick={() => {
                 if (confirm("Are you sure you want to clear current billing items?")) {
+                  const codes = collectBarcodesFromItems(cartItems);
+                  if (codes.length > 0) {
+                    void releaseReservedBarcodes(db, codes).catch(() => {});
+                  }
                   setCartItems([]);
                   setAppliedCoupon(null);
                   setAppliedExchange(null);
@@ -2034,9 +2139,21 @@ export default function PosBillingView() {
                         className="p-2.5 hover:bg-emerald-50/60 cursor-pointer transition-colors flex items-center justify-between"
                       >
                         <div className="min-w-0 pr-2">
-                          <div className="text-xs font-semibold text-zinc-900 truncate">{p.title}</div>
+                          <div className="text-xs font-semibold text-zinc-900 truncate">
+                            {(p.shortcode || p.sku) ? (
+                              <>
+                                <span className="font-mono text-[#107548]">
+                                  {p.shortcode || p.sku}
+                                </span>
+                                <span className="text-zinc-400"> — </span>
+                              </>
+                            ) : null}
+                            {p.title}
+                          </div>
                           <div className="text-[10px] text-zinc-500 font-mono truncate">
-                            {p.sku ? `SKU: ${p.sku}` : p.barcode ? `BC: ${p.barcode}` : "No SKU"} • {p.categoryName || "General"}
+                            {p.shortcode && p.sku ? `SKU: ${p.sku} • ` : ""}
+                            {p.barcode ? `BC: ${p.barcode} • ` : ""}
+                            {p.categoryName || "General"}
                             {p.hsnCode ? ` • HSN: ${p.hsnCode}` : ""}
                           </div>
                         </div>
@@ -2595,34 +2712,72 @@ export default function PosBillingView() {
             </div>
 
             {/* Bill Summary Calculations */}
-            <div className="space-y-1.5 pt-2 border-t border-zinc-200 text-xs text-zinc-600">
-              <div className="flex justify-between">
-                <span>Subtotal ({totalQuantity} units):</span>
-                <span className="font-semibold text-zinc-800">₹{subtotal.toFixed(2)}</span>
-              </div>
-              {discountAmount > 0 && (
-                <div className="flex justify-between text-emerald-700">
-                  <span>Coupon Discount:</span>
-                  <span className="font-semibold">-₹{discountAmount.toFixed(2)}</span>
+            {(() => {
+              const totalListValue = cartItems.reduce((acc, it) => {
+                const lu =
+                  typeof it.listPrice === "number" && it.listPrice > it.price
+                    ? it.listPrice
+                    : it.price;
+                return acc + lu * (Number(it.quantity) || 1);
+              }, 0);
+              const itemDiscountTotal = cartItems.reduce((acc, it) => {
+                const q = Number(it.quantity) || 1;
+                const lu =
+                  typeof it.listPrice === "number" && it.listPrice > it.price
+                    ? it.listPrice
+                    : it.price;
+                return acc + Math.max(0, lu - it.price) * q + (Number(it.discount) || 0);
+              }, 0);
+              const totalDiscountSaved = itemDiscountTotal + discountAmount;
+              return (
+                <div className="space-y-1.5 pt-2 border-t border-zinc-200 text-xs text-zinc-600">
+                  {totalListValue > subtotal && (
+                    <div className="flex justify-between">
+                      <span>List Price (MRP):</span>
+                      <span className="font-mono text-zinc-500">₹{formatCleanNumber(totalListValue)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between">
+                    <span>Subtotal ({totalQuantity} units):</span>
+                    <span className="font-semibold text-zinc-800">₹{formatCleanNumber(subtotal)}</span>
+                  </div>
+                  <div className="flex justify-between text-emerald-700">
+                    <span>Item Discount:</span>
+                    <span className="font-mono font-semibold">
+                      {itemDiscountTotal > 0 ? `-₹${formatCleanNumber(itemDiscountTotal)}` : "₹0"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-emerald-700">
+                    <span>Customer Discount{appliedCoupon ? ` (${appliedCoupon.code})` : ""}:</span>
+                    <span className="font-mono font-semibold">
+                      {discountAmount > 0 ? `-₹${formatCleanNumber(discountAmount)}` : "₹0"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-emerald-800 font-bold">
+                    <span>Total Discount Saved:</span>
+                    <span className="font-mono">
+                      {totalDiscountSaved > 0 ? `-₹${formatCleanNumber(totalDiscountSaved)}` : "₹0"}
+                    </span>
+                  </div>
+                  {exchangeCreditApplied > 0 && appliedExchange && (
+                    <div className="flex justify-between text-blue-700">
+                      <span>Exchange ({appliedExchange.exchangeNo}):</span>
+                      <span className="font-mono font-semibold">-₹{formatCleanNumber(exchangeCreditApplied)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-zinc-500 text-[11px]">
+                    <span>Taxes &amp; GST (Included):</span>
+                    <span className="font-mono">₹{formatCleanNumber(taxAmount)}</span>
+                  </div>
+                  <div className="flex justify-between items-baseline pt-2 border-t border-zinc-200 text-zinc-900">
+                    <span className="text-sm font-bold">Total Payable:</span>
+                    <span className="text-xl font-extrabold text-emerald-700 font-mono">
+                      {formatCurrency(finalTotal)}
+                    </span>
+                  </div>
                 </div>
-              )}
-              {exchangeCreditApplied > 0 && appliedExchange && (
-                <div className="flex justify-between text-blue-700">
-                  <span>Exchange ({appliedExchange.exchangeNo}):</span>
-                  <span className="font-semibold">-₹{exchangeCreditApplied.toFixed(2)}</span>
-                </div>
-              )}
-              <div className="flex justify-between text-zinc-500 text-[11px]">
-                <span>Taxes & GST (Included):</span>
-                <span>₹{taxAmount.toFixed(2)}</span>
-              </div>
-              <div className="flex justify-between items-baseline pt-2 border-t border-zinc-200 text-zinc-900">
-                <span className="text-sm font-bold">Total Payable:</span>
-                <span className="text-xl font-extrabold text-emerald-700 font-mono">
-                  {formatCurrency(finalTotal)}
-                </span>
-              </div>
-            </div>
+              );
+            })()}
           </div>
 
           {/* Bottom Action Buttons: Park Bill & Settle Bill */}
@@ -2727,7 +2882,14 @@ export default function PosBillingView() {
                     required
                     value={pendingAmountValue}
                     onChange={(e) => setPendingAmountValue(e.target.value)}
-                    placeholder="0.00"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        pendingAmountQtyRef.current?.focus();
+                        pendingAmountQtyRef.current?.select();
+                      }
+                    }}
+                    placeholder="0"
                     className="w-full h-10 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-mono font-semibold text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
                   />
                 </div>
@@ -2736,6 +2898,7 @@ export default function PosBillingView() {
                     Qty
                   </label>
                   <input
+                    ref={pendingAmountQtyRef}
                     type="number"
                     min="1"
                     step="1"
@@ -3107,14 +3270,14 @@ export default function PosBillingView() {
                 <div className="flex justify-between text-blue-700">
                   <span>Exchange ({settledBillResult.exchangeNo || settledBillResult.exchangeBillNo}):</span>
                   <span className="font-mono font-semibold">
-                    -₹{(settledBillResult.exchangeAmount || 0).toFixed(2)}
+                    -₹{formatCleanNumber(settledBillResult.exchangeAmount || 0)}
                   </span>
                 </div>
               )}
               <div className="flex justify-between text-sm font-bold pt-1.5 border-t border-zinc-200 text-zinc-900">
                 <span>Total Amount Paid:</span>
                 <span className="font-mono text-emerald-700">
-                  ₹{settledBillResult.totalAmount.toFixed(2)}
+                  ₹{formatCleanNumber(settledBillResult.totalAmount)}
                 </span>
               </div>
             </div>

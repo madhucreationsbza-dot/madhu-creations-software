@@ -178,7 +178,9 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
   // Options loaded from Firestore
   const [storeOptions, setStoreOptions] = useState<string[]>(["All Stores", "MADHU CREATIONS"]);
   const [categoryOptions, setCategoryOptions] = useState<{ id: string; name: string }[]>([]);
-  const [productOptions, setProductOptions] = useState<{ id: string; name: string; barcode?: string }[]>([]);
+  const [productOptions, setProductOptions] = useState<
+    { id: string; name: string; sku?: string; shortcode?: string; barcode?: string }[]
+  >([]);
 
   // Toast State
   const [toast, setToast] = useState<ToastMessage | null>(null);
@@ -220,12 +222,14 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
 
         // Load Products sample (limit 100 for dropdown)
         const prodSnap = await getDocs(query(collection(db, "products"), limit(100)));
-        const prods: { id: string; name: string; barcode?: string }[] = [];
+        const prods: { id: string; name: string; sku?: string; shortcode?: string; barcode?: string }[] = [];
         prodSnap.forEach((d) => {
           const p = d.data();
           prods.push({
             id: d.id,
-            name: p.name || "Unnamed Product",
+            name: p.name || p.title || "Unnamed Product",
+            sku: p.sku || "",
+            shortcode: p.shortcode || "",
             barcode: p.barcode || p.code || "",
           });
         });
@@ -1561,11 +1565,14 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                               targetBarcode: selectedProd?.barcode || "",
                             });
                           }}
-                          options={productOptions.map((p) => ({
-                            value: p.id,
-                            label: p.name,
-                            sublabel: p.barcode ? `BC: ${p.barcode}` : undefined,
-                          }))}
+                          options={productOptions.map((p) => {
+                            const codePart = [p.shortcode, p.sku, p.barcode].filter(Boolean)[0] || "";
+                            return {
+                              value: p.id,
+                              label: codePart ? `${codePart} — ${p.name}` : p.name,
+                              sublabel: p.barcode && p.barcode !== codePart ? `BC: ${p.barcode}` : undefined,
+                            };
+                          })}
                         />
                       </div>
                     )}

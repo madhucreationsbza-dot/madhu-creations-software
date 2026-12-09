@@ -34,6 +34,7 @@ import {
 export interface SimpleProductOption {
   id: string;
   sku?: string;
+  shortcode?: string;
   name?: string;
   title: string;
   salePrice?: number;
@@ -150,6 +151,7 @@ export default function ReturnExchangeModal({
             return {
               id: d.id,
               sku: String(raw.sku || ""),
+              shortcode: String(raw.shortcode || ""),
               name: title,
               title,
               salePrice: typeof raw.salePrice === "number" ? raw.salePrice : undefined,
@@ -217,11 +219,14 @@ export default function ReturnExchangeModal({
 
   const productOptions: DropdownOption[] = useMemo(
     () =>
-      products.map((p) => ({
-        value: p.id,
-        label: p.sku ? `${p.sku} — ${p.title}` : p.title,
-        sublabel: p.categoryName || "General",
-      })),
+      products.map((p) => {
+        const codePart = [p.shortcode, p.sku].filter(Boolean).join(" / ");
+        return {
+          value: p.id,
+          label: codePart ? `${codePart} — ${p.title}` : p.title,
+          sublabel: p.categoryName || "General",
+        };
+      }),
     [products]
   );
 
