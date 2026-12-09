@@ -41,7 +41,10 @@ export interface DraftBill {
   customer: CustomerItem | null;
   items: PosCartItem[];
   subtotal: number;
+  grossSubtotal?: number;
   discountAmount: number;
+  customerDiscountAmount?: number;
+  couponDiscountAmount?: number;
   couponCode?: string;
   couponName?: string;
   exchangeId?: string;
@@ -71,7 +74,10 @@ export interface SettledBill {
   itemCount: number;
   totalQuantity: number;
   subtotal: number;
+  grossSubtotal?: number;
   discountAmount: number;
+  customerDiscountAmount?: number;
+  couponDiscountAmount?: number;
   couponCode?: string;
   couponName?: string;
   exchangeId?: string;
@@ -98,11 +104,18 @@ export function generateBillNumber(): string {
   return `${getTodayDDMMYYYY()}1`;
 }
 
-// Format currency
+// Format number cleanly for bills/receipts (omits unnecessary .00)
+export function formatCleanNumber(amount: number): string {
+  const n = Math.round((Number(amount) || 0) * 100) / 100;
+  return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, "");
+}
+
+// Format currency (omits unnecessary .00)
 export function formatCurrency(amount: number): string {
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
+    minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   }).format(amount || 0);
 }

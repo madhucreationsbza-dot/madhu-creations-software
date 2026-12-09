@@ -152,13 +152,29 @@ export default function SearchableDropdown({
   const hasDisplayValue = Boolean(selectedOption || (allowCustom && value));
 
   const q = searchQuery.trim().toLowerCase();
-  const filteredOptions = options.filter(
-    (opt) =>
-      !q ||
-      opt.label.toLowerCase().includes(q) ||
-      (opt.sublabel && opt.sublabel.toLowerCase().includes(q)) ||
-      opt.value.toLowerCase().includes(q)
-  );
+  const filteredOptions = (() => {
+    const matched = options.filter(
+      (opt) =>
+        !q ||
+        opt.label.toLowerCase().includes(q) ||
+        (opt.sublabel && opt.sublabel.toLowerCase().includes(q)) ||
+        opt.value.toLowerCase().includes(q)
+    );
+    if (!q) return matched;
+    return matched.sort((a, b) => {
+      const rank = (opt: DropdownOption) => {
+        const lbl = opt.label.toLowerCase();
+        const prefix = lbl.split("—")[0]?.trim() || lbl;
+        const sub = (opt.sublabel || "").toLowerCase();
+        if (prefix === q || lbl === q || sub === q || opt.value.toLowerCase() === q) return 0;
+        if (prefix.startsWith(q) || lbl.startsWith(q) || sub.startsWith(q)) return 1;
+        if (prefix.includes(q)) return 2;
+        if (lbl.includes(q)) return 3;
+        return 4;
+      };
+      return rank(a) - rank(b);
+    });
+  })();
 
   const exactMatchExists = options.some(
     (opt) =>

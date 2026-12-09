@@ -1,4 +1,4 @@
-import { SettledBill } from "./salesTypes";
+import { SettledBill, formatCleanNumber } from "./salesTypes";
 import {
   formatBusinessAddressLine,
   getStoreSettings,
@@ -21,6 +21,44 @@ function escapeHtml(value: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+function fmtBillPrice(amount: number): string {
+  return formatCleanNumber(amount);
+}
+
+function getBillDiscountSummary(bill: SettledBill) {
+  let grossSubtotal = 0;
+  let itemDiscountTotal = 0;
+
+  for (const item of bill.items || []) {
+    const qty = Math.max(1, Number(item.quantity) || 1);
+    const saleUnit = Number(item.price) || 0;
+    const listUnit =
+      typeof item.listPrice === "number" && item.listPrice > saleUnit
+        ? item.listPrice
+        : saleUnit;
+    const perUnitMrpDisc = Math.max(0, listUnit - saleUnit);
+    const lineItemDisc =
+      perUnitMrpDisc * qty + (Number(item.discount) || 0);
+    grossSubtotal += listUnit * qty;
+    itemDiscountTotal += lineItemDisc;
+  }
+
+  const customerDiscount = Number(bill.customerDiscountAmount) || 0;
+  const couponDiscount =
+    typeof bill.couponDiscountAmount === "number"
+      ? bill.couponDiscountAmount
+      : Math.max(0, (Number(bill.discountAmount) || 0) - customerDiscount);
+  const totalDiscount = itemDiscountTotal + customerDiscount + couponDiscount;
+
+  return {
+    grossSubtotal: Math.round((bill.grossSubtotal || grossSubtotal) * 100) / 100,
+    itemDiscountTotal: Math.round(itemDiscountTotal * 100) / 100,
+    customerDiscount: Math.round(customerDiscount * 100) / 100,
+    couponDiscount: Math.round(couponDiscount * 100) / 100,
+    totalDiscount: Math.round(totalDiscount * 100) / 100,
+  };
 }
 
 interface ThermalLogoAssets {
@@ -244,27 +282,33 @@ export async function printThermalReceipt(bill: SettledBill): Promise<void> {
     return;
   }
 
+  const billSummary = getBillDiscountSummary(bill);
+
   const itemsHtml = bill.items
     .map((item) => {
+      const qty = Math.max(1, Number(item.quantity) || 1);
+      const listUnit =
+        typeof item.listPrice === "number" && item.listPrice > 0
+          ? item.listPrice
+          : item.price;
+      const lineDisc =
+        Math.max(0, listUnit - item.price) * qty + (Number(item.discount) || 0);
+      const staffPrefix = item.employeeId ? `[${escapeHtml(item.employeeId)}] ` : "";
+
       const metaParts: string[] = [];
+      metaParts.push(`MRP: ₹${fmtBillPrice(listUnit)}`);
+      metaParts.push(`Disc: -₹${fmtBillPrice(lineDisc)}`);
       if (thermal.showItemBarcode && item.barcode) metaParts.push(`BC: ${escapeHtml(item.barcode)}`);
-      if (thermal.showStaffName) {
-        metaParts.push(`Staff: ${escapeHtml(item.employeeName || "General")} (${escapeHtml(item.employeeId || "—")})`);
-      }
 
       return `
       <tr style="border-bottom: 1px dashed #e2e8f0;">
         <td style="padding: 4px 0; font-weight: 600; font-size: 11px;">
-          ${escapeHtml(item.title)}
-          ${
-            metaParts.length > 0
-              ? `<div style="font-size: 9px; color: #64748b; font-weight: 400;">${metaParts.join(" • ")}</div>`
-              : ""
-          }
+          ${staffPrefix}${escapeHtml(item.title)}
+          <div style="font-size: 9px; color: #64748b; font-weight: 400;">${metaParts.join(" • ")}</div>
         </td>
         <td style="padding: 4px 0; text-align: center; font-size: 11px;">${item.quantity}</td>
-        <td style="padding: 4px 0; text-align: right; font-size: 11px;">₹${item.price.toFixed(2)}</td>
-        <td style="padding: 4px 0; text-align: right; font-size: 11px; font-weight: 600;">₹${item.total.toFixed(2)}</td>
+        <td style="padding: 4px 0; text-align: right; font-size: 11px;">₹${fmtBillPrice(item.price)}</td>
+        <td style="padding: 4px 0; text-align: right; font-size: 11px; font-weight: 600;">₹${fmtBillPrice(item.total)}</td>
       </tr>
     `;
     })
@@ -274,9 +318,9 @@ export async function printThermalReceipt(bill: SettledBill): Promise<void> {
     bill.paymentMethod === "split" && bill.paymentSplit
       ? `
       <div style="margin-top: 4px; font-size: 10px; color: #475569; padding-left: 8px;">
-        <div>Cash: ₹${(bill.paymentSplit.cash || 0).toFixed(2)}</div>
-        <div>UPI: ₹${(bill.paymentSplit.upi || 0).toFixed(2)}</div>
-        <div>Card: ₹${(bill.paymentSplit.card || 0).toFixed(2)}</div>
+        <div>Cash: ₹${fmtBillPrice(bill.paymentSplit.cash || 0)}</div>
+        <div>UPI: ₹${fmtBillPrice(bill.paymentSplit.upi || 0)}</div>
+        <div>Card: ₹${fmtBillPrice(bill.paymentSplit.card || 0)}</div>
       </div>
     `
       : "";
@@ -408,36 +452,33 @@ export async function printThermalReceipt(bill: SettledBill): Promise<void> {
             <td class="text-right bold">${bill.itemCount} Items / ${bill.totalQuantity} Pcs</td>
           </tr>
           <tr>
-            <td>Subtotal:</td>
-            <td class="text-right">₹${bill.subtotal.toFixed(2)}</td>
+            <td class="bold">Subtotal:</td>
+            <td class="text-right bold">₹${fmtBillPrice(billSummary.grossSubtotal)}</td>
           </tr>
-          ${
-            bill.discountAmount > 0
-              ? `
-            <tr style="color: #15803d;">
-              <td>Discount (${escapeHtml(bill.couponCode || "Applied")}):</td>
-              <td class="text-right">-₹${bill.discountAmount.toFixed(2)}</td>
-            </tr>
-          `
-              : ""
-          }
+          <tr style="color: #15803d;">
+            <td>Item Discount:</td>
+            <td class="text-right">${billSummary.itemDiscountTotal > 0 ? `-₹${fmtBillPrice(billSummary.itemDiscountTotal)}` : "₹0"}</td>
+          </tr>
+          <tr style="color: #15803d;">
+            <td>Customer Discount:</td>
+            <td class="text-right">${billSummary.customerDiscount > 0 ? `-₹${fmtBillPrice(billSummary.customerDiscount)}` : "₹0"}</td>
+          </tr>
+          <tr style="color: #15803d;">
+            <td>Coupon Discount${bill.couponCode ? ` (${escapeHtml(bill.couponCode)})` : ""}:</td>
+            <td class="text-right">${billSummary.couponDiscount > 0 ? `-₹${fmtBillPrice(billSummary.couponDiscount)}` : "₹0"}</td>
+          </tr>
+          <tr style="color: #15803d; font-weight: 700;">
+            <td>Total Discount:</td>
+            <td class="text-right">${billSummary.totalDiscount > 0 ? `-₹${fmtBillPrice(billSummary.totalDiscount)}` : "₹0"}</td>
+          </tr>
           ${
             (bill.exchangeAmount || 0) > 0
               ? `
             <tr style="color: #1d4ed8;">
               <td>Exchange (${escapeHtml(bill.exchangeNo || bill.exchangeBillNo || "Credit")}):</td>
-              <td class="text-right">-₹${(bill.exchangeAmount || 0).toFixed(2)}</td>
+              <td class="text-right">-₹${fmtBillPrice(bill.exchangeAmount || 0)}</td>
             </tr>
           `
-              : ""
-          }
-          ${
-            thermal.showTaxBreakdown
-              ? `
-          <tr>
-            <td>GST (Included):</td>
-            <td class="text-right">₹${bill.taxAmount.toFixed(2)}</td>
-          </tr>`
               : ""
           }
         </table>
@@ -446,7 +487,10 @@ export async function printThermalReceipt(bill: SettledBill): Promise<void> {
 
         <div style="display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; font-weight: 800;">
           <span>NET PAYABLE:</span>
-          <span>₹${bill.totalAmount.toFixed(2)}</span>
+          <span>₹${fmtBillPrice(bill.totalAmount)}</span>
+        </div>
+        <div class="text-center" style="font-size: 9.5px; color: #475569; margin-top: 2px;">
+          (Inclusive of all taxes)
         </div>
 
         ${
@@ -522,24 +566,30 @@ export function printA4Invoice(bill: SettledBill) {
     return;
   }
 
+  const a4Summary = getBillDiscountSummary(bill);
+
   const itemsRows = bill.items
     .map((item, idx) => {
+      const qty = Math.max(1, Number(item.quantity) || 1);
+      const listUnit =
+        typeof item.listPrice === "number" && item.listPrice > 0
+          ? item.listPrice
+          : item.price;
+      const lineDisc =
+        Math.max(0, listUnit - item.price) * qty + (Number(item.discount) || 0);
+      const staffPrefix = item.employeeId ? `[${escapeHtml(item.employeeId)}] ` : "";
+
       const detailParts: string[] = [];
       if (invoice.showBarcodeAndSku) {
         detailParts.push(`Barcode: ${escapeHtml(item.barcode || "—")}`);
         detailParts.push(`SKU: ${escapeHtml(item.sku || "—")}`);
-      }
-      if (invoice.showStaffAttribution) {
-        detailParts.push(
-          `Attributed Staff: ${escapeHtml(item.employeeName || "General")} (${escapeHtml(item.employeeId || "—")})`
-        );
       }
 
       return `
       <tr style="border-bottom: 1px solid #e2e8f0;">
         <td style="padding: 8px; text-align: center;">${idx + 1}</td>
         <td style="padding: 8px;">
-          <div style="font-weight: 600; color: #0f172a;">${escapeHtml(item.title)}</div>
+          <div style="font-weight: 600; color: #0f172a;">${staffPrefix}${escapeHtml(item.title)}</div>
           ${
             detailParts.length > 0
               ? `<div style="font-size: 11px; color: #64748b;">${detailParts.join(" | ")}</div>`
@@ -547,13 +597,10 @@ export function printA4Invoice(bill: SettledBill) {
           }
         </td>
         <td style="padding: 8px; text-align: center;">${item.quantity}</td>
-        <td style="padding: 8px; text-align: right;">₹${item.price.toFixed(2)}</td>
-        ${
-          invoice.showDiscountColumn
-            ? `<td style="padding: 8px; text-align: right;">${item.discount > 0 ? `₹${item.discount.toFixed(2)}` : "—"}</td>`
-            : ""
-        }
-        <td style="padding: 8px; text-align: right; font-weight: 600;">₹${item.total.toFixed(2)}</td>
+        <td style="padding: 8px; text-align: right; color: #64748b;">₹${fmtBillPrice(listUnit)}</td>
+        <td style="padding: 8px; text-align: right;">₹${fmtBillPrice(item.price)}</td>
+        <td style="padding: 8px; text-align: right; color: #15803d;">${lineDisc > 0 ? `-₹${fmtBillPrice(lineDisc)}` : "₹0"}</td>
+        <td style="padding: 8px; text-align: right; font-weight: 600;">₹${fmtBillPrice(item.total)}</td>
       </tr>
     `;
     })
@@ -751,9 +798,10 @@ export function printA4Invoice(bill: SettledBill) {
               <tr>
                 <th style="width: 40px; text-align: center;">#</th>
                 <th style="text-align: left;">Product Description</th>
-                <th style="width: 60px; text-align: center;">Qty</th>
-                <th style="width: 90px; text-align: right;">Unit Price</th>
-                ${invoice.showDiscountColumn ? `<th style="width: 80px; text-align: right;">Discount</th>` : ""}
+                <th style="width: 55px; text-align: center;">Qty</th>
+                <th style="width: 85px; text-align: right;">List Price</th>
+                <th style="width: 85px; text-align: right;">Sale Price</th>
+                <th style="width: 85px; text-align: right;">Discount</th>
                 <th style="width: 100px; text-align: right;">Total Amount</th>
               </tr>
             </thead>
@@ -764,38 +812,47 @@ export function printA4Invoice(bill: SettledBill) {
 
           <!-- Totals Calculation -->
           <div style="display: flex; justify-content: flex-end; margin-top: 16px;">
-            <div style="width: 320px;" class="summary-card">
+            <div style="width: 340px;" class="summary-card">
               <div style="display: flex; justify-content: space-between; padding: 4px 0;">
-                <span style="color: #64748b;">Subtotal (${bill.totalQuantity} items):</span>
-                <span style="font-weight: 600;">₹${bill.subtotal.toFixed(2)}</span>
+                <span style="font-weight: 600; color: #0f172a;">Subtotal (${bill.totalQuantity} items):</span>
+                <span style="font-weight: 700;">₹${fmtBillPrice(a4Summary.grossSubtotal)}</span>
               </div>
-              ${
-                bill.discountAmount > 0
-                  ? `
-                <div style="display: flex; justify-content: space-between; padding: 4px 0; color: #15803d;">
-                  <span>Discount (${escapeHtml(bill.couponCode || "Coupon")}):</span>
-                  <span style="font-weight: 600;">-₹${bill.discountAmount.toFixed(2)}</span>
-                </div>
-              `
-                  : ""
-              }
+              <div style="display: flex; justify-content: space-between; padding: 4px 0; color: #15803d;">
+                <span>Item Discount:</span>
+                <span style="font-weight: 600;">${a4Summary.itemDiscountTotal > 0 ? `-₹${fmtBillPrice(a4Summary.itemDiscountTotal)}` : "₹0"}</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; padding: 4px 0; color: #15803d;">
+                <span>Customer Discount:</span>
+                <span style="font-weight: 600;">${a4Summary.customerDiscount > 0 ? `-₹${fmtBillPrice(a4Summary.customerDiscount)}` : "₹0"}</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; padding: 4px 0; color: #15803d;">
+                <span>Coupon Discount${bill.couponCode ? ` (${escapeHtml(bill.couponCode)})` : ""}:</span>
+                <span style="font-weight: 600;">${a4Summary.couponDiscount > 0 ? `-₹${fmtBillPrice(a4Summary.couponDiscount)}` : "₹0"}</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; padding: 4px 0; color: #15803d; font-weight: 700; border-top: 1px dashed #bbf7d0; margin-top: 2px;">
+                <span>Total Discount:</span>
+                <span>${a4Summary.totalDiscount > 0 ? `-₹${fmtBillPrice(a4Summary.totalDiscount)}` : "₹0"}</span>
+              </div>
               ${
                 (bill.exchangeAmount || 0) > 0
                   ? `
                 <div style="display: flex; justify-content: space-between; padding: 4px 0; color: #1d4ed8;">
                   <span>Exchange (${escapeHtml(bill.exchangeNo || bill.exchangeBillNo || "Credit")}):</span>
-                  <span style="font-weight: 600;">-₹${(bill.exchangeAmount || 0).toFixed(2)}</span>
+                  <span style="font-weight: 600;">-₹${fmtBillPrice(bill.exchangeAmount || 0)}</span>
                 </div>
               `
                   : ""
               }
-              <div style="display: flex; justify-content: space-between; padding: 4px 0;">
-                <span style="color: #64748b;">${escapeHtml(invoice.gstLabel || "GST (CGST 9% + SGST 9%)")}:</span>
-                <span>₹${bill.taxAmount.toFixed(2)}</span>
-              </div>
               <div style="border-top: 2px solid #cbd5e1; margin-top: 6px; padding-top: 6px; display: flex; justify-content: space-between; font-size: 16px; font-weight: 800; color: #059669;">
-                <span>Total Amount:</span>
-                <span>₹${bill.totalAmount.toFixed(2)}</span>
+                <span>Net Payable:</span>
+                <span>₹${fmtBillPrice(bill.totalAmount)}</span>
+              </div>
+              <div style="text-align: right; font-size: 10px; color: #64748b; margin-top: 2px;">
+                (Inclusive of all taxes)
+              </div>
+              <div style="border-top: 1px dashed #cbd5e1; margin-top: 6px; padding-top: 6px; display: flex; justify-content: space-between; font-size: 11px;">
+                <span style="color: #64748b;">Payment Mode:</span>
+                <span style="font-weight: 700; text-transform: uppercase;">${escapeHtml(bill.paymentMethod)}</span>
               </div>
             </div>
           </div>

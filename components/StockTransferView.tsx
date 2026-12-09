@@ -73,7 +73,7 @@ export default function StockTransferView() {
   const [notes, setNotes] = useState<string>("");
   const [transferDate, setTransferDate] = useState<string>("2026-10-23");
   const [catalogProducts, setCatalogProducts] = useState<
-    Array<{ id: string; title: string; barcode?: string }>
+    Array<{ id: string; title: string; sku?: string; shortcode?: string; barcode?: string }>
   >([]);
   const [lineItems, setLineItems] = useState<
     Array<{ productId: string; productTitle: string; barcode?: string; quantity: number }>
@@ -116,9 +116,16 @@ export default function StockTransferView() {
     async function loadCatalog() {
       try {
         const snap = await getDocs(query(collection(db, "products"), limit(50)));
-        const list: Array<{ id: string; title: string; barcode?: string }> = [];
+        const list: Array<{ id: string; title: string; sku?: string; shortcode?: string; barcode?: string }> = [];
         snap.forEach((d) => {
-          list.push({ id: d.id, title: d.data().title || "Product", barcode: d.data().barcode || "" });
+          const data = d.data();
+          list.push({
+            id: d.id,
+            title: data.name || data.title || "Product",
+            sku: data.sku || "",
+            shortcode: data.shortcode || "",
+            barcode: data.barcode || "",
+          });
         });
         setCatalogProducts(list);
         if (list.length > 0) {
@@ -725,11 +732,14 @@ export default function StockTransferView() {
                             }
                           }}
                           searchPlaceholder="Search product or barcode..."
-                          options={catalogProducts.map((p) => ({
-                            value: p.id,
-                            label: p.title,
-                            sublabel: p.barcode ? `BC: ${p.barcode}` : undefined,
-                          }))}
+                          options={catalogProducts.map((p) => {
+                            const codePart = [p.shortcode, p.sku].filter(Boolean).join(" / ");
+                            return {
+                              value: p.id,
+                              label: codePart ? `${codePart} — ${p.title}` : p.title,
+                              sublabel: p.barcode ? `BC: ${p.barcode}` : undefined,
+                            };
+                          })}
                         />
                         <input
                           type="number"
