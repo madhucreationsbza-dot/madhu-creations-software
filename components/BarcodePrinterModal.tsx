@@ -46,9 +46,14 @@ const COMMAND_LANGUAGE_OPTIONS: Array<{
   sublabel: string;
 }> = [
   {
+    value: "ezpl-bitmap",
+    label: "GoDEX EZPL Graphic (Exact Preview Match)",
+    sublabel: "Recommended for GoDEX G500 — prints exact 1:1 preview layout",
+  },
+  {
     value: "ezpl",
-    label: "GoDEX EZPL (G500 / G530 / EZ-120 / EZ-130)",
-    sublabel: "Recommended for GoDEX 203 DPI 1-column barcode printers",
+    label: "GoDEX EZPL Native Text (G500 / G530 / EZ-120)",
+    sublabel: "Printer resident fonts (AA/AB/AC) for high-speed text prints",
   },
   {
     value: "zpl",

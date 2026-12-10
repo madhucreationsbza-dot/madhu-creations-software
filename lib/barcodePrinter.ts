@@ -2,6 +2,7 @@
 
 export type BarcodeConnectionMethod = "webusb" | "webserial" | "bluetooth" | null;
 export type BarcodeCommandLanguage =
+  | "ezpl-bitmap"
   | "ezpl"
   | "tspl-native"
   | "tspl-bitmap"
@@ -134,7 +135,8 @@ type NavigatorBarcodeHardware = Navigator & {
   bluetooth?: BluetoothManagerLike;
 };
 
-const STORAGE_KEY = "srk_barcode_printer_prefs_v4";
+const STORAGE_KEY = "srk_barcode_printer_prefs_v5";
+const LEGACY_STORAGE_KEY_V4 = "srk_barcode_printer_prefs_v4";
 const LEGACY_STORAGE_KEY_V3 = "srk_barcode_printer_prefs_v3";
 const LEGACY_STORAGE_KEY_V2 = "srk_barcode_printer_prefs_v2";
 const LEGACY_STORAGE_KEY_V1 = "srk_barcode_printer_prefs_v1";
@@ -177,7 +179,7 @@ interface BarcodeStoredPrefs {
 }
 
 const DEFAULT_PREFS: BarcodeStoredPrefs = {
-  commandLanguage: "ezpl",
+  commandLanguage: "ezpl-bitmap",
   serialBaudRate: 9600,
   stickerWidthMm: 50,
   stickerHeightMm: 25,
@@ -191,30 +193,36 @@ function loadPrefs(): BarcodeStoredPrefs {
   try {
     const raw =
       localStorage.getItem(STORAGE_KEY) ||
+      localStorage.getItem(LEGACY_STORAGE_KEY_V4) ||
       localStorage.getItem(LEGACY_STORAGE_KEY_V3) ||
       localStorage.getItem(LEGACY_STORAGE_KEY_V2) ||
       localStorage.getItem(LEGACY_STORAGE_KEY_V1);
-    const isV4 = Boolean(localStorage.getItem(STORAGE_KEY));
+    const isV5 = Boolean(localStorage.getItem(STORAGE_KEY));
+    const isV4 = Boolean(localStorage.getItem(LEGACY_STORAGE_KEY_V4));
     const isV3 = Boolean(localStorage.getItem(LEGACY_STORAGE_KEY_V3));
     const isV2 = Boolean(localStorage.getItem(LEGACY_STORAGE_KEY_V2));
     if (!raw) return { ...DEFAULT_PREFS };
     const parsed = JSON.parse(raw) as Partial<BarcodeStoredPrefs>;
     const lang = parsed.commandLanguage;
-    const validLang: BarcodeCommandLanguage =
-      (isV4 || isV3 || isV2) &&
-      (lang === "ezpl" ||
+    // Upgrade legacy default GoDEX "ezpl" text mode once on v5 -> "ezpl-bitmap" (exact 1:1 preview match)
+    const rawValidLang: BarcodeCommandLanguage =
+      (isV5 || isV4 || isV3 || isV2) &&
+      (lang === "ezpl-bitmap" ||
+        lang === "ezpl" ||
         lang === "tspl-native" ||
         lang === "tspl-bitmap" ||
         lang === "escpos" ||
         lang === "zpl" ||
         lang === "cpcl")
         ? lang
-        : "ezpl";
+        : "ezpl-bitmap";
+    const validLang: BarcodeCommandLanguage =
+      !isV5 && rawValidLang === "ezpl" ? "ezpl-bitmap" : rawValidLang;
 
     // Repair any accidental <=18mm height caused by mid-keystroke number clamping
     const parsedH = typeof parsed.stickerHeightMm === "number" ? parsed.stickerHeightMm : 25;
     const safeH =
-      !isV4 && parsedH < 20
+      !isV5 && !isV4 && parsedH < 20
         ? 25
         : Math.max(15, Math.min(100, parsedH));
 
@@ -229,7 +237,7 @@ function loadPrefs(): BarcodeStoredPrefs {
           ? Math.max(20, Math.min(120, parsed.stickerWidthMm))
           : 50,
       stickerHeightMm: safeH,
-      gapMm: (isV4 || isV3) && typeof parsed.gapMm === "number"
+      gapMm: (isV5 || isV4 || isV3) && typeof parsed.gapMm === "number"
         ? Math.max(1, Math.min(15, parsed.gapMm))
         : 2,
       xOffsetMm:

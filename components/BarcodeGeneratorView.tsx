@@ -464,6 +464,7 @@ export default function BarcodeGeneratorView() {
     }
 
     if (
+      val === "ezpl-bitmap" ||
       val === "ezpl" ||
       val === "tspl-native" ||
       val === "tspl-bitmap" ||
@@ -923,9 +924,14 @@ export default function BarcodeGeneratorView() {
               searchPlaceholder="Select barcode command set..."
               options={[
                 {
+                  value: "ezpl-bitmap",
+                  label: "GoDEX EZPL Graphic (Exact Preview Match)",
+                  sublabel: "Default for GoDEX G500 — prints exact 1:1 preview layout",
+                },
+                {
                   value: "ezpl",
-                  label: "GoDEX EZPL (G500 / G530 / EZ-120)",
-                  sublabel: "Default for GoDEX 203 DPI 1-col sticker printer",
+                  label: "GoDEX EZPL Native Text (G500 / G530 / EZ-120)",
+                  sublabel: "Printer resident fonts for 203 DPI 1-col printer",
                 },
                 {
                   value: "zpl",

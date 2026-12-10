@@ -75,8 +75,11 @@ function buildEzplJobSetup(params: {
   gapMm: number;
   copies: number;
   xOffsetMm?: number;
+  rowYOffsetDots?: number;
 }): string[] {
   const rawXShift = mmToDots(params.xOffsetMm || 0);
+  const qRow = params.rowYOffsetDots ?? 0;
+  const qRowCmd = qRow < 0 ? `~Q${qRow}` : qRow > 0 ? `~Q+${qRow}` : `~Q+0`;
   return [
     `^Q${params.heightMm},${params.gapMm}`,
     `^W${params.widthMm}`,
@@ -85,7 +88,7 @@ function buildEzplJobSetup(params: {
     `^S2`,
     `^C1`,
     ...(rawXShift > 0 ? [`^R${rawXShift}`] : []),
-    `~Q+0`,
+    qRowCmd,
     `^O0`,
     `^D0`,
   ];
@@ -836,8 +839,8 @@ export function renderStickerRowCanvas(
   for (let c = 0; c < countInRow; c++) {
     const ox = c * (slotW + gapPx);
     // Generous uniform around-padding on all 4 sides so rounded stickers never clip edges
-    const padX = Math.max(16, Math.round(24 * scale));
-    const padY = Math.max(10, Math.round(14 * scale));
+    const padX = Math.max(20, Math.round(24 * scale));
+    const padY = Math.max(10, Math.round(12 * scale));
     const innerW = Math.max(60, slotW - padX * 2);
     const centerX = ox + Math.round(slotW / 2);
 
@@ -853,15 +856,15 @@ export function renderStickerRowCanvas(
     if (isPresetStickerStyle(cfg.templateStyle)) {
       const isDefaultStyle = cfg.templateStyle === "default";
       const isSizeStyle = cfg.templateStyle === "size";
-      const compactV = labelH <= 26 ? 0.82 : 0.92;
+      const compactV = labelH <= 26 ? 0.84 : 0.94;
       const storeCode = getStoreInitials(cfg.businessName);
-      const topFs = Math.max(10, Math.round(12.5 * compactV * scale));
-      const subFs = Math.max(8, Math.round(9.5 * compactV * scale));
-      const digitsFs = Math.max(10, Math.round(12 * compactV * scale));
-      const mrpFs = Math.max(10, Math.round(12 * compactV * scale));
-      const boxPriceFs = Math.max(12, Math.round(15.5 * compactV * scale));
-      const offerLabelFs = Math.max(9.5, Math.round(11.5 * compactV * scale));
-      const offerPriceFs = Math.max(14, Math.round(18 * compactV * scale));
+      const topFs = Math.max(12, Math.round(15.5 * compactV * scale));
+      const subFs = Math.max(9, Math.round(11.5 * compactV * scale));
+      const digitsFs = Math.max(11, Math.round(14 * compactV * scale));
+      const mrpFs = Math.max(11, Math.round(13.5 * compactV * scale));
+      const boxPriceFs = Math.max(14, Math.round(18.5 * compactV * scale));
+      const offerLabelFs = Math.max(10.5, Math.round(13 * compactV * scale));
+      const offerPriceFs = Math.max(16, Math.round(21.5 * compactV * scale));
 
       const topY = padY;
       ctx.fillStyle = "#000000";
@@ -872,7 +875,7 @@ export function renderStickerRowCanvas(
       ctx.font = `800 ${topFs}px sans-serif`;
       const itemPrefix = `ITEM: ${(cfg.productTitle || "").toUpperCase()}`;
       if (storeCode) {
-        const storeGap = Math.round(18 * compactV * scale);
+        const storeGap = Math.round(16 * scale);
         const storeW = ctx.measureText(storeCode).width;
         const maxLeftW = Math.max(40, innerW - storeW - storeGap);
         const leftTxt = truncateCanvasText(ctx, itemPrefix, maxLeftW);
@@ -921,17 +924,17 @@ export function renderStickerRowCanvas(
       }
 
       // Reserve bottom price zone with generous box height & larger box price
-      const boxH = boxPriceFs + Math.round(11 * compactV * scale);
+      const boxH = boxPriceFs + Math.round(10 * compactV * scale);
       const bottomGap = Math.round(5.5 * compactV * scale);
-      const defaultPriceFs = Math.max(15, Math.round(19 * compactV * scale));
+      const defaultPriceFs = Math.max(16, Math.round(23 * compactV * scale));
       const bottomZoneH = isDefaultStyle
         ? defaultPriceFs + Math.round(4 * scale)
-        : boxH + bottomGap + offerPriceFs + Math.round(4 * scale);
+        : boxH + bottomGap + offerPriceFs + Math.round(3 * scale);
       const bottomZoneTop = canvasH - padY - bottomZoneH;
 
       const digitsH = cfg.showBarcodeDigits ? digitsFs + Math.round(4 * compactV * scale) : 0;
-      const availBarH = Math.max(20, bottomZoneTop - barZoneTop - digitsH - Math.round(4 * scale));
-      const barH = Math.min(Math.round(cfg.barcodeHeightPx * 1.4 * compactV * scale), availBarH);
+      const availBarH = Math.max(20, bottomZoneTop - barZoneTop - digitsH - Math.round(5 * scale));
+      const barH = Math.min(Math.round(58 * compactV * scale), availBarH);
       const barBlockH = barH + digitsH;
       const barY = barZoneTop + Math.max(0, Math.floor((bottomZoneTop - barZoneTop - barBlockH) / 2));
 
@@ -939,7 +942,7 @@ export function renderStickerRowCanvas(
       const lastBar = encoded.bars[encoded.bars.length - 1];
       const barsStart = firstBar ? firstBar.x : 0;
       const barSpan = Math.max(1, lastBar ? lastBar.x + lastBar.w - barsStart : encoded.totalWidth);
-      const maxBarW = Math.floor(innerW * 0.92);
+      const maxBarW = Math.floor(innerW * 0.9);
       const unitScale =
         scale <= 1.25 && maxBarW >= barSpan
           ? Math.max(1, Math.floor(maxBarW / barSpan))
@@ -1244,7 +1247,7 @@ function canvasToMonochromeBytes(
     for (let x = 0; x < width; x++) {
       const idx = (y * width + x) * 4;
       const lum = imgData[idx] * 0.299 + imgData[idx + 1] * 0.587 + imgData[idx + 2] * 0.114;
-      const isBlack = lum < 165;
+      const isBlack = lum < 175;
       if (!isBlack) continue;
 
       const byteIdx = y * widthBytes + (x >> 3);
@@ -1753,11 +1756,66 @@ export function buildGoDexEzplStickers(cfg: StickerPrintConfig): Uint8Array {
   return new Uint8Array(bytes);
 }
 
+function appendEzplBitmapBlock(
+  bytes: number[],
+  cfg: StickerPrintConfig,
+  countInRow: number
+) {
+  const canvas = renderStickerRowCanvas(cfg, countInRow);
+  const mono = canvasToMonochromeBytes(canvas, 1); // GoDEX Q: 1 = black, 0 = white
+  const rawY = mmToDots(cfg.yOffsetMm || 0);
+  const qY = rawY > 0 ? rawY : 0;
+  // Strictly terminate Q header with single CR (\r) before raw binary bitmap bytes
+  pushAscii(bytes, `^L\rQ0,${qY},${mono.widthBytes},${mono.height}\r`);
+  for (let i = 0; i < mono.data.length; i++) {
+    bytes.push(mono.data[i]);
+  }
+  pushAscii(bytes, `\rE\r`);
+}
+
+/**
+ * Renders stickers to crisp 203 DPI monochrome canvas matching Sticker Preview 1:1
+ * and sends GoDEX EZPL `Q` binary graphic commands (identical typography, spacing,
+ * MRP box diagonal slash, and padding on every print).
+ */
+export function buildGoDexEzplBitmapStickers(cfg: StickerPrintConfig): Uint8Array {
+  const cols = Math.max(1, Math.min(10, Math.round(cfg.columns) || 1));
+  const copies = Math.max(1, Math.min(1000, Math.round(cfg.copies) || 1));
+  const labelW = Math.max(20, Math.round(cfg.stickerWidthMm) || 50);
+  const labelH = Math.max(15, Math.round(cfg.stickerHeightMm) || 25);
+  const gap = Math.max(1, Math.min(15, Math.round(cfg.gapMm) || 2));
+
+  const totalRollWidthMm = labelW * cols + gap * Math.max(0, cols - 1);
+  const fullRows = Math.floor(copies / cols);
+  const remainder = copies % cols;
+  const rawY = mmToDots(cfg.yOffsetMm || 0);
+  const bytes: number[] = [];
+
+  const appendJob = (countInRow: number, printCopies: number) => {
+    const setup = buildEzplJobSetup({
+      widthMm: totalRollWidthMm,
+      heightMm: labelH,
+      gapMm: gap,
+      copies: printCopies,
+      xOffsetMm: cfg.xOffsetMm,
+      rowYOffsetDots: rawY < 0 ? rawY : 0,
+    });
+    pushAscii(bytes, setup.join("\r") + "\r");
+    appendEzplBitmapBlock(bytes, cfg, countInRow);
+  };
+
+  if (fullRows > 0) appendJob(cols, fullRows);
+  if (remainder > 0) appendJob(remainder, 1);
+  return new Uint8Array(bytes);
+}
+
 export function buildBarcodePrinterPayload(
   cfg: StickerPrintConfig,
   language: BarcodeCommandLanguage
 ): Uint8Array {
   switch (language) {
+    case "ezpl-bitmap":
+      return buildGoDexEzplBitmapStickers(cfg);
     case "ezpl":
       return buildGoDexEzplStickers(cfg);
     case "tspl-bitmap":
@@ -1784,6 +1842,28 @@ export function buildBatchUniqueBarcodePrinterPayload(
   language: BarcodeCommandLanguage
 ): Uint8Array {
   if (configs.length === 0) return new Uint8Array(0);
+
+  if (language === "ezpl-bitmap") {
+    const first = configs[0];
+    const labelW = Math.max(20, Math.round(first.stickerWidthMm) || 50);
+    const labelH = Math.max(15, Math.round(first.stickerHeightMm) || 25);
+    const gap = Math.max(1, Math.min(15, Math.round(first.gapMm) || 2));
+    const rawY = mmToDots(first.yOffsetMm || 0);
+    const setup = buildEzplJobSetup({
+      widthMm: labelW,
+      heightMm: labelH,
+      gapMm: gap,
+      copies: 1,
+      xOffsetMm: first.xOffsetMm,
+      rowYOffsetDots: rawY < 0 ? rawY : 0,
+    });
+    const bytes: number[] = [];
+    pushAscii(bytes, setup.join("\r") + "\r");
+    for (const item of configs) {
+      appendEzplBitmapBlock(bytes, { ...item, copies: 1, columns: 1 }, 1);
+    }
+    return new Uint8Array(bytes);
+  }
 
   if (language === "ezpl") {
     const first = configs[0];
