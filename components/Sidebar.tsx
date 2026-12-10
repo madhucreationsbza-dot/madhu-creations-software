@@ -1398,7 +1398,7 @@ export default function Sidebar() {
         <span className="font-semibold text-zinc-900 whitespace-nowrap">{meta.label}</span>
         {hoveredMenu.id === "settings" && (
           <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-zinc-600">
-            v2.1.0
+            v2.1.1
           </span>
         )}
         {meta.shortcut && <ShortcutBadge keys={meta.shortcut} />}
@@ -2090,7 +2090,7 @@ export default function Sidebar() {
                   <>
                     <span>Settings</span>
                     <span className="rounded bg-zinc-200/70 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-zinc-600">
-                      v2.1.0
+                      v2.1.1
                     </span>
                     <ShortcutBadge keys="Alt+," />
                   </>

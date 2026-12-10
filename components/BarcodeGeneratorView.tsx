@@ -1356,11 +1356,15 @@ export default function BarcodeGeneratorView() {
                       Gap (mm)
                     </label>
                     <input
+                      key={`gen-g-${gapMm}`}
                       type="number"
                       min={1}
                       max={15}
-                      value={gapMm}
-                      onChange={(e) => {
+                      defaultValue={gapMm}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") e.currentTarget.blur();
+                      }}
+                      onBlur={(e) => {
                         const val = Math.max(1, Math.min(15, parseInt(e.target.value, 10) || 2));
                         setGapMm(val);
                         setBarcodeLabelDimensions({ gapMm: val });
@@ -1377,11 +1381,15 @@ export default function BarcodeGeneratorView() {
                       Sticker Width (mm)
                     </label>
                     <input
+                      key={`gen-w-${stickerWidthMm}`}
                       type="number"
                       min={20}
                       max={120}
-                      value={stickerWidthMm}
-                      onChange={(e) => {
+                      defaultValue={stickerWidthMm}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") e.currentTarget.blur();
+                      }}
+                      onBlur={(e) => {
                         const val = Math.max(20, Math.min(120, parseInt(e.target.value, 10) || 50));
                         setStickerWidthMm(val);
                         setBarcodeLabelDimensions({ stickerWidthMm: val });
@@ -1394,11 +1402,15 @@ export default function BarcodeGeneratorView() {
                       Sticker Height (mm)
                     </label>
                     <input
+                      key={`gen-h-${stickerHeightMm}`}
                       type="number"
                       min={15}
                       max={100}
-                      value={stickerHeightMm}
-                      onChange={(e) => {
+                      defaultValue={stickerHeightMm}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") e.currentTarget.blur();
+                      }}
+                      onBlur={(e) => {
                         const val = Math.max(15, Math.min(100, parseInt(e.target.value, 10) || 25));
                         setStickerHeightMm(val);
                         setBarcodeLabelDimensions({ stickerHeightMm: val });
