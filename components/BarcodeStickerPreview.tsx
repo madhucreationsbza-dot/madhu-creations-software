@@ -29,6 +29,15 @@ export default function BarcodeStickerPreview({
     [config.businessName]
   );
 
+  const barViewBox = useMemo(() => {
+    const first = encoded.bars[0];
+    const last = encoded.bars[encoded.bars.length - 1];
+    if (!first || !last) return { x: 0, w: Math.max(1, encoded.totalWidth) };
+    const x = Math.max(0, first.x - 2);
+    const w = Math.max(1, last.x + last.w - first.x + 4);
+    return { x, w };
+  }, [encoded]);
+
   const templateStyle = config.templateStyle || "standard";
   const barHeight = compact ? 30 : Math.max(28, Math.min(54, config.barcodeHeightPx || 40));
 
@@ -42,10 +51,12 @@ export default function BarcodeStickerPreview({
 
     return (
       <div className="w-full rounded-lg border border-zinc-300 bg-white px-4 py-3 text-center shadow-2xs text-zinc-950 font-sans">
-        {/* Row 1: Centered ITEM + Store Initials */}
-        <div className="text-[11px] font-extrabold leading-tight truncate uppercase">
-          ITEM: {config.productTitle || "PRODUCT"}
-          {storeInitials ? ` - ${storeInitials}` : ""}
+        {/* Row 1: Centered ITEM + spaced Store Initials */}
+        <div className="flex items-center justify-center gap-4 text-[11px] font-extrabold leading-tight uppercase">
+          <span className="truncate">
+            ITEM: {config.productTitle || "PRODUCT"}
+          </span>
+          {storeInitials ? <span className="shrink-0">{storeInitials}</span> : null}
         </div>
 
         {/* Default Layout Rows 2 & 3 */}
@@ -81,9 +92,9 @@ export default function BarcodeStickerPreview({
         )}
 
         {/* Barcode + Digits */}
-        <div className="mt-1.5 px-0.5">
+        <div className="mt-1.5">
           <svg
-            viewBox={`0 0 ${encoded.totalWidth} ${barHeight}`}
+            viewBox={`${barViewBox.x} 0 ${barViewBox.w} ${barHeight}`}
             preserveAspectRatio="none"
             style={{
               width: "100%",
@@ -181,7 +192,7 @@ export default function BarcodeStickerPreview({
 
       <div className="w-full my-2 px-1">
         <svg
-          viewBox={`0 0 ${encoded.totalWidth} ${barHeight}`}
+          viewBox={`${barViewBox.x} 0 ${barViewBox.w} ${barHeight}`}
           preserveAspectRatio="none"
           style={{
             width: "100%",
