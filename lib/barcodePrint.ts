@@ -840,7 +840,7 @@ export function renderStickerRowCanvas(
     const ox = c * (slotW + gapPx);
     // Generous uniform around-padding on all 4 sides so rounded stickers never clip edges
     const padX = Math.max(20, Math.round(24 * scale));
-    const padY = Math.max(10, Math.round(12 * scale));
+    const padY = Math.max(8, Math.round(10 * scale));
     const innerW = Math.max(60, slotW - padX * 2);
     const centerX = ox + Math.round(slotW / 2);
 
@@ -858,13 +858,13 @@ export function renderStickerRowCanvas(
       const isSizeStyle = cfg.templateStyle === "size";
       const compactV = labelH <= 26 ? 0.84 : 0.94;
       const storeCode = getStoreInitials(cfg.businessName);
-      const topFs = Math.max(12, Math.round(15.5 * compactV * scale));
-      const subFs = Math.max(9, Math.round(11.5 * compactV * scale));
-      const digitsFs = Math.max(11, Math.round(14 * compactV * scale));
-      const mrpFs = Math.max(11, Math.round(13.5 * compactV * scale));
-      const boxPriceFs = Math.max(14, Math.round(18.5 * compactV * scale));
-      const offerLabelFs = Math.max(10.5, Math.round(13 * compactV * scale));
-      const offerPriceFs = Math.max(16, Math.round(21.5 * compactV * scale));
+      const topFs = Math.max(15, Math.round(20 * compactV * scale));
+      const subFs = Math.max(11, Math.round(14.5 * compactV * scale));
+      const digitsFs = Math.max(13, Math.round(17.5 * compactV * scale));
+      const mrpFs = Math.max(13, Math.round(17 * compactV * scale));
+      const boxPriceFs = Math.max(17, Math.round(22 * compactV * scale));
+      const offerLabelFs = Math.max(13, Math.round(16.5 * compactV * scale));
+      const offerPriceFs = Math.max(20, Math.round(26 * compactV * scale));
 
       const topY = padY;
       ctx.fillStyle = "#000000";
@@ -924,12 +924,12 @@ export function renderStickerRowCanvas(
       }
 
       // Reserve bottom price zone with generous box height & larger box price
-      const boxH = boxPriceFs + Math.round(10 * compactV * scale);
+      const boxH = boxPriceFs + Math.round(9 * compactV * scale);
       const bottomGap = Math.round(5.5 * compactV * scale);
-      const defaultPriceFs = Math.max(16, Math.round(23 * compactV * scale));
+      const defaultPriceFs = Math.max(20, Math.round(26 * compactV * scale));
       const bottomZoneH = isDefaultStyle
-        ? defaultPriceFs + Math.round(4 * scale)
-        : boxH + bottomGap + offerPriceFs + Math.round(3 * scale);
+        ? defaultPriceFs + Math.round(3 * scale)
+        : boxH + bottomGap + offerPriceFs + Math.round(2 * scale);
       const bottomZoneTop = canvasH - padY - bottomZoneH;
 
       const digitsH = cfg.showBarcodeDigits ? digitsFs + Math.round(4 * compactV * scale) : 0;
@@ -1083,11 +1083,11 @@ export function renderStickerRowCanvas(
       continue;
     }
 
-    const bizFs = Math.max(10, Math.round(12 * scale));
-    const titleFs = Math.max(12, Math.round(14 * scale));
-    const varFs = Math.max(10, Math.round(11 * scale));
-    const digitsFs = Math.max(11, Math.round(13 * scale));
-    const footerFs = Math.max(11, Math.round(13 * scale));
+    const bizFs = Math.max(12, Math.round(15 * scale));
+    const titleFs = Math.max(14, Math.round(17 * scale));
+    const varFs = Math.max(11, Math.round(13 * scale));
+    const digitsFs = Math.max(12, Math.round(15 * scale));
+    const footerFs = Math.max(12, Math.round(15 * scale));
 
     const hasBiz = cfg.showBusinessName && Boolean(cfg.businessName);
     const hasTitle = cfg.showProductName && Boolean(cfg.productTitle);
