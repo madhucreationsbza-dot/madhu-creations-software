@@ -1303,7 +1303,43 @@ export default function PurchasesView() {
                       Calibrate Gap
                     </button>
                   </div>
-                  <div className="grid grid-cols-3 gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-2 text-[10px]">
+                  <div className="grid grid-cols-5 gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-2 text-[10px]">
+                    <label className="block">
+                      <span className="font-semibold text-zinc-600">W (mm)</span>
+                      <input
+                        type="number"
+                        min={20}
+                        max={120}
+                        value={printerState.stickerWidthMm}
+                        onChange={(e) =>
+                          setBarcodeLabelDimensions({
+                            stickerWidthMm: Math.max(
+                              20,
+                              Math.min(120, parseInt(e.target.value, 10) || 50)
+                            ),
+                          })
+                        }
+                        className="mt-0.5 w-full rounded border border-zinc-200 bg-white px-1.5 py-1 font-mono text-xs text-zinc-900"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="font-semibold text-zinc-600">H (mm)</span>
+                      <input
+                        type="number"
+                        min={15}
+                        max={100}
+                        value={printerState.stickerHeightMm}
+                        onChange={(e) =>
+                          setBarcodeLabelDimensions({
+                            stickerHeightMm: Math.max(
+                              15,
+                              Math.min(100, parseInt(e.target.value, 10) || 25)
+                            ),
+                          })
+                        }
+                        className="mt-0.5 w-full rounded border border-zinc-200 bg-white px-1.5 py-1 font-mono text-xs text-zinc-900"
+                      />
+                    </label>
                     <label className="block">
                       <span className="font-semibold text-zinc-600">Gap (mm)</span>
                       <input
