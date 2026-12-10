@@ -754,6 +754,13 @@ export default function PurchasesView() {
         DEFAULT_BARCODE_LAYOUT;
       const codes = rec.barcodes.length > 0 ? rec.barcodes : [rec.purchaseNo || "000000001"];
 
+      const resolvedWidthMm = targetLayout.isStatic
+        ? printerState.stickerWidthMm || targetLayout.stickerWidthMm
+        : targetLayout.stickerWidthMm;
+      const resolvedHeightMm = targetLayout.isStatic
+        ? printerState.stickerHeightMm || targetLayout.stickerHeightMm
+        : targetLayout.stickerHeightMm;
+
       const stickerConfigs = codes.map((bc) =>
         buildStickerConfigFromLayout({
           layout: targetLayout,
@@ -769,13 +776,26 @@ export default function PurchasesView() {
           listPrice: rec.listPrice,
           discountRupees: rec.discountRupees,
           salePrice: rec.salePrice,
+          stickerWidthMm: resolvedWidthMm,
+          stickerHeightMm: resolvedHeightMm,
           gapMm: printerState.gapMm,
+          xOffsetMm: printerState.xOffsetMm,
+          yOffsetMm: printerState.yOffsetMm,
         })
       );
 
       return { targetLayout, codes, stickerConfigs };
     },
-    [businessName, layoutId, layouts, printerState.gapMm]
+    [
+      businessName,
+      layoutId,
+      layouts,
+      printerState.gapMm,
+      printerState.stickerHeightMm,
+      printerState.stickerWidthMm,
+      printerState.xOffsetMm,
+      printerState.yOffsetMm,
+    ]
   );
 
   // Print unique barcodes to connected hardware printer

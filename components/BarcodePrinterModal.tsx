@@ -149,7 +149,9 @@ export default function BarcodePrinterModal({
         showCutBorder: false,
         stickerWidthMm: printerState.stickerWidthMm || 50,
         stickerHeightMm: printerState.stickerHeightMm || 25,
-        gapMm: printerState.gapMm || 2,
+        gapMm: printerState.gapMm || 3,
+        xOffsetMm: printerState.xOffsetMm || 0,
+        yOffsetMm: printerState.yOffsetMm || 0,
         columns: 1, // Strictly 1-column test sticker
         copies: 1,
         barcodeHeightPx: 42,
@@ -384,11 +386,56 @@ export default function BarcodePrinterModal({
                   value={printerState.gapMm}
                   onChange={(e) =>
                     setBarcodeLabelDimensions({
-                      gapMm: Math.max(1, Math.min(15, parseInt(e.target.value, 10) || 2)),
+                      gapMm: Math.max(1, Math.min(15, parseInt(e.target.value, 10) || 3)),
                     })
                   }
                   className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono text-zinc-900 focus:border-[#107548] focus:outline-hidden"
                 />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 pt-1">
+              <div>
+                <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                  Horizontal Offset (mm)
+                </label>
+                <input
+                  type="number"
+                  step={0.5}
+                  min={-15}
+                  max={15}
+                  value={printerState.xOffsetMm}
+                  onChange={(e) =>
+                    setBarcodeLabelDimensions({
+                      xOffsetMm: Math.max(-15, Math.min(15, parseFloat(e.target.value) || 0)),
+                    })
+                  }
+                  className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono text-zinc-900 focus:border-[#107548] focus:outline-hidden"
+                />
+                <p className="mt-1 text-[10px] text-zinc-500">
+                  + shifts right (fixes left clipping), - shifts left
+                </p>
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                  Vertical Offset (mm)
+                </label>
+                <input
+                  type="number"
+                  step={0.5}
+                  min={-15}
+                  max={15}
+                  value={printerState.yOffsetMm}
+                  onChange={(e) =>
+                    setBarcodeLabelDimensions({
+                      yOffsetMm: Math.max(-15, Math.min(15, parseFloat(e.target.value) || 0)),
+                    })
+                  }
+                  className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono text-zinc-900 focus:border-[#107548] focus:outline-hidden"
+                />
+                <p className="mt-1 text-[10px] text-zinc-500">
+                  + shifts down, - shifts up
+                </p>
               </div>
             </div>
 
