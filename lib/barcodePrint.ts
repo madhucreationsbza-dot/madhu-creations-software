@@ -347,15 +347,19 @@ function getEzplRowBody(cfg: StickerPrintConfig, countInRow: number): string[] {
         }
       }
 
-      const priceSectionTop = isDefaultStyle
-        ? slotDotsH - padBottom - mmToDots(3.5)
-        : slotDotsH - padBottom - mmToDots(labelH <= 26 ? 7.25 : 8);
+      const digitsH = cfg.showBarcodeDigits !== false ? mmToDots(2.5) : 0;
+      const minBarH = mmToDots(3);
+      const boxH = slotDotsH <= 210 ? 26 : 30;
+      const priceBlockH = boxH + 3 + 22;
       const barZoneTop = isDefaultStyle ? mmToDots(8) : isSizeStyle ? mmToDots(6.5) : mmToDots(4.5);
-      const digitReserveDots = mmToDots(3);
-      const availBarH = Math.max(mmToDots(2.75), priceSectionTop - barZoneTop - digitReserveDots);
-      const targetBarDots = mmToDots(labelH <= 26 ? 6.5 : 8.5);
+      const minPriceTop = barZoneTop + minBarH + digitsH + mmToDots(0.5);
+      const priceSectionTop = isDefaultStyle
+        ? Math.max(minPriceTop, slotDotsH - padBottom - mmToDots(3.5))
+        : Math.max(minPriceTop, slotDotsH - padBottom - priceBlockH);
+      const availBarH = Math.max(minBarH, priceSectionTop - barZoneTop - digitsH - mmToDots(0.5));
+      const targetBarDots = mmToDots(labelH <= 26 ? 7 : 8.5);
       const barH = Math.min(targetBarDots, availBarH);
-      const barY = barZoneTop + Math.max(0, Math.floor((priceSectionTop - barZoneTop - (barH + digitReserveDots - 2)) / 2));
+      const barY = barZoneTop + Math.max(0, Math.floor((priceSectionTop - barZoneTop - (barH + digitsH)) / 2));
 
       const ezplBarType = cfg.symbology === "code39" ? "BA" : "BQ";
       const cleanCode = sanitizeTsplText(cfg.barcode);
@@ -383,7 +387,6 @@ function getEzplRowBody(cfg: StickerPrintConfig, countInRow: number): string[] {
       const mrpStr = formatOfferPriceNumber(cfg.mrpPrice);
       const saleStr = formatOfferPriceNumber(cfg.salePrice);
       const boxW = Math.max(92, mrpStr.length * 14 + 26, saleStr.length * 16 + 18);
-      const boxH = slotDotsH <= 210 ? 28 : 32;
       const offerLabel = isSizeStyle ? "OFFER PRICE" : "OFFER PRICE:";
       const labelAbW = offerLabel.length * 10;
       const lblGap = 8;
@@ -416,7 +419,7 @@ function getEzplRowBody(cfg: StickerPrintConfig, countInRow: number): string[] {
         lines.push(`Lo,${sxPos(px)},${syPos(py)},${sxPos(px + segW)},${syPos(py + 2)}`);
       }
 
-      const offerY = boxY2 + 4;
+      const offerY = boxY2 + 3;
       const offerLblStartX = Math.max(originX + padX, boxX1 - lblGap - lblW);
       lines.push(`${lblFont},${sxPos(offerLblStartX)},${syPos(offerY + (useSmallAa ? 6 : 4))},1,1,0,0,${offerLabel}`);
       const useAdSale = slotDotsH >= 230 && saleStr.length * 18 + 8 <= boxW;
@@ -578,12 +581,18 @@ function getTsplNativeRowLines(cfg: StickerPrintConfig, countInRow: number, copy
         }
       }
 
-      const priceSectionTop = isDefaultStyle ? slotDotsH - padBottom - 28 : slotDotsH - padBottom - 58;
-      const barZoneTop = isDefaultStyle ? 64 : isSizeStyle ? 51 : 36;
-      const digitReserve = 22;
-      const availBarH = Math.max(22, priceSectionTop - barZoneTop - digitReserve - 4);
-      const barH = Math.min(Math.round(cfg.barcodeHeightPx * 1.12), availBarH);
-      const barY = barZoneTop + Math.max(0, Math.floor((priceSectionTop - barZoneTop - (barH + digitReserve)) / 2));
+      const digitsH = 20;
+      const minBarH = mmToDots(3);
+      const boxH = slotDotsH <= 210 ? 26 : 30;
+      const priceBlockH = boxH + 3 + 22;
+      const barZoneTop = isDefaultStyle ? mmToDots(8) : isSizeStyle ? mmToDots(6.5) : mmToDots(4.5);
+      const minPriceTop = barZoneTop + minBarH + digitsH + 4;
+      const priceSectionTop = isDefaultStyle
+        ? Math.max(minPriceTop, slotDotsH - padBottom - mmToDots(3.5))
+        : Math.max(minPriceTop, slotDotsH - padBottom - priceBlockH);
+      const availBarH = Math.max(minBarH, priceSectionTop - barZoneTop - digitsH - 4);
+      const barH = Math.min(mmToDots(labelH <= 26 ? 7 : 8.5), availBarH);
+      const barY = barZoneTop + Math.max(0, Math.floor((priceSectionTop - barZoneTop - (barH + digitsH)) / 2));
 
       const tsplType = cfg.symbology === "code39" ? "39" : "128";
       const cleanCode = sanitizeTsplText(cfg.barcode);
@@ -610,7 +619,6 @@ function getTsplNativeRowLines(cfg: StickerPrintConfig, countInRow: number, copy
       const mrpStr = formatOfferPriceNumber(cfg.mrpPrice);
       const saleStr = formatOfferPriceNumber(cfg.salePrice);
       const boxW = Math.max(92, mrpStr.length * 17 + 30, saleStr.length * 18 + 20);
-      const boxH = slotDotsH <= 210 ? 28 : 32;
       const offerLabel = isSizeStyle ? "OFFER PRICE" : "OFFER PRICE:";
       const labelFont2W = offerLabel.length * 12;
       const useSmallLabel = labelFont2W + 8 + boxW > innerW;
@@ -641,7 +649,7 @@ function getTsplNativeRowLines(cfg: StickerPrintConfig, countInRow: number, copy
         cmdLines.push(`BAR ${tx(px)},${ty(py)},${segW},2`);
       }
 
-      const offerY = boxY2 + 4;
+      const offerY = boxY2 + 3;
       const offerLblStartX = Math.max(originX + padX, boxX1 - lblGap - lblW);
       cmdLines.push(`TEXT ${tx(offerLblStartX)},${ty(offerY + (useSmallLabel ? 6 : 4))},"${lblFont}",0,1,1,"${offerLabel}"`);
       const useFont4Sale = slotDotsH >= 230 && saleStr.length * 22 + 8 <= boxW;

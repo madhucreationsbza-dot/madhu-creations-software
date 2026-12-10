@@ -357,17 +357,63 @@ export default function BarcodePrinterModal({
               />
             </div>
 
+            <div className="flex items-center justify-between gap-2 pt-0.5">
+              <span className="text-[11px] font-semibold text-zinc-600">Label Presets:</span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setBarcodeLabelDimensions({
+                      stickerWidthMm: 50,
+                      stickerHeightMm: 25,
+                      gapMm: 2,
+                    })
+                  }
+                  className={`rounded-md border px-2 py-0.5 text-[11px] font-mono font-semibold cursor-pointer ${
+                    printerState.stickerWidthMm === 50 &&
+                    printerState.stickerHeightMm === 25
+                      ? "border-[#107548] bg-emerald-50 text-[#107548]"
+                      : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100"
+                  }`}
+                >
+                  50×25mm
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setBarcodeLabelDimensions({
+                      stickerWidthMm: 50,
+                      stickerHeightMm: 30,
+                      gapMm: 2,
+                    })
+                  }
+                  className={`rounded-md border px-2 py-0.5 text-[11px] font-mono font-semibold cursor-pointer ${
+                    printerState.stickerWidthMm === 50 &&
+                    printerState.stickerHeightMm === 30
+                      ? "border-[#107548] bg-emerald-50 text-[#107548]"
+                      : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100"
+                  }`}
+                >
+                  50×30mm
+                </button>
+              </div>
+            </div>
+
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
                   Width (mm)
                 </label>
                 <input
+                  key={`modal-w-${printerState.stickerWidthMm}`}
                   type="number"
                   min={20}
                   max={120}
-                  value={printerState.stickerWidthMm}
-                  onChange={(e) =>
+                  defaultValue={printerState.stickerWidthMm}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.currentTarget.blur();
+                  }}
+                  onBlur={(e) =>
                     setBarcodeLabelDimensions({
                       stickerWidthMm: Math.max(20, Math.min(120, parseInt(e.target.value, 10) || 50)),
                     })
@@ -380,11 +426,15 @@ export default function BarcodePrinterModal({
                   Height (mm)
                 </label>
                 <input
+                  key={`modal-h-${printerState.stickerHeightMm}`}
                   type="number"
                   min={15}
                   max={100}
-                  value={printerState.stickerHeightMm}
-                  onChange={(e) =>
+                  defaultValue={printerState.stickerHeightMm}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.currentTarget.blur();
+                  }}
+                  onBlur={(e) =>
                     setBarcodeLabelDimensions({
                       stickerHeightMm: Math.max(15, Math.min(100, parseInt(e.target.value, 10) || 25)),
                     })
@@ -397,13 +447,17 @@ export default function BarcodePrinterModal({
                   Gap (mm)
                 </label>
                 <input
+                  key={`modal-g-${printerState.gapMm}`}
                   type="number"
                   min={1}
                   max={15}
-                  value={printerState.gapMm}
-                  onChange={(e) =>
+                  defaultValue={printerState.gapMm}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.currentTarget.blur();
+                  }}
+                  onBlur={(e) =>
                     setBarcodeLabelDimensions({
-                      gapMm: Math.max(1, Math.min(15, parseInt(e.target.value, 10) || 3)),
+                      gapMm: Math.max(1, Math.min(15, parseInt(e.target.value, 10) || 2)),
                     })
                   }
                   className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono text-zinc-900 focus:border-[#107548] focus:outline-hidden"
@@ -417,12 +471,16 @@ export default function BarcodePrinterModal({
                   Horizontal Offset (mm)
                 </label>
                 <input
+                  key={`modal-x-${printerState.xOffsetMm}`}
                   type="number"
                   step={0.5}
                   min={-15}
                   max={15}
-                  value={printerState.xOffsetMm}
-                  onChange={(e) =>
+                  defaultValue={printerState.xOffsetMm}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.currentTarget.blur();
+                  }}
+                  onBlur={(e) =>
                     setBarcodeLabelDimensions({
                       xOffsetMm: Math.max(-15, Math.min(15, parseFloat(e.target.value) || 0)),
                     })
@@ -438,12 +496,16 @@ export default function BarcodePrinterModal({
                   Vertical Offset (mm)
                 </label>
                 <input
+                  key={`modal-y-${printerState.yOffsetMm}`}
                   type="number"
                   step={0.5}
                   min={-15}
                   max={15}
-                  value={printerState.yOffsetMm}
-                  onChange={(e) =>
+                  defaultValue={printerState.yOffsetMm}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.currentTarget.blur();
+                  }}
+                  onBlur={(e) =>
                     setBarcodeLabelDimensions({
                       yOffsetMm: Math.max(-15, Math.min(15, parseFloat(e.target.value) || 0)),
                     })

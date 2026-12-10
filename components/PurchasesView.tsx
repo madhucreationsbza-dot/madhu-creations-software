@@ -1303,96 +1303,159 @@ export default function PurchasesView() {
                       Calibrate Gap
                     </button>
                   </div>
-                  <div className="grid grid-cols-5 gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-2 text-[10px]">
-                    <label className="block">
-                      <span className="font-semibold text-zinc-600">W (mm)</span>
-                      <input
-                        type="number"
-                        min={20}
-                        max={120}
-                        value={printerState.stickerWidthMm}
-                        onChange={(e) =>
-                          setBarcodeLabelDimensions({
-                            stickerWidthMm: Math.max(
-                              20,
-                              Math.min(120, parseInt(e.target.value, 10) || 50)
-                            ),
-                          })
-                        }
-                        className="mt-0.5 w-full rounded border border-zinc-200 bg-white px-1.5 py-1 font-mono text-xs text-zinc-900"
-                      />
-                    </label>
-                    <label className="block">
-                      <span className="font-semibold text-zinc-600">H (mm)</span>
-                      <input
-                        type="number"
-                        min={15}
-                        max={100}
-                        value={printerState.stickerHeightMm}
-                        onChange={(e) =>
-                          setBarcodeLabelDimensions({
-                            stickerHeightMm: Math.max(
-                              15,
-                              Math.min(100, parseInt(e.target.value, 10) || 25)
-                            ),
-                          })
-                        }
-                        className="mt-0.5 w-full rounded border border-zinc-200 bg-white px-1.5 py-1 font-mono text-xs text-zinc-900"
-                      />
-                    </label>
-                    <label className="block">
-                      <span className="font-semibold text-zinc-600">Gap (mm)</span>
-                      <input
-                        type="number"
-                        min={1}
-                        max={10}
-                        value={printerState.gapMm}
-                        onChange={(e) =>
-                          setBarcodeLabelDimensions({
-                            gapMm: Math.max(1, Math.min(10, parseInt(e.target.value, 10) || 2)),
-                          })
-                        }
-                        className="mt-0.5 w-full rounded border border-zinc-200 bg-white px-1.5 py-1 font-mono text-xs text-zinc-900"
-                      />
-                    </label>
-                    <label className="block">
-                      <span className="font-semibold text-zinc-600">X Shift (mm)</span>
-                      <input
-                        type="number"
-                        step={0.5}
-                        min={-15}
-                        max={15}
-                        value={printerState.xOffsetMm}
-                        onChange={(e) =>
-                          setBarcodeLabelDimensions({
-                            xOffsetMm: Math.max(
-                              -15,
-                              Math.min(15, parseFloat(e.target.value) || 0)
-                            ),
-                          })
-                        }
-                        className="mt-0.5 w-full rounded border border-zinc-200 bg-white px-1.5 py-1 font-mono text-xs text-zinc-900"
-                      />
-                    </label>
-                    <label className="block">
-                      <span className="font-semibold text-zinc-600">Y Shift (mm)</span>
-                      <input
-                        type="number"
-                        step={0.5}
-                        min={-15}
-                        max={15}
-                        value={printerState.yOffsetMm}
-                        onChange={(e) =>
-                          setBarcodeLabelDimensions({
-                            yOffsetMm: Math.max(
-                              -15,
-                              Math.min(15, parseFloat(e.target.value) || 0)
-                            ),
-                          })
-                        }
-                        className="mt-0.5 w-full rounded border border-zinc-200 bg-white px-1.5 py-1 font-mono text-xs text-zinc-900"
-                      />
-                    </label>
+                  <div className="space-y-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-2 text-[10px]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-zinc-600">Roll Size Presets:</span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setBarcodeLabelDimensions({
+                              stickerWidthMm: 50,
+                              stickerHeightMm: 25,
+                              gapMm: 2,
+                            })
+                          }
+                          className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold cursor-pointer ${
+                            printerState.stickerWidthMm === 50 &&
+                            printerState.stickerHeightMm === 25
+                              ? "border-[#107548] bg-emerald-50 text-[#107548]"
+                              : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100"
+                          }`}
+                        >
+                          50×25mm
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setBarcodeLabelDimensions({
+                              stickerWidthMm: 50,
+                              stickerHeightMm: 30,
+                              gapMm: 2,
+                            })
+                          }
+                          className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold cursor-pointer ${
+                            printerState.stickerWidthMm === 50 &&
+                            printerState.stickerHeightMm === 30
+                              ? "border-[#107548] bg-emerald-50 text-[#107548]"
+                              : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100"
+                          }`}
+                        >
+                          50×30mm
+                        </button>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-5 gap-1.5">
+                      <label className="block">
+                        <span className="font-semibold text-zinc-600">W (mm)</span>
+                        <input
+                          key={`w-${printerState.stickerWidthMm}`}
+                          type="number"
+                          min={20}
+                          max={120}
+                          defaultValue={printerState.stickerWidthMm}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") e.currentTarget.blur();
+                          }}
+                          onBlur={(e) =>
+                            setBarcodeLabelDimensions({
+                              stickerWidthMm: Math.max(
+                                20,
+                                Math.min(120, parseInt(e.target.value, 10) || 50)
+                              ),
+                            })
+                          }
+                          className="mt-0.5 w-full rounded border border-zinc-200 bg-white px-1.5 py-1 font-mono text-xs text-zinc-900"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="font-semibold text-zinc-600">H (mm)</span>
+                        <input
+                          key={`h-${printerState.stickerHeightMm}`}
+                          type="number"
+                          min={15}
+                          max={100}
+                          defaultValue={printerState.stickerHeightMm}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") e.currentTarget.blur();
+                          }}
+                          onBlur={(e) =>
+                            setBarcodeLabelDimensions({
+                              stickerHeightMm: Math.max(
+                                15,
+                                Math.min(100, parseInt(e.target.value, 10) || 25)
+                              ),
+                            })
+                          }
+                          className="mt-0.5 w-full rounded border border-zinc-200 bg-white px-1.5 py-1 font-mono text-xs text-zinc-900"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="font-semibold text-zinc-600">Gap (mm)</span>
+                        <input
+                          key={`g-${printerState.gapMm}`}
+                          type="number"
+                          min={1}
+                          max={10}
+                          defaultValue={printerState.gapMm}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") e.currentTarget.blur();
+                          }}
+                          onBlur={(e) =>
+                            setBarcodeLabelDimensions({
+                              gapMm: Math.max(1, Math.min(10, parseInt(e.target.value, 10) || 2)),
+                            })
+                          }
+                          className="mt-0.5 w-full rounded border border-zinc-200 bg-white px-1.5 py-1 font-mono text-xs text-zinc-900"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="font-semibold text-zinc-600">X Shift (mm)</span>
+                        <input
+                          key={`x-${printerState.xOffsetMm}`}
+                          type="number"
+                          step={0.5}
+                          min={-15}
+                          max={15}
+                          defaultValue={printerState.xOffsetMm}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") e.currentTarget.blur();
+                          }}
+                          onBlur={(e) =>
+                            setBarcodeLabelDimensions({
+                              xOffsetMm: Math.max(
+                                -15,
+                                Math.min(15, parseFloat(e.target.value) || 0)
+                              ),
+                            })
+                          }
+                          className="mt-0.5 w-full rounded border border-zinc-200 bg-white px-1.5 py-1 font-mono text-xs text-zinc-900"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="font-semibold text-zinc-600">Y Shift (mm)</span>
+                        <input
+                          key={`y-${printerState.yOffsetMm}`}
+                          type="number"
+                          step={0.5}
+                          min={-15}
+                          max={15}
+                          defaultValue={printerState.yOffsetMm}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") e.currentTarget.blur();
+                          }}
+                          onBlur={(e) =>
+                            setBarcodeLabelDimensions({
+                              yOffsetMm: Math.max(
+                                -15,
+                                Math.min(15, parseFloat(e.target.value) || 0)
+                              ),
+                            })
+                          }
+                          className="mt-0.5 w-full rounded border border-zinc-200 bg-white px-1.5 py-1 font-mono text-xs text-zinc-900"
+                        />
+                      </label>
+                    </div>
                   </div>
                 </div>
               ) : (
