@@ -123,11 +123,96 @@ export function encodeCode39(rawText: string): EncodedBarcode {
   };
 }
 
+function countConsecutiveDigits(text: string, start: number): number {
+  let count = 0;
+  while (start + count < text.length) {
+    const code = text.charCodeAt(start + count);
+    if (code < 48 || code > 57) break;
+    count++;
+  }
+  return count;
+}
+
+/**
+ * Code 128 Auto encoder: uses double-density Subset C for 4+ consecutive numeric
+ * digits (2 digits per symbol) and Subset B for non-numeric characters, matching
+ * hardware thermal barcode printers and keeping numeric barcodes wide & scannable.
+ */
+export function encodeCode128Auto(rawText: string): EncodedBarcode {
+  const safeChars: string[] = [];
+  for (const ch of rawText) {
+    const code = ch.charCodeAt(0);
+    if (code >= 32 && code <= 126) {
+      safeChars.push(ch);
+    }
+  }
+  const text = safeChars.length > 0 ? safeChars.join("") : "00000000";
+
+  const values: number[] = [];
+  let i = 0;
+  const initDigits = countConsecutiveDigits(text, 0);
+  let inSubsetC =
+    initDigits >= 4 ||
+    (initDigits === text.length && initDigits >= 2 && initDigits % 2 === 0);
+
+  values.push(inSubsetC ? 105 : 104); // Start C or Start B
+
+  while (i < text.length) {
+    if (inSubsetC) {
+      const d = countConsecutiveDigits(text, i);
+      if (d >= 2) {
+        values.push(Number(text.slice(i, i + 2)));
+        i += 2;
+      } else {
+        values.push(100); // Code B latch
+        inSubsetC = false;
+      }
+    } else {
+      const d = countConsecutiveDigits(text, i);
+      if (d >= 4) {
+        values.push(99); // Code C latch
+        inSubsetC = true;
+      } else {
+        values.push(text.charCodeAt(i) - 32);
+        i += 1;
+      }
+    }
+  }
+
+  let checksum = values[0];
+  for (let k = 1; k < values.length; k++) {
+    checksum += values[k] * k;
+  }
+  values.push(checksum % 103); // Check digit
+  values.push(106); // Stop
+
+  const quietZone = 10;
+  let cursor = quietZone;
+  const bars: Array<{ x: number; w: number }> = [];
+
+  for (const symIdx of values) {
+    const pattern = CODE128_PATTERNS[symIdx];
+    for (let j = 0; j < pattern.length; j++) {
+      const width = Number(pattern[j]);
+      if (j % 2 === 0) {
+        bars.push({ x: cursor, w: width });
+      }
+      cursor += width;
+    }
+  }
+
+  return {
+    bars,
+    totalWidth: cursor + quietZone,
+    normalizedText: text,
+  };
+}
+
 export function encodeBarcode(
   value: string,
   symbology: BarcodeSymbology = "code128"
 ): EncodedBarcode {
-  return symbology === "code39" ? encodeCode39(value) : encodeCode128B(value);
+  return symbology === "code39" ? encodeCode39(value) : encodeCode128Auto(value);
 }
 
 export function buildBarcodeSvgMarkup(

@@ -135,9 +135,9 @@ function formatOfferPriceNumber(value: number): string {
 }
 
 /**
- * Computes conservative barcode narrow-bar width & centered X so hardware
- * native barcode generators never shoot past the sticker right edge even if
- * the printer uses Subset B instead of Subset C or adds quiet zones.
+ * Computes barcode narrow-bar width & centered X for hardware native barcode
+ * generators (Code 128 Auto / Code 39) so bars maximize sticker width safely
+ * without clipping margins.
  */
 function computePrinterBarcodeGeometry(
   cleanCode: string,
@@ -145,28 +145,29 @@ function computePrinterBarcodeGeometry(
   originX: number,
   slotDotsW: number,
   padX: number,
-  maxAllowedRatio = 0.84,
+  maxAllowedRatio = 0.94,
   maxNarrowCap = 3
 ): { narrow: number; wide: number; barX: number } {
   const innerW = Math.max(80, slotDotsW - padX * 2);
   const optModules = estimatePrinterBarcodeModules(cleanCode, symbology);
-  const worstModules =
-    symbology === "code39"
-      ? (cleanCode.length + 2) * 15
-      : (cleanCode.length + 3) * 11;
-  const conservativeModules = Math.max(optModules, Math.round((optModules + worstModules) / 2)) + 22;
 
-  const cap = slotDotsW <= 460 ? Math.min(maxNarrowCap, 2) : maxNarrowCap;
-  const narrow = Math.max(
-    1,
-    Math.min(cap, Math.floor((innerW * maxAllowedRatio) / Math.max(40, conservativeModules)))
-  );
+  const cap = Math.max(maxNarrowCap, slotDotsW >= 540 ? 4 : 3);
+  const maxBarBudget = Math.floor(innerW * maxAllowedRatio);
+  let narrow = 1;
+  for (let candidate = cap; candidate >= 1; candidate--) {
+    const estBarW = optModules * candidate;
+    const minOuterMargins = Math.max(padX * 2, candidate * 16);
+    if (estBarW <= maxBarBudget && slotDotsW - estBarW >= minOuterMargins) {
+      narrow = candidate;
+      break;
+    }
+  }
+
   const wide = Math.max(2, narrow * 2);
-  const estWidthForCenter = (optModules + 20) * narrow;
-  const maxWidthCheck = (worstModules + 20) * narrow;
-  const clampedRightX = originX + slotDotsW - padX - maxWidthCheck;
-  const centeredX = originX + Math.floor((slotDotsW - estWidthForCenter) / 2);
-  const barX = Math.max(originX + padX, Math.min(centeredX, Math.max(originX + padX, clampedRightX)));
+  const estBarW = optModules * narrow;
+  const centeredX = originX + Math.floor((slotDotsW - estBarW) / 2);
+  const maxAllowedX = Math.max(originX + padX, originX + slotDotsW - padX - estBarW);
+  const barX = Math.max(originX + padX, Math.min(centeredX, maxAllowedX));
   return { narrow, wide, barX };
 }
 
@@ -261,10 +262,22 @@ function getEzplRowBody(cfg: StickerPrintConfig, countInRow: number): string[] {
       const isDefaultStyle = cfg.templateStyle === "default";
       const isSizeStyle = cfg.templateStyle === "size";
       const storeCode = getStoreInitials(cfg.businessName);
-      const rawTitle = `ITEM: ${(cfg.productTitle || "").toUpperCase()}${storeCode ? ` - ${storeCode}` : ""}`;
-      const itemTxt = truncateToDots(rawTitle, innerW, 11.5);
-      const itemX = getCenteredTextX(originX, slotDotsW, padX, itemTxt, 11.5);
-      lines.push(`AB,${itemX},${padTop},1,1,0,0,${itemTxt}`);
+      const itemBase = `ITEM: ${(cfg.productTitle || "").toUpperCase()}`;
+      if (storeCode) {
+        const storeGapDots = 28;
+        const storeW = Math.round(storeCode.length * 11.5);
+        const leftMaxW = Math.max(60, innerW - storeW - storeGapDots);
+        const leftTxt = truncateToDots(itemBase, leftMaxW, 11.5);
+        const leftW = Math.round(leftTxt.length * 11.5);
+        const totalHdrW = leftW + storeGapDots + storeW;
+        const startX = Math.max(originX + padX, originX + Math.floor((slotDotsW - totalHdrW) / 2));
+        lines.push(`AB,${startX},${padTop},1,1,0,0,${leftTxt}`);
+        lines.push(`AB,${startX + leftW + storeGapDots},${padTop},1,1,0,0,${storeCode}`);
+      } else {
+        const itemTxt = truncateToDots(itemBase, innerW, 11.5);
+        const itemX = getCenteredTextX(originX, slotDotsW, padX, itemTxt, 11.5);
+        lines.push(`AB,${itemX},${padTop},1,1,0,0,${itemTxt}`);
+      }
 
       if (isDefaultStyle) {
         const partsRow2 = [
@@ -472,10 +485,22 @@ function getTsplNativeRowLines(cfg: StickerPrintConfig, countInRow: number, copy
       const isDefaultStyle = cfg.templateStyle === "default";
       const isSizeStyle = cfg.templateStyle === "size";
       const storeCode = getStoreInitials(cfg.businessName);
-      const rawTitle = `ITEM: ${(cfg.productTitle || "").toUpperCase()}${storeCode ? ` - ${storeCode}` : ""}`;
-      const itemTxt = truncateToDots(rawTitle, innerW, 11.5);
-      const itemX = getCenteredTextX(originX, slotDotsW, padX, itemTxt, 11.5);
-      cmdLines.push(`TEXT ${itemX},${padTop},"2",0,1,1,"${itemTxt}"`);
+      const itemBase = `ITEM: ${(cfg.productTitle || "").toUpperCase()}`;
+      if (storeCode) {
+        const storeGapDots = 28;
+        const storeW = Math.round(storeCode.length * 11.5);
+        const leftMaxW = Math.max(60, innerW - storeW - storeGapDots);
+        const leftTxt = truncateToDots(itemBase, leftMaxW, 11.5);
+        const leftW = Math.round(leftTxt.length * 11.5);
+        const totalHdrW = leftW + storeGapDots + storeW;
+        const startX = Math.max(originX + padX, originX + Math.floor((slotDotsW - totalHdrW) / 2));
+        cmdLines.push(`TEXT ${startX},${padTop},"2",0,1,1,"${leftTxt}"`);
+        cmdLines.push(`TEXT ${startX + leftW + storeGapDots},${padTop},"2",0,1,1,"${storeCode}"`);
+      } else {
+        const itemTxt = truncateToDots(itemBase, innerW, 11.5);
+        const itemX = getCenteredTextX(originX, slotDotsW, padX, itemTxt, 11.5);
+        cmdLines.push(`TEXT ${itemX},${padTop},"2",0,1,1,"${itemTxt}"`);
+      }
 
       if (isDefaultStyle) {
         const partsRow2 = [
@@ -518,7 +543,7 @@ function getTsplNativeRowLines(cfg: StickerPrintConfig, countInRow: number, copy
         originX,
         slotDotsW,
         padX,
-        0.92
+        0.94
       );
 
       cmdLines.push(`BARCODE ${barX},${barY},"${tsplType}",${barH},2,0,${narrow},${wide},"${cleanCode}"`);
@@ -762,10 +787,24 @@ export function renderStickerRowCanvas(
       ctx.textBaseline = "top";
       ctx.textAlign = "center";
 
-      // Row 1: Center-aligned ITEM: NAME - STORE CODE within uniform padding
+      // Row 1: Center-aligned ITEM: NAME + clear space + STORE CODE within uniform padding
       ctx.font = `800 ${topFs}px sans-serif`;
-      const headerLabel = `ITEM: ${(cfg.productTitle || "").toUpperCase()}${storeCode ? ` - ${storeCode}` : ""}`;
-      ctx.fillText(truncateCanvasText(ctx, headerLabel, innerW), centerX, topY);
+      const itemPrefix = `ITEM: ${(cfg.productTitle || "").toUpperCase()}`;
+      if (storeCode) {
+        const storeGap = Math.round(18 * compactV * scale);
+        const storeW = ctx.measureText(storeCode).width;
+        const maxLeftW = Math.max(40, innerW - storeW - storeGap);
+        const leftTxt = truncateCanvasText(ctx, itemPrefix, maxLeftW);
+        const leftW = ctx.measureText(leftTxt).width;
+        const totalHdrW = leftW + storeGap + storeW;
+        const hdrStartX = Math.max(ox + padX, Math.round(centerX - totalHdrW / 2));
+        ctx.textAlign = "left";
+        ctx.fillText(leftTxt, hdrStartX, topY);
+        ctx.fillText(storeCode, Math.round(hdrStartX + leftW + storeGap), topY);
+        ctx.textAlign = "center";
+      } else {
+        ctx.fillText(truncateCanvasText(ctx, itemPrefix, innerW), centerX, topY);
+      }
 
       // Middle header rows center-aligned depending on static template
       let barZoneTop = topY + topFs + Math.round(5 * compactV * scale);
@@ -815,17 +854,25 @@ export function renderStickerRowCanvas(
       const barBlockH = barH + digitsH;
       const barY = barZoneTop + Math.max(0, Math.floor((bottomZoneTop - barZoneTop - barBlockH) / 2));
 
-      const maxBarW = Math.floor(innerW * 0.94);
+      const firstBar = encoded.bars[0];
+      const lastBar = encoded.bars[encoded.bars.length - 1];
+      const barsStart = firstBar ? firstBar.x : 0;
+      const barSpan = Math.max(1, lastBar ? lastBar.x + lastBar.w - barsStart : encoded.totalWidth);
+      const maxBarW = Math.floor(innerW * 0.92);
       const unitScale =
-        scale <= 1.25 && maxBarW >= encoded.totalWidth
-          ? Math.max(1, Math.floor(maxBarW / Math.max(1, encoded.totalWidth)))
-          : maxBarW / Math.max(1, encoded.totalWidth);
-      const barTotalPx = Math.round(encoded.totalWidth * unitScale);
+        scale <= 1.25 && maxBarW >= barSpan
+          ? Math.max(1, Math.floor(maxBarW / barSpan))
+          : maxBarW / barSpan;
+      const barTotalPx = Math.round(barSpan * unitScale);
       const startBarX = ox + Math.round((slotW - barTotalPx) / 2);
 
       for (const bar of encoded.bars) {
-        const bx = startBarX + Math.round(bar.x * unitScale);
-        const bw = Math.max(1, Math.round((bar.x + bar.w) * unitScale) - Math.round(bar.x * unitScale));
+        const relX = bar.x - barsStart;
+        const bx = startBarX + Math.round(relX * unitScale);
+        const bw = Math.max(
+          1,
+          Math.round((relX + bar.w) * unitScale) - Math.round(relX * unitScale)
+        );
         ctx.fillRect(bx, barY, bw, barH);
       }
 
@@ -1009,18 +1056,26 @@ export function renderStickerRowCanvas(
 
     curY += Math.round(4 * scale);
 
-    // Draw crisp black bars clamped strictly within innerW
-    const maxBarW = Math.floor(innerW * 0.94);
+    // Draw crisp black bars spanning bar content cleanly within innerW
+    const firstBar = encoded.bars[0];
+    const lastBar = encoded.bars[encoded.bars.length - 1];
+    const barsStart = firstBar ? firstBar.x : 0;
+    const barSpan = Math.max(1, lastBar ? lastBar.x + lastBar.w - barsStart : encoded.totalWidth);
+    const maxBarW = Math.floor(innerW * 0.92);
     const barUnit =
-      scale <= 1.25 && maxBarW >= encoded.totalWidth
-        ? Math.max(1, Math.floor(maxBarW / Math.max(1, encoded.totalWidth)))
-        : maxBarW / Math.max(1, encoded.totalWidth);
-    const barTotalPx = Math.round(encoded.totalWidth * barUnit);
+      scale <= 1.25 && maxBarW >= barSpan
+        ? Math.max(1, Math.floor(maxBarW / barSpan))
+        : maxBarW / barSpan;
+    const barTotalPx = Math.round(barSpan * barUnit);
     const startBarX = ox + Math.round((slotW - barTotalPx) / 2);
 
     for (const bar of encoded.bars) {
-      const bx = startBarX + Math.round(bar.x * barUnit);
-      const bw = Math.max(1, Math.round((bar.x + bar.w) * barUnit) - Math.round(bar.x * barUnit));
+      const relX = bar.x - barsStart;
+      const bx = startBarX + Math.round(relX * barUnit);
+      const bw = Math.max(
+        1,
+        Math.round((relX + bar.w) * barUnit) - Math.round(relX * barUnit)
+      );
       ctx.fillRect(bx, curY, bw, barH);
     }
     curY += barH + Math.round(4 * scale);
@@ -1203,9 +1258,15 @@ export function buildZplStickers(cfg: StickerPrintConfig): Uint8Array {
         const isDefaultStyle = cfg.templateStyle === "default";
         const isSizeStyle = cfg.templateStyle === "size";
         const storeCode = getStoreInitials(cfg.businessName);
-        const rawTitle = `ITEM: ${(cfg.productTitle || "").toUpperCase()}${storeCode ? ` - ${storeCode}` : ""}`;
-        const itemTxt = truncateToDots(rawTitle, innerW, 11);
-        lines.push(`^FO${originX + padX},14^FB${innerW},1,0,C^A0N,20,20^FD${itemTxt}^FS`);
+        const itemBase = `ITEM: ${(cfg.productTitle || "").toUpperCase()}`;
+        if (storeCode) {
+          const leftMaxW = Math.max(60, innerW - Math.round(storeCode.length * 11) - 44);
+          const leftTxt = truncateToDots(itemBase, leftMaxW, 11);
+          lines.push(`^FO${originX + padX},14^FB${innerW},1,0,C^A0N,20,20^FD${leftTxt}    ${storeCode}^FS`);
+        } else {
+          const itemTxt = truncateToDots(itemBase, innerW, 11);
+          lines.push(`^FO${originX + padX},14^FB${innerW},1,0,C^A0N,20,20^FD${itemTxt}^FS`);
+        }
 
         if (isDefaultStyle) {
           const partsRow2 = [
@@ -1368,9 +1429,21 @@ export function buildCpclStickers(cfg: StickerPrintConfig): Uint8Array {
     const isDefaultStyle = cfg.templateStyle === "default";
     const isSizeStyle = cfg.templateStyle === "size";
     const storeCode = getStoreInitials(cfg.businessName);
-    const rawTitle = `ITEM: ${(cfg.productTitle || "").toUpperCase()}${storeCode ? ` - ${storeCode}` : ""}`;
-    const itemTxt = truncateToDots(rawTitle, innerW, 10);
-    lines.push(`TEXT 7 0 ${getCenteredTextX(0, dotsW, padX, itemTxt, 10)} 14 ${itemTxt}`);
+    const itemBase = `ITEM: ${(cfg.productTitle || "").toUpperCase()}`;
+    if (storeCode) {
+      const storeGapDots = 24;
+      const storeW = storeCode.length * 10;
+      const leftMaxW = Math.max(60, innerW - storeW - storeGapDots);
+      const leftTxt = truncateToDots(itemBase, leftMaxW, 10);
+      const leftW = leftTxt.length * 10;
+      const totalHdrW = leftW + storeGapDots + storeW;
+      const startX = Math.max(padX, Math.floor((dotsW - totalHdrW) / 2));
+      lines.push(`TEXT 7 0 ${startX} 14 ${leftTxt}`);
+      lines.push(`TEXT 7 0 ${startX + leftW + storeGapDots} 14 ${storeCode}`);
+    } else {
+      const itemTxt = truncateToDots(itemBase, innerW, 10);
+      lines.push(`TEXT 7 0 ${getCenteredTextX(0, dotsW, padX, itemTxt, 10)} 14 ${itemTxt}`);
+    }
 
     if (isDefaultStyle) {
       const partsRow2 = [
