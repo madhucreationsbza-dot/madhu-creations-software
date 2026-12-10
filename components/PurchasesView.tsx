@@ -35,9 +35,11 @@ import {
   writeBarcodeIndexEntries,
 } from "@/lib/barcodeIndex";
 import {
+  calibrateBarcodePrinterSensor,
   getBarcodePrinterState,
   isBarcodePrinterConnected,
   sendBarcodePrinterBytes,
+  setBarcodeLabelDimensions,
   subscribeBarcodePrinterState,
   tryAutoReconnectBarcodePrinter,
   type BarcodePrinterState,
@@ -1274,8 +1276,88 @@ export default function PurchasesView() {
               )}
 
               {printerState.isConnected ? (
-                <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-emerald-800 font-medium">
-                  Connected: {printerState.deviceName}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-emerald-800 font-medium">
+                    <span className="truncate">Connected: {printerState.deviceName}</span>
+                    <button
+                      type="button"
+                      disabled={printing}
+                      onClick={() => {
+                        void calibrateBarcodePrinterSensor()
+                          .then(() =>
+                            setToast({
+                              type: "success",
+                              message: "Sent gap sensor calibration to GoDEX printer.",
+                            })
+                          )
+                          .catch((err) =>
+                            setToast({
+                              type: "error",
+                              message:
+                                err instanceof Error ? err.message : "Calibration failed.",
+                            })
+                          );
+                      }}
+                      className="shrink-0 rounded border border-emerald-300 bg-white px-2 py-0.5 text-[10px] font-semibold text-[#107548] hover:bg-emerald-100 cursor-pointer"
+                    >
+                      Calibrate Gap
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-2 text-[10px]">
+                    <label className="block">
+                      <span className="font-semibold text-zinc-600">Gap (mm)</span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={10}
+                        value={printerState.gapMm}
+                        onChange={(e) =>
+                          setBarcodeLabelDimensions({
+                            gapMm: Math.max(1, Math.min(10, parseInt(e.target.value, 10) || 2)),
+                          })
+                        }
+                        className="mt-0.5 w-full rounded border border-zinc-200 bg-white px-1.5 py-1 font-mono text-xs text-zinc-900"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="font-semibold text-zinc-600">X Shift (mm)</span>
+                      <input
+                        type="number"
+                        step={0.5}
+                        min={-15}
+                        max={15}
+                        value={printerState.xOffsetMm}
+                        onChange={(e) =>
+                          setBarcodeLabelDimensions({
+                            xOffsetMm: Math.max(
+                              -15,
+                              Math.min(15, parseFloat(e.target.value) || 0)
+                            ),
+                          })
+                        }
+                        className="mt-0.5 w-full rounded border border-zinc-200 bg-white px-1.5 py-1 font-mono text-xs text-zinc-900"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="font-semibold text-zinc-600">Y Shift (mm)</span>
+                      <input
+                        type="number"
+                        step={0.5}
+                        min={-15}
+                        max={15}
+                        value={printerState.yOffsetMm}
+                        onChange={(e) =>
+                          setBarcodeLabelDimensions({
+                            yOffsetMm: Math.max(
+                              -15,
+                              Math.min(15, parseFloat(e.target.value) || 0)
+                            ),
+                          })
+                        }
+                        className="mt-0.5 w-full rounded border border-zinc-200 bg-white px-1.5 py-1 font-mono text-xs text-zinc-900"
+                      />
+                    </label>
+                  </div>
                 </div>
               ) : (
                 <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-amber-800 font-medium">

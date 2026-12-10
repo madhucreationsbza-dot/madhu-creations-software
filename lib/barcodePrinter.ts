@@ -134,7 +134,8 @@ type NavigatorBarcodeHardware = Navigator & {
   bluetooth?: BluetoothManagerLike;
 };
 
-const STORAGE_KEY = "srk_barcode_printer_prefs_v2";
+const STORAGE_KEY = "srk_barcode_printer_prefs_v3";
+const LEGACY_STORAGE_KEY_V2 = "srk_barcode_printer_prefs_v2";
 const LEGACY_STORAGE_KEY_V1 = "srk_barcode_printer_prefs_v1";
 
 const COMMON_BLE_LABEL_SERVICES = [
@@ -179,7 +180,7 @@ const DEFAULT_PREFS: BarcodeStoredPrefs = {
   serialBaudRate: 9600,
   stickerWidthMm: 50,
   stickerHeightMm: 25,
-  gapMm: 3,
+  gapMm: 2,
   xOffsetMm: 0,
   yOffsetMm: 0,
 };
@@ -189,13 +190,15 @@ function loadPrefs(): BarcodeStoredPrefs {
   try {
     const raw =
       localStorage.getItem(STORAGE_KEY) ||
+      localStorage.getItem(LEGACY_STORAGE_KEY_V2) ||
       localStorage.getItem(LEGACY_STORAGE_KEY_V1);
-    const isV2 = Boolean(localStorage.getItem(STORAGE_KEY));
+    const isV3 = Boolean(localStorage.getItem(STORAGE_KEY));
+    const isV2 = Boolean(localStorage.getItem(LEGACY_STORAGE_KEY_V2));
     if (!raw) return { ...DEFAULT_PREFS };
     const parsed = JSON.parse(raw) as Partial<BarcodeStoredPrefs>;
     const lang = parsed.commandLanguage;
     const validLang: BarcodeCommandLanguage =
-      isV2 &&
+      (isV3 || isV2) &&
       (lang === "ezpl" ||
         lang === "tspl-native" ||
         lang === "tspl-bitmap" ||
@@ -219,8 +222,9 @@ function loadPrefs(): BarcodeStoredPrefs {
         typeof parsed.stickerHeightMm === "number"
           ? Math.max(15, Math.min(100, parsed.stickerHeightMm))
           : 25,
-      gapMm:
-        typeof parsed.gapMm === "number" ? Math.max(1, Math.min(15, parsed.gapMm)) : 3,
+      gapMm: isV3 && typeof parsed.gapMm === "number"
+        ? Math.max(1, Math.min(15, parsed.gapMm))
+        : 2,
       xOffsetMm:
         typeof parsed.xOffsetMm === "number"
           ? Math.max(-15, Math.min(15, parsed.xOffsetMm))
@@ -866,4 +870,18 @@ export async function sendBarcodePrinterBytes(data: Uint8Array): Promise<number>
   }
 
   throw new Error("Barcode printer handle is unavailable.");
+}
+
+/**
+ * Triggers hardware optical gap/label sensor auto-calibration on GoDEX (EZPL)
+ * and TSPL thermal label printers so consecutive labels stay locked without drift.
+ */
+export async function calibrateBarcodePrinterSensor(): Promise<number> {
+  const encoder = new TextEncoder();
+  const cmd =
+    barcodeState.commandLanguage === "tspl-native" ||
+    barcodeState.commandLanguage === "tspl-bitmap"
+      ? "GAPDETECT\r\n"
+      : "~S,SENSOR\r\n";
+  return sendBarcodePrinterBytes(encoder.encode(cmd));
 }
