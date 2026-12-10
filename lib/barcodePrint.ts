@@ -839,8 +839,8 @@ export function renderStickerRowCanvas(
   for (let c = 0; c < countInRow; c++) {
     const ox = c * (slotW + gapPx);
     // Generous uniform around-padding on all 4 sides so rounded stickers never clip edges
-    const padX = Math.max(20, Math.round(24 * scale));
-    const padY = Math.max(8, Math.round(10 * scale));
+    const padX = Math.max(18, Math.round(22 * scale));
+    const padY = Math.max(7, Math.round(8 * scale));
     const innerW = Math.max(60, slotW - padX * 2);
     const centerX = ox + Math.round(slotW / 2);
 
@@ -856,15 +856,15 @@ export function renderStickerRowCanvas(
     if (isPresetStickerStyle(cfg.templateStyle)) {
       const isDefaultStyle = cfg.templateStyle === "default";
       const isSizeStyle = cfg.templateStyle === "size";
-      const compactV = labelH <= 26 ? 0.84 : 0.94;
+      const compactV = labelH <= 26 ? 0.88 : 0.98;
       const storeCode = getStoreInitials(cfg.businessName);
-      const topFs = Math.max(15, Math.round(20 * compactV * scale));
-      const subFs = Math.max(11, Math.round(14.5 * compactV * scale));
-      const digitsFs = Math.max(13, Math.round(17.5 * compactV * scale));
-      const mrpFs = Math.max(13, Math.round(17 * compactV * scale));
-      const boxPriceFs = Math.max(17, Math.round(22 * compactV * scale));
-      const offerLabelFs = Math.max(13, Math.round(16.5 * compactV * scale));
-      const offerPriceFs = Math.max(20, Math.round(26 * compactV * scale));
+      const topFs = Math.max(19, Math.round(25 * compactV * scale));
+      const subFs = Math.max(13, Math.round(17 * compactV * scale));
+      const digitsFs = Math.max(16, Math.round(21 * compactV * scale));
+      const mrpFs = Math.max(16, Math.round(20.5 * compactV * scale));
+      const boxPriceFs = Math.max(20, Math.round(26 * compactV * scale));
+      const offerLabelFs = Math.max(16, Math.round(20 * compactV * scale));
+      const offerPriceFs = Math.max(24, Math.round(31 * compactV * scale));
 
       const topY = padY;
       ctx.fillStyle = "#000000";
@@ -924,17 +924,17 @@ export function renderStickerRowCanvas(
       }
 
       // Reserve bottom price zone with generous box height & larger box price
-      const boxH = boxPriceFs + Math.round(9 * compactV * scale);
-      const bottomGap = Math.round(5.5 * compactV * scale);
-      const defaultPriceFs = Math.max(20, Math.round(26 * compactV * scale));
+      const boxH = boxPriceFs + Math.round(8 * compactV * scale);
+      const bottomGap = Math.round(5 * compactV * scale);
+      const defaultPriceFs = Math.max(24, Math.round(31 * compactV * scale));
       const bottomZoneH = isDefaultStyle
         ? defaultPriceFs + Math.round(3 * scale)
         : boxH + bottomGap + offerPriceFs + Math.round(2 * scale);
       const bottomZoneTop = canvasH - padY - bottomZoneH;
 
-      const digitsH = cfg.showBarcodeDigits ? digitsFs + Math.round(4 * compactV * scale) : 0;
-      const availBarH = Math.max(20, bottomZoneTop - barZoneTop - digitsH - Math.round(5 * scale));
-      const barH = Math.min(Math.round(58 * compactV * scale), availBarH);
+      const digitsH = cfg.showBarcodeDigits ? digitsFs + Math.round(3 * compactV * scale) : 0;
+      const availBarH = Math.max(20, bottomZoneTop - barZoneTop - digitsH - Math.round(4 * scale));
+      const barH = Math.min(Math.round(50 * compactV * scale), availBarH);
       const barBlockH = barH + digitsH;
       const barY = barZoneTop + Math.max(0, Math.floor((bottomZoneTop - barZoneTop - barBlockH) / 2));
 
@@ -1083,11 +1083,11 @@ export function renderStickerRowCanvas(
       continue;
     }
 
-    const bizFs = Math.max(12, Math.round(15 * scale));
-    const titleFs = Math.max(14, Math.round(17 * scale));
-    const varFs = Math.max(11, Math.round(13 * scale));
-    const digitsFs = Math.max(12, Math.round(15 * scale));
-    const footerFs = Math.max(12, Math.round(15 * scale));
+    const bizFs = Math.max(15, Math.round(18 * scale));
+    const titleFs = Math.max(17, Math.round(21 * scale));
+    const varFs = Math.max(13, Math.round(15 * scale));
+    const digitsFs = Math.max(15, Math.round(18 * scale));
+    const footerFs = Math.max(15, Math.round(18 * scale));
 
     const hasBiz = cfg.showBusinessName && Boolean(cfg.businessName);
     const hasTitle = cfg.showProductName && Boolean(cfg.productTitle);
