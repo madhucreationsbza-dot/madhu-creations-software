@@ -46,7 +46,7 @@ export const DEFAULT_TAG_BARCODE_LAYOUT: BarcodeLayoutConfig = {
   showBarcodeDigits: true,
   symbology: "code128",
   stickerWidthMm: 50,
-  stickerHeightMm: 30,
+  stickerHeightMm: 25,
   barcodeHeightPx: 42,
   templateStyle: "default",
   isStatic: true,
@@ -70,7 +70,7 @@ export const SIZE_BARCODE_LAYOUT: BarcodeLayoutConfig = {
   showBarcodeDigits: true,
   symbology: "code128",
   stickerWidthMm: 50,
-  stickerHeightMm: 30,
+  stickerHeightMm: 25,
   barcodeHeightPx: 42,
   templateStyle: "size",
   isStatic: true,
@@ -94,7 +94,7 @@ export const OFFER_BARCODE_LAYOUT: BarcodeLayoutConfig = {
   showBarcodeDigits: true,
   symbology: "code128",
   stickerWidthMm: 50,
-  stickerHeightMm: 30,
+  stickerHeightMm: 25,
   barcodeHeightPx: 46,
   templateStyle: "offer",
   isStatic: true,
@@ -284,7 +284,11 @@ export function buildStickerConfigFromLayout(params: {
   listPrice: number;
   discountRupees: number;
   salePrice: number;
+  stickerWidthMm?: number;
+  stickerHeightMm?: number;
   gapMm?: number;
+  xOffsetMm?: number;
+  yOffsetMm?: number;
 }): StickerPrintConfig {
   const { layout } = params;
   const variantParts = [
@@ -322,9 +326,11 @@ export function buildStickerConfigFromLayout(params: {
     showSalePrice: layout.showSalePrice,
     showMrp: layout.showMrp,
     showCutBorder: false,
-    stickerWidthMm: layout.stickerWidthMm || 50,
-    stickerHeightMm: layout.stickerHeightMm || 25,
-    gapMm: params.gapMm ?? 2,
+    stickerWidthMm: params.stickerWidthMm || layout.stickerWidthMm || 50,
+    stickerHeightMm: params.stickerHeightMm || layout.stickerHeightMm || 25,
+    gapMm: params.gapMm ?? 3,
+    xOffsetMm: params.xOffsetMm ?? 0,
+    yOffsetMm: params.yOffsetMm ?? 0,
     columns: 1,
     copies: 1,
     barcodeHeightPx: layout.barcodeHeightPx || 40,

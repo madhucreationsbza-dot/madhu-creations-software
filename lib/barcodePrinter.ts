@@ -20,6 +20,8 @@ export interface BarcodePrinterState {
   stickerWidthMm: number;
   stickerHeightMm: number;
   gapMm: number;
+  xOffsetMm: number;
+  yOffsetMm: number;
   lastError: string | null;
   lastBytesSent: number;
 }
@@ -161,6 +163,8 @@ interface BarcodeStoredPrefs {
   stickerWidthMm: number;
   stickerHeightMm: number;
   gapMm: number;
+  xOffsetMm?: number;
+  yOffsetMm?: number;
   lastMethod?: BarcodeConnectionMethod;
   lastUsbVendorId?: number;
   lastUsbProductId?: number;
@@ -176,6 +180,8 @@ const DEFAULT_PREFS: BarcodeStoredPrefs = {
   stickerWidthMm: 50,
   stickerHeightMm: 25,
   gapMm: 3,
+  xOffsetMm: 0,
+  yOffsetMm: 0,
 };
 
 function loadPrefs(): BarcodeStoredPrefs {
@@ -215,6 +221,14 @@ function loadPrefs(): BarcodeStoredPrefs {
           : 25,
       gapMm:
         typeof parsed.gapMm === "number" ? Math.max(1, Math.min(15, parsed.gapMm)) : 3,
+      xOffsetMm:
+        typeof parsed.xOffsetMm === "number"
+          ? Math.max(-15, Math.min(15, parsed.xOffsetMm))
+          : 0,
+      yOffsetMm:
+        typeof parsed.yOffsetMm === "number"
+          ? Math.max(-15, Math.min(15, parsed.yOffsetMm))
+          : 0,
       lastMethod:
         parsed.lastMethod === "webusb" ||
         parsed.lastMethod === "webserial" ||
@@ -263,6 +277,8 @@ let barcodeState: BarcodePrinterState = {
   stickerWidthMm: initialPrefs.stickerWidthMm,
   stickerHeightMm: initialPrefs.stickerHeightMm,
   gapMm: initialPrefs.gapMm,
+  xOffsetMm: initialPrefs.xOffsetMm ?? 0,
+  yOffsetMm: initialPrefs.yOffsetMm ?? 0,
   lastError: null,
   lastBytesSent: 0,
 };
@@ -344,6 +360,8 @@ export function setBarcodeLabelDimensions(patch: {
   stickerWidthMm?: number;
   stickerHeightMm?: number;
   gapMm?: number;
+  xOffsetMm?: number;
+  yOffsetMm?: number;
 }) {
   savePrefs(patch);
   updateBarcodeState(patch);

@@ -32,6 +32,7 @@ import {
 } from "@/lib/barcodePrinter";
 import {
   buildBarcodePrinterPayload,
+  openBrowserStickerBatchPrintWindow,
   type BarcodePrintDriverMode,
   type StickerPrintConfig,
 } from "@/lib/barcodePrint";
@@ -511,7 +512,9 @@ export default function BarcodeGeneratorView() {
     showCutBorder,
     stickerWidthMm: Math.max(20, Number(stickerWidthMm) || 50),
     stickerHeightMm: Math.max(15, Number(stickerHeightMm) || 25),
-    gapMm: Math.max(1, Number(gapMm) || 2),
+    gapMm: Math.max(1, Number(gapMm) || 3),
+    xOffsetMm: printerState.xOffsetMm || 0,
+    yOffsetMm: printerState.yOffsetMm || 0,
     columns: safeCols,
     copies: overrideCopies ?? safeCopies,
     barcodeHeightPx,
@@ -559,6 +562,28 @@ export default function BarcodeGeneratorView() {
       setToast({
         type: "error",
         message: "Search and select a product with a barcode before printing.",
+      });
+      return;
+    }
+
+    if (paperConfig.isRoll && safeCols === 1) {
+      const batchCfgs = Array.from({ length: safeCopies }, () =>
+        buildCurrentStickerConfig(1, activeBarcodeValue)
+      );
+      const ok = openBrowserStickerBatchPrintWindow(
+        batchCfgs,
+        `Barcode Stickers - ${selectedItem.productTitle}`
+      );
+      if (!ok) {
+        setToast({
+          type: "error",
+          message: "Pop-up blocked. Please allow pop-ups to print barcode stickers.",
+        });
+        return;
+      }
+      setToast({
+        type: "success",
+        message: `Prepared ${safeCopies} roll sticker${safeCopies > 1 ? "s" : ""} (${stickerWidthMm}×${stickerHeightMm}mm).`,
       });
       return;
     }

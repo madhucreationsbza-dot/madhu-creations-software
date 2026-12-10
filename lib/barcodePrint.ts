@@ -45,6 +45,8 @@ export interface StickerPrintConfig {
   stickerWidthMm: number;
   stickerHeightMm: number;
   gapMm: number;
+  xOffsetMm?: number;
+  yOffsetMm?: number;
   columns: number;
   copies: number;
   barcodeHeightPx: number;
@@ -248,14 +250,19 @@ function getEzplRowBody(cfg: StickerPrintConfig, countInRow: number): string[] {
   const slotDotsW = labelW * DOTS_PER_MM;
   const slotDotsH = labelH * DOTS_PER_MM;
   const gapDots = gap * DOTS_PER_MM;
+  const rawXShift = Math.round((cfg.xOffsetMm || 0) * DOTS_PER_MM);
+  const xNegShift = rawXShift < 0 ? rawXShift : 0;
+  const yShift = Math.round((cfg.yOffsetMm || 0) * DOTS_PER_MM);
+  const sxPos = (x: number) => Math.max(0, Math.round(x) + xNegShift);
+  const syPos = (y: number) => Math.max(2, Math.round(y) + yShift);
 
   const lines: string[] = [`^L`];
 
   for (let c = 0; c < countInRow; c++) {
     const originX = c * (slotDotsW + gapDots);
-    const padX = 24;
-    const padTop = 14;
-    const padBottom = 14;
+    const padX = 28;
+    const padTop = 12;
+    const padBottom = 12;
     const innerW = Math.max(100, slotDotsW - padX * 2);
 
     if (isPresetStickerStyle(cfg.templateStyle)) {
@@ -264,19 +271,30 @@ function getEzplRowBody(cfg: StickerPrintConfig, countInRow: number): string[] {
       const storeCode = getStoreInitials(cfg.businessName);
       const itemBase = `ITEM: ${(cfg.productTitle || "").toUpperCase()}`;
       if (storeCode) {
-        const storeGapDots = 28;
-        const storeW = Math.round(storeCode.length * 11.5);
-        const leftMaxW = Math.max(60, innerW - storeW - storeGapDots);
-        const leftTxt = truncateToDots(itemBase, leftMaxW, 11.5);
-        const leftW = Math.round(leftTxt.length * 11.5);
-        const totalHdrW = leftW + storeGapDots + storeW;
+        const abCharW = 13;
+        const aaCharW = 9;
+        const storeGapAb = 26;
+        const storeAbW = Math.round(storeCode.length * abCharW);
+        const fitsAb = itemBase.length * abCharW + storeGapAb + storeAbW <= innerW;
+        const hdrFont = fitsAb ? "AB" : "AA";
+        const hdrCharW = fitsAb ? abCharW : aaCharW;
+        const storeGap = fitsAb ? storeGapAb : 20;
+        const storeW = Math.round(storeCode.length * hdrCharW);
+        const leftMaxW = Math.max(60, innerW - storeW - storeGap);
+        const leftTxt = truncateToDots(itemBase, leftMaxW, hdrCharW);
+        const leftW = Math.round(leftTxt.length * hdrCharW);
+        const totalHdrW = leftW + storeGap + storeW;
         const startX = Math.max(originX + padX, originX + Math.floor((slotDotsW - totalHdrW) / 2));
-        lines.push(`AB,${startX},${padTop},1,1,0,0,${leftTxt}`);
-        lines.push(`AB,${startX + leftW + storeGapDots},${padTop},1,1,0,0,${storeCode}`);
+        const hdrY = syPos(fitsAb ? padTop : padTop + 2);
+        lines.push(`${hdrFont},${sxPos(startX)},${hdrY},1,1,0,0,${leftTxt}`);
+        lines.push(`${hdrFont},${sxPos(startX + leftW + storeGap)},${hdrY},1,1,0,0,${storeCode}`);
       } else {
-        const itemTxt = truncateToDots(itemBase, innerW, 11.5);
-        const itemX = getCenteredTextX(originX, slotDotsW, padX, itemTxt, 11.5);
-        lines.push(`AB,${itemX},${padTop},1,1,0,0,${itemTxt}`);
+        const fitsAb = itemBase.length * 13 <= innerW;
+        const hdrFont = fitsAb ? "AB" : "AA";
+        const hdrCharW = fitsAb ? 13 : 9;
+        const itemTxt = truncateToDots(itemBase, innerW, hdrCharW);
+        const itemX = getCenteredTextX(originX, slotDotsW, padX, itemTxt, hdrCharW);
+        lines.push(`${hdrFont},${sxPos(itemX)},${syPos(padTop)},1,1,0,0,${itemTxt}`);
       }
 
       if (isDefaultStyle) {
@@ -287,11 +305,11 @@ function getEzplRowBody(cfg: StickerPrintConfig, countInRow: number): string[] {
         const partsRow3 = cfg.design ? `DESIGN:${cfg.design.toUpperCase()}` : "";
         if (partsRow2.length > 0) {
           const r2 = truncateToDots(partsRow2.join("  "), innerW, 9);
-          lines.push(`AA,${getCenteredTextX(originX, slotDotsW, padX, r2, 9)},36,1,1,0,0,${r2}`);
+          lines.push(`AA,${sxPos(getCenteredTextX(originX, slotDotsW, padX, r2, 9))},${syPos(34)},1,1,0,0,${r2}`);
         }
         if (partsRow3) {
           const r3 = truncateToDots(partsRow3, innerW, 9);
-          lines.push(`AA,${getCenteredTextX(originX, slotDotsW, padX, r3, 9)},52,1,1,0,0,${r3}`);
+          lines.push(`AA,${sxPos(getCenteredTextX(originX, slotDotsW, padX, r3, 9))},${syPos(49)},1,1,0,0,${r3}`);
         }
       } else if (isSizeStyle) {
         const sizeParts = [
@@ -301,14 +319,14 @@ function getEzplRowBody(cfg: StickerPrintConfig, countInRow: number): string[] {
         ].filter(Boolean);
         if (sizeParts.length > 0) {
           const row2 = truncateToDots(sizeParts.join("  "), innerW, 9);
-          lines.push(`AA,${getCenteredTextX(originX, slotDotsW, padX, row2, 9)},36,1,1,0,0,${row2}`);
+          lines.push(`AA,${sxPos(getCenteredTextX(originX, slotDotsW, padX, row2, 9))},${syPos(35)},1,1,0,0,${row2}`);
         }
       }
 
-      const priceSectionTop = isDefaultStyle ? slotDotsH - padBottom - 30 : slotDotsH - padBottom - 66;
-      const barZoneTop = isDefaultStyle ? 68 : isSizeStyle ? 54 : 38;
-      const availBarH = Math.max(22, priceSectionTop - barZoneTop - 26);
-      const barH = Math.min(Math.round(cfg.barcodeHeightPx * 1.2), availBarH);
+      const priceSectionTop = isDefaultStyle ? slotDotsH - padBottom - 28 : slotDotsH - padBottom - 58;
+      const barZoneTop = isDefaultStyle ? 64 : isSizeStyle ? 51 : 36;
+      const availBarH = Math.max(22, priceSectionTop - barZoneTop - 25);
+      const barH = Math.min(Math.round(cfg.barcodeHeightPx * 1.12), availBarH);
       const barY = barZoneTop + Math.max(0, Math.floor((priceSectionTop - barZoneTop - (barH + 22)) / 2));
 
       const ezplBarType = cfg.symbology === "code39" ? "BA" : "BQ";
@@ -320,17 +338,17 @@ function getEzplRowBody(cfg: StickerPrintConfig, countInRow: number): string[] {
         slotDotsW,
         padX
       );
-      lines.push(`${ezplBarType},${barX},${barY},${narrow},${wide},${barH},0,0,${cleanCode}`);
+      lines.push(`${ezplBarType},${sxPos(barX)},${syPos(barY)},${narrow},${wide},${barH},0,0,${cleanCode}`);
       if (cfg.showBarcodeDigits !== false) {
         const digitX = getCenteredTextX(originX, slotDotsW, padX, cleanCode, 12);
-        lines.push(`AB,${digitX},${barY + barH + 3},1,1,0,0,${cleanCode}`);
+        lines.push(`AB,${sxPos(digitX)},${syPos(barY + barH + 3)},1,1,0,0,${cleanCode}`);
       }
 
       if (isDefaultStyle) {
         const mrpDisplay = formatOfferPriceNumber(cfg.mrpPrice > 0 ? cfg.mrpPrice : cfg.salePrice);
         const startX = getCenteredTextX(originX, slotDotsW, padX, `MRP:  ${mrpDisplay}`, 14);
-        lines.push(`AB,${startX},${priceSectionTop + 4},1,1,0,0,MRP:`);
-        lines.push(`AC,${startX + 64},${priceSectionTop},1,1,0,0,${mrpDisplay}`);
+        lines.push(`AB,${sxPos(startX)},${syPos(priceSectionTop + 4)},1,1,0,0,MRP:`);
+        lines.push(`AC,${sxPos(startX + 64)},${syPos(priceSectionTop)},1,1,0,0,${mrpDisplay}`);
         continue;
       }
 
@@ -353,30 +371,30 @@ function getEzplRowBody(cfg: StickerPrintConfig, countInRow: number): string[] {
       const boxX2 = boxX1 + boxW;
       const boxY2 = boxY1 + boxH;
 
-      lines.push(`AB,${Math.max(originX + padX, boxX1 - lblGap - 48)},${boxY1 + Math.max(2, Math.floor((boxH - 18) / 2))},1,1,0,0,MRP:`);
-      lines.push(`Lo,${boxX1},${boxY1},${boxX2},${boxY1 + 2}`);
-      lines.push(`Lo,${boxX1},${boxY2 - 2},${boxX2},${boxY2}`);
-      lines.push(`Lo,${boxX1},${boxY1},${boxX1 + 2},${boxY2}`);
-      lines.push(`Lo,${boxX2 - 2},${boxY1},${boxX2},${boxY2}`);
+      lines.push(`AB,${sxPos(Math.max(originX + padX, boxX1 - lblGap - 48))},${syPos(boxY1 + Math.max(2, Math.floor((boxH - 18) / 2)))},1,1,0,0,MRP:`);
+      lines.push(`Lo,${sxPos(boxX1)},${syPos(boxY1)},${sxPos(boxX2)},${syPos(boxY1 + 2)}`);
+      lines.push(`Lo,${sxPos(boxX1)},${syPos(boxY2 - 2)},${sxPos(boxX2)},${syPos(boxY2)}`);
+      lines.push(`Lo,${sxPos(boxX1)},${syPos(boxY1)},${sxPos(boxX1 + 2)},${syPos(boxY2)}`);
+      lines.push(`Lo,${sxPos(boxX2 - 2)},${syPos(boxY1)},${sxPos(boxX2)},${syPos(boxY2)}`);
       const mrpTextW = mrpStr.length * 15;
       const mrpTextX = boxX1 + Math.max(6, Math.floor((boxW - mrpTextW) / 2));
       const mrpTextY = boxY1 + Math.max(2, Math.floor((boxH - 22) / 2));
-      lines.push(`AC,${mrpTextX},${mrpTextY},1,1,0,0,${mrpStr}`);
+      lines.push(`AC,${sxPos(mrpTextX)},${syPos(mrpTextY)},1,1,0,0,${mrpStr}`);
       const diagSteps = Math.max(16, Math.floor(boxW / 3));
       const segW = Math.max(2, Math.ceil((boxX2 - boxX1 - 4) / diagSteps) + 1);
       for (let s = 0; s < diagSteps; s++) {
-        const sx = boxX1 + 2 + Math.floor(((boxW - 4) * s) / diagSteps);
-        const sy = boxY1 + 2 + Math.floor(((boxH - 4) * s) / diagSteps);
-        lines.push(`Lo,${sx},${sy},${sx + segW},${sy + 2}`);
+        const px = boxX1 + 2 + Math.floor(((boxW - 4) * s) / diagSteps);
+        const py = boxY1 + 2 + Math.floor(((boxH - 4) * s) / diagSteps);
+        lines.push(`Lo,${sxPos(px)},${syPos(py)},${sxPos(px + segW)},${syPos(py + 2)}`);
       }
 
       const offerY = boxY2 + 4;
       const offerLblStartX = Math.max(originX + padX, boxX1 - lblGap - lblW);
-      lines.push(`${lblFont},${offerLblStartX},${offerY + (useSmallAa ? 6 : 4)},1,1,0,0,${offerLabel}`);
+      lines.push(`${lblFont},${sxPos(offerLblStartX)},${syPos(offerY + (useSmallAa ? 6 : 4))},1,1,0,0,${offerLabel}`);
       const useAdSale = slotDotsH >= 230 && saleStr.length * 20 + 8 <= boxW;
       const saleFont = useAdSale ? "AD" : "AC";
       const saleCharW = useAdSale ? 20 : 15;
-      lines.push(`${saleFont},${boxX1 + Math.max(4, Math.floor((boxW - saleStr.length * saleCharW) / 2))},${offerY},1,1,0,0,${saleStr}`);
+      lines.push(`${saleFont},${sxPos(boxX1 + Math.max(4, Math.floor((boxW - saleStr.length * saleCharW) / 2)))},${syPos(offerY)},1,1,0,0,${saleStr}`);
       continue;
     }
 
@@ -390,7 +408,7 @@ function getEzplRowBody(cfg: StickerPrintConfig, countInRow: number): string[] {
       const step = useAb ? 22 : 17;
       const txt = truncateToDots(cleanBiz, innerW, charW);
       const x = getCenteredTextX(originX, slotDotsW, padX, txt, charW);
-      lines.push(`${font},${x},${curY},1,1,0,0,${txt}`);
+      lines.push(`${font},${sxPos(x)},${syPos(curY)},1,1,0,0,${txt}`);
       curY += step;
     }
 
@@ -402,7 +420,7 @@ function getEzplRowBody(cfg: StickerPrintConfig, countInRow: number): string[] {
       const step = fitsAc ? 26 : 21;
       const txt = truncateToDots(cleanTitle, innerW, charW);
       const x = getCenteredTextX(originX, slotDotsW, padX, txt, charW);
-      lines.push(`${font},${x},${curY},1,1,0,0,${txt}`);
+      lines.push(`${font},${sxPos(x)},${syPos(curY)},1,1,0,0,${txt}`);
       curY += step;
     }
 
@@ -410,7 +428,7 @@ function getEzplRowBody(cfg: StickerPrintConfig, countInRow: number): string[] {
     if (subLine) {
       const txt = truncateToDots(subLine, innerW, 9);
       const x = getCenteredTextX(originX, slotDotsW, padX, txt, 9);
-      lines.push(`AA,${x},${curY},1,1,0,0,${txt}`);
+      lines.push(`AA,${sxPos(x)},${syPos(curY)},1,1,0,0,${txt}`);
       curY += 16;
     }
 
@@ -451,12 +469,12 @@ function getEzplRowBody(cfg: StickerPrintConfig, countInRow: number): string[] {
     const readableFlag = cfg.showBarcodeDigits ? 1 : 0;
 
     lines.push(
-      `${ezplBarType},${barX},${barY},${narrow},${wide},${barH},0,${readableFlag},${cleanCode}`
+      `${ezplBarType},${sxPos(barX)},${syPos(barY)},${narrow},${wide},${barH},0,${readableFlag},${cleanCode}`
     );
 
     if (hasFooterMeta && footerText) {
       const fx = getCenteredTextX(originX, slotDotsW, padX, footerText, footerCharW);
-      lines.push(`${footerFont},${fx},${footerY},1,1,0,0,${footerText}`);
+      lines.push(`${footerFont},${sxPos(fx)},${syPos(footerY)},1,1,0,0,${footerText}`);
     }
   }
 
@@ -471,14 +489,18 @@ function getTsplNativeRowLines(cfg: StickerPrintConfig, countInRow: number, copy
   const slotDotsW = labelW * DOTS_PER_MM;
   const slotDotsH = labelH * DOTS_PER_MM;
   const gapDots = gap * DOTS_PER_MM;
+  const xShift = Math.round((cfg.xOffsetMm || 0) * DOTS_PER_MM);
+  const yShift = Math.round((cfg.yOffsetMm || 0) * DOTS_PER_MM);
+  const tx = (x: number) => Math.max(0, Math.round(x) + xShift);
+  const ty = (y: number) => Math.max(2, Math.round(y) + yShift);
 
   const cmdLines: string[] = [`CLS`];
 
   for (let c = 0; c < countInRow; c++) {
     const originX = c * (slotDotsW + gapDots);
-    const padX = 24;
-    const padTop = 14;
-    const padBottom = 14;
+    const padX = 28;
+    const padTop = 12;
+    const padBottom = 12;
     const innerW = Math.max(100, slotDotsW - padX * 2);
 
     if (isPresetStickerStyle(cfg.templateStyle)) {
@@ -487,19 +509,19 @@ function getTsplNativeRowLines(cfg: StickerPrintConfig, countInRow: number, copy
       const storeCode = getStoreInitials(cfg.businessName);
       const itemBase = `ITEM: ${(cfg.productTitle || "").toUpperCase()}`;
       if (storeCode) {
-        const storeGapDots = 28;
-        const storeW = Math.round(storeCode.length * 11.5);
+        const storeGapDots = 26;
+        const storeW = Math.round(storeCode.length * 12.5);
         const leftMaxW = Math.max(60, innerW - storeW - storeGapDots);
-        const leftTxt = truncateToDots(itemBase, leftMaxW, 11.5);
-        const leftW = Math.round(leftTxt.length * 11.5);
+        const leftTxt = truncateToDots(itemBase, leftMaxW, 12.5);
+        const leftW = Math.round(leftTxt.length * 12.5);
         const totalHdrW = leftW + storeGapDots + storeW;
         const startX = Math.max(originX + padX, originX + Math.floor((slotDotsW - totalHdrW) / 2));
-        cmdLines.push(`TEXT ${startX},${padTop},"2",0,1,1,"${leftTxt}"`);
-        cmdLines.push(`TEXT ${startX + leftW + storeGapDots},${padTop},"2",0,1,1,"${storeCode}"`);
+        cmdLines.push(`TEXT ${tx(startX)},${ty(padTop)},"2",0,1,1,"${leftTxt}"`);
+        cmdLines.push(`TEXT ${tx(startX + leftW + storeGapDots)},${ty(padTop)},"2",0,1,1,"${storeCode}"`);
       } else {
-        const itemTxt = truncateToDots(itemBase, innerW, 11.5);
-        const itemX = getCenteredTextX(originX, slotDotsW, padX, itemTxt, 11.5);
-        cmdLines.push(`TEXT ${itemX},${padTop},"2",0,1,1,"${itemTxt}"`);
+        const itemTxt = truncateToDots(itemBase, innerW, 12.5);
+        const itemX = getCenteredTextX(originX, slotDotsW, padX, itemTxt, 12.5);
+        cmdLines.push(`TEXT ${tx(itemX)},${ty(padTop)},"2",0,1,1,"${itemTxt}"`);
       }
 
       if (isDefaultStyle) {
@@ -510,11 +532,11 @@ function getTsplNativeRowLines(cfg: StickerPrintConfig, countInRow: number, copy
         const partsRow3 = cfg.design ? `DESIGN:${cfg.design.toUpperCase()}` : "";
         if (partsRow2.length > 0) {
           const r2 = truncateToDots(partsRow2.join("  "), innerW, 9);
-          cmdLines.push(`TEXT ${getCenteredTextX(originX, slotDotsW, padX, r2, 9)},36,"1",0,1,1,"${r2}"`);
+          cmdLines.push(`TEXT ${tx(getCenteredTextX(originX, slotDotsW, padX, r2, 9))},${ty(34)},"1",0,1,1,"${r2}"`);
         }
         if (partsRow3) {
           const r3 = truncateToDots(partsRow3, innerW, 9);
-          cmdLines.push(`TEXT ${getCenteredTextX(originX, slotDotsW, padX, r3, 9)},52,"1",0,1,1,"${r3}"`);
+          cmdLines.push(`TEXT ${tx(getCenteredTextX(originX, slotDotsW, padX, r3, 9))},${ty(49)},"1",0,1,1,"${r3}"`);
         }
       } else if (isSizeStyle) {
         const sizeParts = [
@@ -524,15 +546,15 @@ function getTsplNativeRowLines(cfg: StickerPrintConfig, countInRow: number, copy
         ].filter(Boolean);
         if (sizeParts.length > 0) {
           const row2 = truncateToDots(sizeParts.join("  "), innerW, 9);
-          cmdLines.push(`TEXT ${getCenteredTextX(originX, slotDotsW, padX, row2, 9)},36,"1",0,1,1,"${row2}"`);
+          cmdLines.push(`TEXT ${tx(getCenteredTextX(originX, slotDotsW, padX, row2, 9))},${ty(35)},"1",0,1,1,"${row2}"`);
         }
       }
 
-      const priceSectionTop = isDefaultStyle ? slotDotsH - padBottom - 30 : slotDotsH - padBottom - 66;
-      const barZoneTop = isDefaultStyle ? 68 : isSizeStyle ? 54 : 38;
+      const priceSectionTop = isDefaultStyle ? slotDotsH - padBottom - 28 : slotDotsH - padBottom - 58;
+      const barZoneTop = isDefaultStyle ? 64 : isSizeStyle ? 51 : 36;
       const digitReserve = 22;
       const availBarH = Math.max(22, priceSectionTop - barZoneTop - digitReserve - 4);
-      const barH = Math.min(Math.round(cfg.barcodeHeightPx * 1.2), availBarH);
+      const barH = Math.min(Math.round(cfg.barcodeHeightPx * 1.12), availBarH);
       const barY = barZoneTop + Math.max(0, Math.floor((priceSectionTop - barZoneTop - (barH + digitReserve)) / 2));
 
       const tsplType = cfg.symbology === "code39" ? "39" : "128";
@@ -546,14 +568,14 @@ function getTsplNativeRowLines(cfg: StickerPrintConfig, countInRow: number, copy
         0.94
       );
 
-      cmdLines.push(`BARCODE ${barX},${barY},"${tsplType}",${barH},2,0,${narrow},${wide},"${cleanCode}"`);
+      cmdLines.push(`BARCODE ${tx(barX)},${ty(barY)},"${tsplType}",${barH},2,0,${narrow},${wide},"${cleanCode}"`);
 
       const mrpDisplay = formatOfferPriceNumber(cfg.mrpPrice > 0 ? cfg.mrpPrice : cfg.salePrice);
       if (isDefaultStyle) {
         const lineStr = `MRP:  ${mrpDisplay}`;
         const startX = getCenteredTextX(originX, slotDotsW, padX, lineStr, 14);
-        cmdLines.push(`TEXT ${startX},${priceSectionTop + 4},"2",0,1,1,"MRP:"`);
-        cmdLines.push(`TEXT ${startX + 64},${priceSectionTop},"3",0,1,1,"${mrpDisplay}"`);
+        cmdLines.push(`TEXT ${tx(startX)},${ty(priceSectionTop + 4)},"2",0,1,1,"MRP:"`);
+        cmdLines.push(`TEXT ${tx(startX + 64)},${ty(priceSectionTop)},"3",0,1,1,"${mrpDisplay}"`);
         continue;
       }
 
@@ -577,28 +599,28 @@ function getTsplNativeRowLines(cfg: StickerPrintConfig, countInRow: number, copy
       const boxY2 = boxY1 + boxH;
 
       const mrpLblX = Math.max(originX + padX, boxX1 - lblGap - 48);
-      cmdLines.push(`TEXT ${mrpLblX},${boxY1 + Math.max(2, Math.floor((boxH - 18) / 2))},"2",0,1,1,"MRP:"`);
-      cmdLines.push(`BOX ${boxX1},${boxY1},${boxX2},${boxY2},2`);
+      cmdLines.push(`TEXT ${tx(mrpLblX)},${ty(boxY1 + Math.max(2, Math.floor((boxH - 18) / 2)))},"2",0,1,1,"MRP:"`);
+      cmdLines.push(`BOX ${tx(boxX1)},${ty(boxY1)},${tx(boxX2)},${ty(boxY2)},2`);
       const mrpTextW = mrpStr.length * 16;
       const mrpTextX = boxX1 + Math.max(6, Math.floor((boxW - mrpTextW) / 2));
       const mrpTextY = boxY1 + Math.max(2, Math.floor((boxH - 22) / 2));
-      cmdLines.push(`TEXT ${mrpTextX},${mrpTextY},"3",0,1,1,"${mrpStr}"`);
+      cmdLines.push(`TEXT ${tx(mrpTextX)},${ty(mrpTextY)},"3",0,1,1,"${mrpStr}"`);
       const diagSteps = Math.max(16, Math.floor(boxW / 3));
       const segW = Math.max(2, Math.ceil((boxX2 - boxX1 - 4) / diagSteps) + 1);
       for (let s = 0; s < diagSteps; s++) {
-        const sx = boxX1 + 2 + Math.floor(((boxW - 4) * s) / diagSteps);
-        const sy = boxY1 + 2 + Math.floor(((boxH - 4) * s) / diagSteps);
-        cmdLines.push(`BAR ${sx},${sy},${segW},2`);
+        const px = boxX1 + 2 + Math.floor(((boxW - 4) * s) / diagSteps);
+        const py = boxY1 + 2 + Math.floor(((boxH - 4) * s) / diagSteps);
+        cmdLines.push(`BAR ${tx(px)},${ty(py)},${segW},2`);
       }
 
       const offerY = boxY2 + 4;
       const offerLblStartX = Math.max(originX + padX, boxX1 - lblGap - lblW);
-      cmdLines.push(`TEXT ${offerLblStartX},${offerY + (useSmallLabel ? 6 : 4)},"${lblFont}",0,1,1,"${offerLabel}"`);
+      cmdLines.push(`TEXT ${tx(offerLblStartX)},${ty(offerY + (useSmallLabel ? 6 : 4))},"${lblFont}",0,1,1,"${offerLabel}"`);
       const useFont4Sale = slotDotsH >= 230 && saleStr.length * 22 + 8 <= boxW;
       const saleFontId = useFont4Sale ? "4" : "3";
       const saleCharW = useFont4Sale ? 22 : 16;
       const saleTextX = boxX1 + Math.max(4, Math.floor((boxW - saleStr.length * saleCharW) / 2));
-      cmdLines.push(`TEXT ${saleTextX},${offerY},"${saleFontId}",0,1,1,"${saleStr}"`);
+      cmdLines.push(`TEXT ${tx(saleTextX)},${ty(offerY)},"${saleFontId}",0,1,1,"${saleStr}"`);
       continue;
     }
 
@@ -1651,9 +1673,12 @@ export function buildGoDexEzplStickers(cfg: StickerPrintConfig): Uint8Array {
   const bytes: number[] = [];
 
   const appendEzplJob = (countInRow: number, printCopies: number) => {
+    const rawXShift = Math.round((cfg.xOffsetMm || 0) * DOTS_PER_MM);
+    const leftMarginDots = rawXShift > 0 ? rawXShift : 0;
     const setup = [
       `^Q${labelH},${gap}`,
       `^W${totalRollWidthMm}`,
+      `^R${leftMarginDots}`,
       `^H10`,
       `^S3`,
       `^P${printCopies}`,
@@ -1709,9 +1734,12 @@ export function buildBatchUniqueBarcodePrinterPayload(
     const labelW = Math.max(20, Math.round(first.stickerWidthMm) || 50);
     const labelH = Math.max(15, Math.round(first.stickerHeightMm) || 25);
     const gap = Math.max(1, Math.min(15, Math.round(first.gapMm) || 3));
+    const rawXShift = Math.round((first.xOffsetMm || 0) * DOTS_PER_MM);
+    const leftMarginDots = rawXShift > 0 ? rawXShift : 0;
     const lines: string[] = [
       `^Q${labelH},${gap}`,
       `^W${labelW}`,
+      `^R${leftMarginDots}`,
       `^H10`,
       `^S3`,
       `^P1`,
@@ -1781,8 +1809,10 @@ export function openBrowserStickerBatchPrintWindow(
 
   const first = configs[0];
   const labelW = Math.max(20, Math.round(first.stickerWidthMm) || 50);
-  const labelH = Math.max(15, Math.round(first.stickerHeightMm) || 30);
+  const labelH = Math.max(15, Math.round(first.stickerHeightMm) || 25);
   const renderWidthPx = Math.max(400, labelW * 16);
+  const xOffMm = Number(first.xOffsetMm) || 0;
+  const yOffMm = Number(first.yOffsetMm) || 0;
 
   const labelsHtml = configs
     .map((cfg) => {
@@ -1840,6 +1870,7 @@ export function openBrowserStickerBatchPrintWindow(
       object-position: center center;
       display: block;
       margin: 0 auto;
+      ${xOffMm !== 0 || yOffMm !== 0 ? `transform: translate(${xOffMm}mm, ${yOffMm}mm);` : ""}
     }
   </style>
 </head>
