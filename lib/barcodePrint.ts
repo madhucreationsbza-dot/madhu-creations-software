@@ -52,7 +52,35 @@ export interface StickerPrintConfig {
   barcodeHeightPx: number;
 }
 
-const DOTS_PER_MM = 8; // 203 DPI thermal standard
+const DOTS_PER_MM = 8; // 203 DPI GoDEX G500 / thermal standard (1 mm = 8 dots)
+
+const mmToDots = (mm: number): number => Math.round(mm * DOTS_PER_MM);
+
+/**
+ * Builds deterministic GoDEX G500 EZPL setup headers so speed, darkness,
+ * label/gap dimensions, and printer offsets reset cleanly for single & batch jobs.
+ */
+function buildEzplJobSetup(params: {
+  widthMm: number;
+  heightMm: number;
+  gapMm: number;
+  copies: number;
+  xOffsetMm?: number;
+}): string[] {
+  const rawXShift = mmToDots(params.xOffsetMm || 0);
+  return [
+    `^Q${params.heightMm},${params.gapMm}`,
+    `^W${params.widthMm}`,
+    `^H10`,
+    `^P${params.copies}`,
+    `^S2`,
+    `^C1`,
+    ...(rawXShift > 0 ? [`^R${rawXShift}`] : []),
+    `~Q+0`,
+    `^O0`,
+    `^D0`,
+  ];
+}
 
 function sanitizeTsplText(text: string): string {
   return text
@@ -247,12 +275,12 @@ function getEzplRowBody(cfg: StickerPrintConfig, countInRow: number): string[] {
   const labelW = Math.max(20, Math.round(cfg.stickerWidthMm) || 50);
   const labelH = Math.max(15, Math.round(cfg.stickerHeightMm) || 25);
   const gap = Math.max(1, Math.min(15, Math.round(cfg.gapMm) || 2));
-  const slotDotsW = labelW * DOTS_PER_MM;
-  const slotDotsH = labelH * DOTS_PER_MM;
-  const gapDots = gap * DOTS_PER_MM;
-  const rawXShift = Math.round((cfg.xOffsetMm || 0) * DOTS_PER_MM);
+  const slotDotsW = mmToDots(labelW);
+  const slotDotsH = mmToDots(labelH);
+  const gapDots = mmToDots(gap);
+  const rawXShift = mmToDots(cfg.xOffsetMm || 0);
   const xNegShift = rawXShift < 0 ? rawXShift : 0;
-  const yShift = Math.round((cfg.yOffsetMm || 0) * DOTS_PER_MM);
+  const yShift = mmToDots(cfg.yOffsetMm || 0);
   const sxPos = (x: number) => Math.max(0, Math.round(x) + xNegShift);
   const syPos = (y: number) => Math.max(2, Math.round(y) + yShift);
 
@@ -260,9 +288,9 @@ function getEzplRowBody(cfg: StickerPrintConfig, countInRow: number): string[] {
 
   for (let c = 0; c < countInRow; c++) {
     const originX = c * (slotDotsW + gapDots);
-    const padX = 28;
-    const padTop = 12;
-    const padBottom = 12;
+    const padX = mmToDots(labelW >= 44 ? 3.5 : 2.5);
+    const padTop = mmToDots(1.5);
+    const padBottom = mmToDots(1.5);
     const innerW = Math.max(100, slotDotsW - padX * 2);
 
     if (isPresetStickerStyle(cfg.templateStyle)) {
@@ -319,11 +347,15 @@ function getEzplRowBody(cfg: StickerPrintConfig, countInRow: number): string[] {
         }
       }
 
-      const priceSectionTop = isDefaultStyle ? slotDotsH - padBottom - 28 : slotDotsH - padBottom - 58;
-      const barZoneTop = isDefaultStyle ? 64 : isSizeStyle ? 51 : 36;
-      const availBarH = Math.max(22, priceSectionTop - barZoneTop - 25);
-      const barH = Math.min(Math.round(cfg.barcodeHeightPx * 1.12), availBarH);
-      const barY = barZoneTop + Math.max(0, Math.floor((priceSectionTop - barZoneTop - (barH + 22)) / 2));
+      const priceSectionTop = isDefaultStyle
+        ? slotDotsH - padBottom - mmToDots(3.5)
+        : slotDotsH - padBottom - mmToDots(labelH <= 26 ? 7.25 : 8);
+      const barZoneTop = isDefaultStyle ? mmToDots(8) : isSizeStyle ? mmToDots(6.5) : mmToDots(4.5);
+      const digitReserveDots = mmToDots(3);
+      const availBarH = Math.max(mmToDots(2.75), priceSectionTop - barZoneTop - digitReserveDots);
+      const targetBarDots = mmToDots(labelH <= 26 ? 6.5 : 8.5);
+      const barH = Math.min(targetBarDots, availBarH);
+      const barY = barZoneTop + Math.max(0, Math.floor((priceSectionTop - barZoneTop - (barH + digitReserveDots - 2)) / 2));
 
       const ezplBarType = cfg.symbology === "code39" ? "BA" : "BQ";
       const cleanCode = sanitizeTsplText(cfg.barcode);
@@ -445,11 +477,11 @@ function getEzplRowBody(cfg: StickerPrintConfig, countInRow: number): string[] {
     }
 
     const footerY = hasFooterMeta ? slotDotsH - padBottom - footerH : slotDotsH - padBottom;
-    const barZoneTop = curY + 4;
-    const barZoneBottom = hasFooterMeta ? footerY - 6 : slotDotsH - padBottom;
-    const digitReserve = cfg.showBarcodeDigits ? 24 : 2;
-    const availBarH = Math.max(22, barZoneBottom - barZoneTop - digitReserve);
-    const barH = Math.min(Math.round(cfg.barcodeHeightPx * 1.3), availBarH);
+    const barZoneTop = curY + mmToDots(0.5);
+    const barZoneBottom = hasFooterMeta ? footerY - mmToDots(0.75) : slotDotsH - padBottom;
+    const digitReserve = cfg.showBarcodeDigits ? mmToDots(3) : 2;
+    const availBarH = Math.max(mmToDots(2.75), barZoneBottom - barZoneTop - digitReserve);
+    const barH = Math.min(mmToDots(labelH <= 26 ? 6.5 : 8.5), availBarH);
     const blockH = barH + digitReserve;
     const barY = barZoneTop + Math.max(0, Math.floor((barZoneBottom - barZoneTop - blockH) / 2));
 
@@ -1669,15 +1701,13 @@ export function buildGoDexEzplStickers(cfg: StickerPrintConfig): Uint8Array {
   const bytes: number[] = [];
 
   const appendEzplJob = (countInRow: number, printCopies: number) => {
-    const rawXShift = Math.round((cfg.xOffsetMm || 0) * DOTS_PER_MM);
-    const setup = [
-      `^Q${labelH},${gap}`,
-      `^W${totalRollWidthMm}`,
-      ...(rawXShift > 0 ? [`^R${rawXShift}`] : []),
-      `^H10`,
-      `^S2`,
-      `^P${printCopies}`,
-    ];
+    const setup = buildEzplJobSetup({
+      widthMm: totalRollWidthMm,
+      heightMm: labelH,
+      gapMm: gap,
+      copies: printCopies,
+      xOffsetMm: cfg.xOffsetMm,
+    });
     const body = getEzplRowBody(cfg, countInRow);
     pushAscii(bytes, [...setup, ...body].join("\r\n") + "\r\n");
   };
@@ -1729,15 +1759,13 @@ export function buildBatchUniqueBarcodePrinterPayload(
     const labelW = Math.max(20, Math.round(first.stickerWidthMm) || 50);
     const labelH = Math.max(15, Math.round(first.stickerHeightMm) || 25);
     const gap = Math.max(1, Math.min(15, Math.round(first.gapMm) || 2));
-    const rawXShift = Math.round((first.xOffsetMm || 0) * DOTS_PER_MM);
-    const lines: string[] = [
-      `^Q${labelH},${gap}`,
-      `^W${labelW}`,
-      ...(rawXShift > 0 ? [`^R${rawXShift}`] : []),
-      `^H10`,
-      `^S2`,
-      `^P1`,
-    ];
+    const lines: string[] = buildEzplJobSetup({
+      widthMm: labelW,
+      heightMm: labelH,
+      gapMm: gap,
+      copies: 1,
+      xOffsetMm: first.xOffsetMm,
+    });
     for (const item of configs) {
       lines.push(...getEzplRowBody({ ...item, copies: 1, columns: 1 }, 1));
     }
