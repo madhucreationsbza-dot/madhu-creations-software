@@ -128,35 +128,30 @@ export default function BarcodeStickerPreview({
             <span className="text-base font-black leading-none">{mrpDisplay}</span>
           </div>
         ) : (
-          <div className="mt-1.5 flex justify-center">
-            <div className="inline-grid grid-cols-[auto_auto] items-center gap-x-2.5 gap-y-1">
-              <span className="text-right text-[10px] font-extrabold leading-none">
-                MRP:
-              </span>
-              <div className="relative flex h-7 min-w-[72px] items-center justify-center border-[1.5px] border-zinc-900 px-3.5 text-[13px] font-black">
-                <span className="leading-none">{formatPriceValue(config.mrpPrice)}</span>
-                <svg
-                  viewBox="0 0 100 100"
-                  preserveAspectRatio="none"
-                  className="pointer-events-none absolute inset-0 h-full w-full"
-                >
-                  <line
-                    x1="0"
-                    y1="0"
-                    x2="100"
-                    y2="100"
-                    stroke="#09090b"
-                    strokeWidth="4.5"
-                  />
-                </svg>
-              </div>
-              <span className="text-right text-[10px] font-extrabold tracking-tight leading-none">
-                {isSize ? "OFFER PRICE" : "OFFER PRICE:"}
-              </span>
-              <span className="min-w-[72px] text-center text-base font-black leading-none">
-                {saleDisplay}
-              </span>
+          <div className="mt-2 flex items-center justify-center gap-2 whitespace-nowrap">
+            <span className="text-[11px] font-extrabold leading-none uppercase">
+              OFFER PRICE
+            </span>
+            <div className="relative flex h-7 min-w-[68px] items-center justify-center border-[1.5px] border-zinc-900 px-3 text-[15px] font-black">
+              <span className="leading-none">{formatPriceValue(config.mrpPrice)}</span>
+              <svg
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                className="pointer-events-none absolute inset-0 h-full w-full"
+              >
+                <line
+                  x1="0"
+                  y1="0"
+                  x2="100"
+                  y2="100"
+                  stroke="#09090b"
+                  strokeWidth="4.5"
+                />
+              </svg>
             </div>
+            <span className="text-[20px] font-black leading-none">
+              {saleDisplay}
+            </span>
           </div>
         )}
       </div>
