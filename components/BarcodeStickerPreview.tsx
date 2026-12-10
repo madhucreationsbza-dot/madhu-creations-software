@@ -41,57 +41,42 @@ export default function BarcodeStickerPreview({
     const saleDisplay = formatPriceValue(config.salePrice);
 
     return (
-      <div className="w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-2 shadow-2xs text-zinc-950 font-sans">
-        {/* Row 1: ITEM + Store Initials */}
-        <div className="flex items-center justify-between text-[11px] font-extrabold leading-tight">
-          <span className="truncate uppercase">
-            ITEM: {config.productTitle || "PRODUCT"}
-          </span>
-          <span className="shrink-0 pl-2">{storeInitials}</span>
+      <div className="w-full rounded-lg border border-zinc-300 bg-white px-4 py-3 text-center shadow-2xs text-zinc-950 font-sans">
+        {/* Row 1: Centered ITEM + Store Initials */}
+        <div className="text-[11px] font-extrabold leading-tight truncate uppercase">
+          ITEM: {config.productTitle || "PRODUCT"}
+          {storeInitials ? ` - ${storeInitials}` : ""}
         </div>
 
         {/* Default Layout Rows 2 & 3 */}
         {isDefault && (
-          <div className="mt-0.5 space-y-0.5 text-[9px] font-bold leading-tight text-zinc-900">
-            <div className="grid grid-cols-2 gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                {config.size ? (
-                  <>
-                    <span className="w-10 shrink-0">SIZE:</span>
-                    <span className="truncate uppercase">{config.size}</span>
-                  </>
-                ) : null}
+          <div className="mt-1 space-y-0.5 text-[9px] font-bold leading-tight text-zinc-900">
+            {(config.size || config.color) && (
+              <div className="truncate uppercase">
+                {[
+                  config.size ? `SIZE: ${config.size}` : "",
+                  config.color ? `COLOUR: ${config.color}` : "",
+                ]
+                  .filter(Boolean)
+                  .join("   |   ")}
               </div>
-              <div className="flex items-center gap-2 min-w-0">
-                {config.color ? (
-                  <>
-                    <span className="w-12 shrink-0">COLOUR:</span>
-                    <span className="truncate uppercase">{config.color}</span>
-                  </>
-                ) : null}
-              </div>
-            </div>
+            )}
             {config.design && (
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="w-10 shrink-0">DESIGN:</span>
-                <span className="truncate uppercase">{config.design}</span>
-              </div>
+              <div className="truncate uppercase">DESIGN: {config.design}</div>
             )}
           </div>
         )}
 
         {/* Size Layout Row 2 */}
         {isSize && (config.size || config.design || config.color) && (
-          <div className="mt-0.5 grid grid-cols-3 items-center text-[8.5px] font-bold leading-tight text-zinc-900">
-            <span className="truncate text-left uppercase">
-              {config.size ? `SIZE: ${config.size}` : ""}
-            </span>
-            <span className="truncate text-center uppercase">
-              {config.design ? `DESIGN: ${config.design}` : ""}
-            </span>
-            <span className="truncate text-right uppercase">
-              {config.color ? `C: ${config.color}` : ""}
-            </span>
+          <div className="mt-1 truncate text-[8.5px] font-bold leading-tight text-zinc-900 uppercase">
+            {[
+              config.size ? `SIZE: ${config.size}` : "",
+              config.design ? `DESIGN: ${config.design}` : "",
+              config.color ? `C: ${config.color}` : "",
+            ]
+              .filter(Boolean)
+              .join("   |   ")}
           </div>
         )}
 
