@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import SearchableDropdown from "./SearchableDropdown";
 import { buildBarcodePrinterPayload, type StickerPrintConfig } from "@/lib/barcodePrint";
 import {
+  calibrateBarcodePrinterSensor,
   connectBarcodeBluetooth,
   connectBarcodeSerial,
   connectBarcodeUsb,
@@ -163,6 +164,22 @@ export default function BarcodePrinterModal({
       );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Test sticker failed.");
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  const handleCalibrateSensor = async () => {
+    setErrorMsg(null);
+    setTestResultMsg(null);
+    setTesting(true);
+    try {
+      await calibrateBarcodePrinterSensor();
+      setTestResultMsg(
+        `Sent label/gap auto-calibration to ${printerState.deviceName || "printer"}. Wait 2 seconds for feed to settle.`
+      );
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Calibration command failed.");
     } finally {
       setTesting(false);
     }
@@ -475,20 +492,33 @@ export default function BarcodePrinterModal({
           )}
 
           {/* Footer Actions */}
-          <div className="flex items-center justify-between pt-2 border-t border-zinc-100">
-            <button
-              type="button"
-              disabled={!printerState.isConnected || testing}
-              onClick={() => void handleTestSticker()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 px-3.5 py-1.5 text-xs font-semibold text-[#107548] cursor-pointer disabled:opacity-45"
-            >
-              {testing ? (
-                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Printer className="h-3.5 w-3.5" />
-              )}
-              <span>{testing ? "Printing Test..." : "Test Print 1 Sticker"}</span>
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-100">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={!printerState.isConnected || testing}
+                onClick={() => void handleTestSticker()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 text-xs font-semibold text-[#107548] cursor-pointer disabled:opacity-45"
+              >
+                {testing ? (
+                  <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Printer className="h-3.5 w-3.5" />
+                )}
+                <span>{testing ? "Working..." : "Test Print 1 Sticker"}</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={!printerState.isConnected || testing}
+                onClick={() => void handleCalibrateSensor()}
+                title="Calibrate physical label size & gap optical sensor"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-zinc-700 cursor-pointer disabled:opacity-45"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                <span>Calibrate Gap Sensor</span>
+              </button>
+            </div>
 
             <button
               type="button"
