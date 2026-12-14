@@ -197,16 +197,25 @@ async function loadThermalLogoAssets(
   }
 }
 
-export async function printThermalReceipt(bill: SettledBill): Promise<void> {
+export async function printThermalReceipt(
+  bill: SettledBill,
+  existingWindow: Window | null = null
+): Promise<void> {
   const hardwareConnected = isHardwarePrinterConnected();
   // Open browser print popup synchronously before awaits so browsers never block the user gesture
-  const preOpenedWindow = !hardwareConnected
-    ? window.open("", "_blank", "width=420,height=650")
-    : null;
+  const preOpenedWindow = existingWindow
+    ? existingWindow
+    : !hardwareConnected
+      ? window.open("", "_blank", "width=420,height=650")
+      : null;
 
   if (!hardwareConnected && !preOpenedWindow) {
     alert("Please allow popups to print receipt");
     return;
+  }
+
+  if (hardwareConnected && existingWindow && !existingWindow.closed) {
+    existingWindow.close();
   }
 
   if (preOpenedWindow) {

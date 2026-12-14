@@ -15,6 +15,7 @@ export interface PosCartItem {
   color?: string;
   design?: string;
   listPrice?: number;
+  basePrice?: number;
   discountRupees?: number;
   categoryName?: string;
   price: number;
@@ -45,6 +46,7 @@ export interface DraftBill {
   discountAmount: number;
   customerDiscountAmount?: number;
   couponDiscountAmount?: number;
+  customDiscountAmount?: number;
   couponCode?: string;
   couponName?: string;
   exchangeId?: string;
@@ -78,6 +80,7 @@ export interface SettledBill {
   discountAmount: number;
   customerDiscountAmount?: number;
   couponDiscountAmount?: number;
+  customDiscountAmount?: number;
   couponCode?: string;
   couponName?: string;
   exchangeId?: string;
