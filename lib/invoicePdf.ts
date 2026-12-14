@@ -263,13 +263,36 @@ export function downloadA4InvoicePdf(bill: SettledBill, settings: StoreSettings)
       typeof item.listPrice === "number" && item.listPrice > 0 ? item.listPrice : item.price;
     const lineDisc = Math.max(0, listUnit - item.price) * qty + (Number(item.discount) || 0);
     const staffPrefix = item.employeeId ? `[${item.employeeId}] ` : "";
-    const titleLines = doc.splitTextToSize(`${staffPrefix}${item.title}`, 76) as string[];
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.5);
+    const titleLines = doc.splitTextToSize(`${staffPrefix}${item.title}`, 78) as string[];
+
     const detailParts: string[] = [];
     if (invoice.showBarcodeAndSku) {
-      if (item.barcode) detailParts.push(`BC: ${item.barcode}`);
+      const bcText =
+        Array.isArray(item.scannedBarcodes) && item.scannedBarcodes.length > 0
+          ? item.scannedBarcodes.join(", ")
+          : item.barcode || "";
+      if (bcText) detailParts.push(`BC: ${bcText}`);
       if (item.sku) detailParts.push(`SKU: ${item.sku}`);
     }
-    const rowH = Math.max(8, titleLines.length * 4 + (detailParts.length > 0 ? 4 : 2.5));
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.5);
+    const detailLines =
+      detailParts.length > 0
+        ? (doc.splitTextToSize(detailParts.join(" | "), 78) as string[])
+        : [];
+
+    const topBaseline = 4.8;
+    const titleLineH = 4.0;
+    const detailLineH = 3.4;
+    const bottomPad = 3.2;
+    const contentBottomOffset =
+      detailLines.length > 0
+        ? topBaseline + titleLines.length * titleLineH + detailLines.length * detailLineH
+        : topBaseline + titleLines.length * titleLineH;
+    const rowH = Math.max(9.5, contentBottomOffset + bottomPad - 1.4);
 
     if (y + rowH > 275) {
       doc.addPage();
@@ -277,38 +300,47 @@ export function downloadA4InvoicePdf(bill: SettledBill, settings: StoreSettings)
       drawTableHeader();
     }
 
+    // Zebra background + bordered row cell frame
+    if (i % 2 === 1) {
+      doc.setFillColor(248, 250, 252);
+      doc.rect(margin, y, contentW, rowH, "F");
+    }
     doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.25);
+    doc.line(margin, y, margin, y + rowH);
+    doc.line(pageW - margin, y, pageW - margin, y + rowH);
     doc.line(margin, y + rowH, pageW - margin, y + rowH);
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.5);
     doc.setTextColor(71, 85, 105);
-    doc.text(String(i + 1), cols.sno + 4, y + 5, { align: "center" });
+    doc.text(String(i + 1), cols.sno + 4, y + topBaseline, { align: "center" });
 
     doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.5);
     doc.setTextColor(15, 23, 42);
-    doc.text(titleLines, cols.title, y + 5);
+    doc.text(titleLines, cols.title, y + topBaseline);
 
-    if (detailParts.length > 0) {
+    if (detailLines.length > 0) {
       doc.setFont("helvetica", "normal");
       doc.setFontSize(7.5);
       doc.setTextColor(100, 116, 139);
-      doc.text(detailParts.join(" | "), cols.title, y + 5 + titleLines.length * 3.8);
+      doc.text(detailLines, cols.title, y + topBaseline + titleLines.length * titleLineH);
     }
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.5);
     doc.setTextColor(15, 23, 42);
-    doc.text(String(qty), cols.qty, y + 5, { align: "center" });
+    doc.text(String(qty), cols.qty, y + topBaseline, { align: "center" });
     doc.setTextColor(100, 116, 139);
-    doc.text(fmtRs(listUnit), cols.list, y + 5, { align: "right" });
+    doc.text(fmtRs(listUnit), cols.list, y + topBaseline, { align: "right" });
     doc.setTextColor(15, 23, 42);
-    doc.text(fmtRs(item.price), cols.rate, y + 5, { align: "right" });
+    doc.text(fmtRs(item.price), cols.rate, y + topBaseline, { align: "right" });
     doc.setTextColor(21, 128, 61);
-    doc.text(lineDisc > 0 ? `-${fmtRs(lineDisc)}` : "Rs.0", cols.disc, y + 5, { align: "right" });
+    doc.text(lineDisc > 0 ? `-${fmtRs(lineDisc)}` : "Rs.0", cols.disc, y + topBaseline, { align: "right" });
     doc.setFont("helvetica", "bold");
     doc.setTextColor(15, 23, 42);
-    doc.text(fmtRs(item.total), cols.total, y + 5, { align: "right" });
+    doc.text(fmtRs(item.total), cols.total, y + topBaseline, { align: "right" });
 
     y += rowH;
   }

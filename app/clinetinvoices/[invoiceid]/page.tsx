@@ -383,35 +383,41 @@ export default function PublicClientInvoicePage() {
                       Math.max(0, listUnit - item.price) * qty + (Number(item.discount) || 0);
                     return (
                       <tr key={item.id || idx} className={idx % 2 === 0 ? "bg-white" : "bg-[#f8fafc]"}>
-                        <td className="px-2.5 py-2 text-center font-mono border-r border-[#dbe6f0]">
+                        <td className="px-2.5 py-2.5 align-top text-center font-mono border-r border-[#dbe6f0]">
                           {idx + 1}
                         </td>
-                        <td className="px-3 py-2 border-r border-[#dbe6f0]">
-                          <div className="font-medium text-[#0f172a]">
+                        <td className="px-3 py-2.5 align-top min-w-[180px] border-r border-[#dbe6f0]">
+                          <div className="font-medium text-[#0f172a] break-words">
                             {item.employeeId ? `[${item.employeeId}] ` : ""}
                             {item.title}
                           </div>
                           {invoice.showBarcodeAndSku && (item.barcode || item.sku) && (
-                            <div className="text-[10px] text-[#64748b] font-mono">
-                              {item.barcode ? `Barcode: ${item.barcode}` : ""}
-                              {item.barcode && item.sku ? " | " : ""}
+                            <div className="mt-0.5 text-[10px] text-[#64748b] font-mono break-all">
+                              {Array.isArray(item.scannedBarcodes) && item.scannedBarcodes.length > 0
+                                ? `Barcode: ${item.scannedBarcodes.join(", ")}`
+                                : item.barcode
+                                ? `Barcode: ${item.barcode}`
+                                : ""}
+                              {(item.barcode || (Array.isArray(item.scannedBarcodes) && item.scannedBarcodes.length > 0)) && item.sku
+                                ? " | "
+                                : ""}
                               {item.sku ? `SKU: ${item.sku}` : ""}
                             </div>
                           )}
                         </td>
-                        <td className="px-2.5 py-2 text-center font-mono border-r border-[#dbe6f0]">
+                        <td className="px-2.5 py-2.5 align-top text-center font-mono border-r border-[#dbe6f0]">
                           {qty}
                         </td>
-                        <td className="px-2.5 py-2 text-right font-mono text-[#64748b] border-r border-[#dbe6f0]">
+                        <td className="px-2.5 py-2.5 align-top text-right font-mono text-[#64748b] border-r border-[#dbe6f0]">
                           ₹{formatCleanNumber(listUnit)}
                         </td>
-                        <td className="px-2.5 py-2 text-right font-mono border-r border-[#dbe6f0]">
+                        <td className="px-2.5 py-2.5 align-top text-right font-mono border-r border-[#dbe6f0]">
                           ₹{formatCleanNumber(item.price)}
                         </td>
-                        <td className="px-2.5 py-2 text-right font-mono text-[#0e6b4c] border-r border-[#dbe6f0]">
+                        <td className="px-2.5 py-2.5 align-top text-right font-mono text-[#0e6b4c] border-r border-[#dbe6f0]">
                           {lineDisc > 0 ? `-₹${formatCleanNumber(lineDisc)}` : "₹0"}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono font-medium text-[#0f172a]">
+                        <td className="px-3 py-2.5 align-top text-right font-mono font-medium text-[#0f172a]">
                           ₹{formatCleanNumber(item.total)}
                         </td>
                       </tr>
