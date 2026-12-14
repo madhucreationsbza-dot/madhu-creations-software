@@ -49,6 +49,11 @@ interface HeaderProps {
   businessLogoUrl?: string;
 }
 
+const isTestingEnv =
+  String(process.env.NEXT_PUBLIC_IS_TESTING || "")
+    .trim()
+    .toLowerCase() === "true";
+
 interface TopNavSubItem {
   href: string;
   label: string;
@@ -599,6 +604,12 @@ export default function Header({
             {businessName}
           </span>
         </Link>
+
+        {isTestingEnv && (
+          <span className="inline-flex items-center rounded-[3px] border border-[#e7ce7e] bg-[#fcf3cf] px-1.5 py-0.5 text-[10px] font-medium leading-none text-[#78350f] shrink-0">
+            TESTING
+          </span>
+        )}
 
         {/* Desktop Main Menu Bar (Hover to view submenu list) */}
         <nav
