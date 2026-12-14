@@ -83,6 +83,12 @@ export default function SettingsView() {
   const [savingTab, setSavingTab] = useState<SettingsTab | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
+  // Profile logo chooser state (uploads to ImageKit only on Save)
+  const [pendingProfileLogoFile, setPendingProfileLogoFile] = useState<File | null>(null);
+  const [profileLogoPreviewUrl, setProfileLogoPreviewUrl] = useState<string>("");
+  const [uploadingProfileLogo, setUploadingProfileLogo] = useState(false);
+  const profileLogoInputRef = useRef<HTMLInputElement>(null);
+
   // Thermal logo chooser state (uploads to ImageKit only on Save)
   const [pendingLogoFile, setPendingLogoFile] = useState<File | null>(null);
   const [logoPreviewUrl, setLogoPreviewUrl] = useState<string>("");
@@ -160,34 +166,11 @@ export default function SettingsView() {
     }
   };
 
-  const handleSaveProfile = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!profile.businessName.trim()) {
-      setToast({ type: "error", message: "Business Name is required." });
-      return;
-    }
-
-    setSavingTab("profile");
-    try {
-      await saveProfileSettings({
-        ...profile,
-        businessName: profile.businessName.trim(),
-        mobile: profile.mobile.trim(),
-        email: profile.email.trim(),
-        gstNumber: profile.gstNumber.trim().toUpperCase(),
-      });
-      setToast({ type: "success", message: "Profile details saved successfully!" });
-    } catch {
-      setToast({
-        type: "error",
-        message: "Saved locally, but failed to sync with Firestore. Check connection.",
-      });
-    } finally {
-      setSavingTab(null);
-    }
-  };
-
-  const handleLogoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  /** Validate image selection and generate a local data-URL preview before upload. */
+  const readLogoSelection = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    onValid: (file: File, previewUrl: string) => void
+  ) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
@@ -204,12 +187,97 @@ export default function SettingsView() {
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === "string") {
-        setLogoPreviewUrl(reader.result);
+        onValid(file, reader.result);
       }
     };
     reader.readAsDataURL(file);
-    setPendingLogoFile(file);
-    setThermal((prev) => ({ ...prev, showLogo: true }));
+  };
+
+  /** Compress large raster logos if needed and upload to ImageKit under /logos. */
+  const uploadLogoAsset = async (file: File, prefix: string): Promise<string> => {
+    let fileToUpload: File = file;
+    if (file.size > 300 * 1024 && file.type !== "image/svg+xml") {
+      const compressed = await compressImageTo60KB(file);
+      fileToUpload = new File([compressed.blob], compressed.fileName, {
+        type: compressed.blob.type || "image/webp",
+      });
+    }
+    const ext = fileToUpload.name.split(".").pop() || "png";
+    const uploaded = await uploadFileToImageKit(
+      fileToUpload,
+      "/logos",
+      `${prefix}_${Date.now()}.${ext}`
+    );
+    return uploaded.url;
+  };
+
+  const handleProfileLogoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    readLogoSelection(e, (file, previewUrl) => {
+      setPendingProfileLogoFile(file);
+      setProfileLogoPreviewUrl(previewUrl);
+    });
+  };
+
+  const handleRemoveProfileLogo = () => {
+    setPendingProfileLogoFile(null);
+    setProfileLogoPreviewUrl("");
+    setProfile((prev) => ({ ...prev, logoUrl: "" }));
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!profile.businessName.trim()) {
+      setToast({ type: "error", message: "Business Name is required." });
+      return;
+    }
+
+    setSavingTab("profile");
+    const hadPendingLogo = Boolean(pendingProfileLogoFile);
+    try {
+      let nextLogoUrl = profile.logoUrl?.trim() || "";
+      if (pendingProfileLogoFile) {
+        setUploadingProfileLogo(true);
+        nextLogoUrl = await uploadLogoAsset(pendingProfileLogoFile, "business_logo");
+        setPendingProfileLogoFile(null);
+        setProfileLogoPreviewUrl("");
+      }
+
+      const nextProfile: ProfileSettings = {
+        ...profile,
+        businessName: profile.businessName.trim(),
+        logoUrl: nextLogoUrl,
+        mobile: profile.mobile.trim(),
+        email: profile.email.trim(),
+        gstNumber: profile.gstNumber.trim().toUpperCase(),
+      };
+      setProfile(nextProfile);
+      await saveProfileSettings(nextProfile);
+      setToast({
+        type: "success",
+        message: hadPendingLogo
+          ? "Logo uploaded to ImageKit and profile details saved!"
+          : "Profile details saved successfully!",
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to save profile details.";
+      setToast({
+        type: "error",
+        message: hadPendingLogo
+          ? `Logo upload failed: ${msg}`
+          : "Saved locally, but failed to sync with Firestore. Check connection.",
+      });
+    } finally {
+      setUploadingProfileLogo(false);
+      setSavingTab(null);
+    }
+  };
+
+  const handleLogoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    readLogoSelection(e, (file, previewUrl) => {
+      setPendingLogoFile(file);
+      setLogoPreviewUrl(previewUrl);
+      setThermal((prev) => ({ ...prev, showLogo: true }));
+    });
   };
 
   const handleRemoveLogo = () => {
@@ -228,25 +296,11 @@ export default function SettingsView() {
 
       if (pendingLogoFile) {
         setUploadingLogo(true);
-        let fileToUpload: File = pendingLogoFile;
-
-        if (pendingLogoFile.size > 300 * 1024 && pendingLogoFile.type !== "image/svg+xml") {
-          const compressed = await compressImageTo60KB(pendingLogoFile);
-          fileToUpload = new File([compressed.blob], compressed.fileName, {
-            type: compressed.blob.type || "image/webp",
-          });
-        }
-
-        const ext = fileToUpload.name.split(".").pop() || "png";
-        const uploaded = await uploadFileToImageKit(
-          fileToUpload,
-          "/logos",
-          `thermal_logo_${Date.now()}.${ext}`
-        );
+        const uploadedUrl = await uploadLogoAsset(pendingLogoFile, "thermal_logo");
 
         nextThermal = {
           ...nextThermal,
-          logoUrl: uploaded.url,
+          logoUrl: uploadedUrl,
           showLogo: true,
         };
         setThermal(nextThermal);
@@ -441,6 +495,84 @@ export default function SettingsView() {
             </div>
 
             <div className="p-5 space-y-4 text-xs">
+              {/* Business Header Logo */}
+              <div className="rounded-[3px] border border-[#cbd5e1] bg-[#f8fafc] p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <label className="block font-medium text-[#991b1b]">Business Header Logo</label>
+                    <p className="text-[11px] text-[#475569]">
+                      Choose a logo image to display in the top-left header. Uploads to ImageKit when you click Save.
+                    </p>
+                  </div>
+                  {(profileLogoPreviewUrl || profile.logoUrl) && (
+                    <button
+                      type="button"
+                      onClick={handleRemoveProfileLogo}
+                      disabled={!isEditable}
+                      className="inline-flex items-center gap-1 rounded-[3px] border border-[#e2b4b4] bg-[#f6dfe1] px-2.5 py-1 text-[11px] font-medium text-[#8b1e2b] hover:bg-[#f0cdd0] transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      <span>Remove</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                  <div className="flex h-16 w-28 shrink-0 items-center justify-center rounded-[3px] border border-dashed border-[#cbd5e1] bg-white p-1.5 overflow-hidden">
+                    {profileLogoPreviewUrl || profile.logoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={profileLogoPreviewUrl || profile.logoUrl}
+                        alt="Business header logo"
+                        className="max-h-full max-w-full object-contain"
+                      />
+                    ) : (
+                      <div className="flex flex-col items-center text-[#64748b]">
+                        <ImageIcon className="h-5 w-5" />
+                        <span className="text-[9px] mt-0.5">No Logo</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex-1 min-w-0 space-y-1.5">
+                    <input
+                      ref={profileLogoInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleProfileLogoFileChange}
+                      className="hidden"
+                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => profileLogoInputRef.current?.click()}
+                        disabled={!isEditable}
+                        className="inline-flex items-center gap-1.5 rounded-[3px] border border-[#99d8b5] bg-[#eefcf3] px-3 py-1.5 text-xs font-medium text-[#157444] hover:bg-[#ddf7ec] transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        <Upload className="h-3.5 w-3.5 text-[#157444]" />
+                        <span>{profileLogoPreviewUrl || profile.logoUrl ? "Change Logo" : "Choose Logo"}</span>
+                      </button>
+
+                      {pendingProfileLogoFile && (
+                        <span className="inline-flex items-center rounded-[3px] bg-[#fcf3cf] border border-[#e7ce7e] px-2.5 py-0.5 text-[10px] font-medium text-[#78350f]">
+                          Selected: {pendingProfileLogoFile.name} (Click Save to upload)
+                        </span>
+                      )}
+                      {!pendingProfileLogoFile && profile.logoUrl && (
+                        <span className="inline-flex items-center rounded-[3px] bg-[#ddf7ec] border border-[#99d8b5] px-2.5 py-0.5 text-[10px] font-medium text-[#0e6b4c]">
+                          Saved in ImageKit
+                        </span>
+                      )}
+                    </div>
+                    {profile.logoUrl && !pendingProfileLogoFile && (
+                      <p className="text-[10px] font-mono text-[#475569] truncate" title={profile.logoUrl}>
+                        {profile.logoUrl}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block font-medium text-[#991b1b] mb-1">
@@ -583,15 +715,21 @@ export default function SettingsView() {
               </span>
               <button
                 type="submit"
-                disabled={savingTab === "profile" || !isEditable}
+                disabled={savingTab === "profile" || uploadingProfileLogo || !isEditable}
                 className="flex items-center gap-2 rounded-[3px] border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-5 py-1.5 text-xs font-medium text-white transition-colors disabled:opacity-50 cursor-pointer"
               >
-                {savingTab === "profile" ? (
+                {savingTab === "profile" || uploadingProfileLogo ? (
                   <RefreshCw className="h-3.5 w-3.5 animate-spin" />
                 ) : (
                   <Save className="h-3.5 w-3.5" />
                 )}
-                <span>{savingTab === "profile" ? "Saving..." : "Save"}</span>
+                <span>
+                  {uploadingProfileLogo
+                    ? "Uploading Logo..."
+                    : savingTab === "profile"
+                      ? "Saving..."
+                      : "Save"}
+                </span>
               </button>
             </div>
           </form>
@@ -1236,6 +1374,84 @@ export default function SettingsView() {
             </div>
 
             <div className="p-5 space-y-4 text-xs">
+              {/* Business Header Logo */}
+              <div className="rounded-[3px] border border-[#cbd5e1] bg-[#f8fafc] p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <label className="block font-medium text-[#991b1b]">Business Header Logo</label>
+                    <p className="text-[11px] text-[#475569]">
+                      Choose a logo image to display in the top-left header. Uploads to ImageKit when you click Save.
+                    </p>
+                  </div>
+                  {(profileLogoPreviewUrl || profile.logoUrl) && (
+                    <button
+                      type="button"
+                      onClick={handleRemoveProfileLogo}
+                      disabled={!isEditable}
+                      className="inline-flex items-center gap-1 rounded-[3px] border border-[#e2b4b4] bg-[#f6dfe1] px-2.5 py-1 text-[11px] font-medium text-[#8b1e2b] hover:bg-[#f0cdd0] transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      <span>Remove</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                  <div className="flex h-16 w-28 shrink-0 items-center justify-center rounded-[3px] border border-dashed border-[#cbd5e1] bg-white p-1.5 overflow-hidden">
+                    {profileLogoPreviewUrl || profile.logoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={profileLogoPreviewUrl || profile.logoUrl}
+                        alt="Business header logo"
+                        className="max-h-full max-w-full object-contain"
+                      />
+                    ) : (
+                      <div className="flex flex-col items-center text-[#64748b]">
+                        <ImageIcon className="h-5 w-5" />
+                        <span className="text-[9px] mt-0.5">No Logo</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex-1 min-w-0 space-y-1.5">
+                    <input
+                      ref={profileLogoInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleProfileLogoFileChange}
+                      className="hidden"
+                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => profileLogoInputRef.current?.click()}
+                        disabled={!isEditable}
+                        className="inline-flex items-center gap-1.5 rounded-[3px] border border-[#99d8b5] bg-[#eefcf3] px-3 py-1.5 text-xs font-medium text-[#157444] hover:bg-[#ddf7ec] transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        <Upload className="h-3.5 w-3.5 text-[#157444]" />
+                        <span>{profileLogoPreviewUrl || profile.logoUrl ? "Change Logo" : "Choose Logo"}</span>
+                      </button>
+
+                      {pendingProfileLogoFile && (
+                        <span className="inline-flex items-center rounded-[3px] bg-[#fcf3cf] border border-[#e7ce7e] px-2.5 py-0.5 text-[10px] font-medium text-[#78350f]">
+                          Selected: {pendingProfileLogoFile.name} (Click Save to upload)
+                        </span>
+                      )}
+                      {!pendingProfileLogoFile && profile.logoUrl && (
+                        <span className="inline-flex items-center rounded-[3px] bg-[#ddf7ec] border border-[#99d8b5] px-2.5 py-0.5 text-[10px] font-medium text-[#0e6b4c]">
+                          Saved in ImageKit
+                        </span>
+                      )}
+                    </div>
+                    {profile.logoUrl && !pendingProfileLogoFile && (
+                      <p className="text-[10px] font-mono text-[#475569] truncate" title={profile.logoUrl}>
+                        {profile.logoUrl}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block font-medium text-[#991b1b] mb-1">

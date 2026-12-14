@@ -46,6 +46,7 @@ interface HeaderProps {
   printerMethod?: "webusb" | "bluetooth" | null;
   businessName?: string;
   businessEmail?: string;
+  businessLogoUrl?: string;
 }
 
 interface TopNavSubItem {
@@ -98,6 +99,7 @@ export default function Header({
   printerMethod = null,
   businessName = "Madhu Creations",
   businessEmail = "support@madhucreations.com",
+  businessLogoUrl = "",
 }: HeaderProps) {
   const pathname = usePathname() || "/";
   const router = useRouter();
@@ -569,21 +571,30 @@ export default function Header({
           title={businessName}
           className="flex items-center gap-2 shrink-0 cursor-pointer min-w-0"
         >
-          <div className="flex h-7 w-7 items-center justify-center rounded-[3px] border border-[#96410f] bg-[#b85418] text-white shrink-0">
-            <svg
-              viewBox="0 0 24 24"
-              className="h-4 w-4 fill-current text-white"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                d="M13 2L3 14H12L11 22L21 10H12L13 2Z"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </div>
+          {businessLogoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={businessLogoUrl}
+              alt={businessName}
+              className="h-8 w-auto max-w-[130px] object-contain shrink-0 border-0 outline-none"
+            />
+          ) : (
+            <div className="flex h-7 w-7 items-center justify-center rounded-[3px] border border-[#96410f] bg-[#b85418] text-white shrink-0">
+              <svg
+                viewBox="0 0 24 24"
+                className="h-4 w-4 fill-current text-white"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M13 2L3 14H12L11 22L21 10H12L13 2Z"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </div>
+          )}
           <span className="md:hidden text-sm font-medium text-[#0f172a] tracking-tight truncate max-w-[130px]">
             {businessName}
           </span>

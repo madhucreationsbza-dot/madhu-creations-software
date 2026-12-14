@@ -4,6 +4,7 @@ export type AutoCutterAction = "full" | "partial" | "none";
 export interface ProfileSettings {
   businessName: string;
   tagline: string;
+  logoUrl: string;
   mobile: string;
   email: string;
   gstNumber: string;
@@ -71,6 +72,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   profile: {
     businessName: "Madhu Creations",
     tagline: "Fashion & Apparel Superstore",
+    logoUrl: "",
     mobile: "+91 9618123450",
     email: "support@madhucreations.com",
     gstNumber: "36ABCDE1234F1Z5",

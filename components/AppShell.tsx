@@ -39,6 +39,7 @@ export default function AppShell({ children }: AppShellProps) {
   const [printerMethod, setPrinterMethod] = useState<PrinterConnectionMethod>(null);
   const [businessName, setBusinessName] = useState("Madhu Creations");
   const [businessEmail, setBusinessEmail] = useState("support@madhucreations.com");
+  const [businessLogoUrl, setBusinessLogoUrl] = useState("");
   const [printToast, setPrintToast] = useState<ToastMessage | null>(null);
 
   const isAuthBypassRoute =
@@ -58,6 +59,7 @@ export default function AppShell({ children }: AppShellProps) {
       if (settings.profile.email?.trim()) {
         setBusinessEmail(settings.profile.email.trim());
       }
+      setBusinessLogoUrl(settings.profile.logoUrl?.trim() || "");
     });
     const unsubNotifications = subscribePrintNotifications((notif) => {
       setPrintToast({ id: String(Date.now()), ...notif });
@@ -201,6 +203,7 @@ export default function AppShell({ children }: AppShellProps) {
         printerMethod={printerMethod}
         businessName={businessName}
         businessEmail={businessEmail}
+        businessLogoUrl={businessLogoUrl}
       />
 
       {/* Main Layout: Full-Width Page Content (Menu moved to Top Header) */}
