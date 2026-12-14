@@ -4,7 +4,6 @@ import { useState, useEffect, Suspense } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Eye, Lock, RefreshCw } from "lucide-react";
 import Header from "./Header";
-import Sidebar from "./Sidebar";
 import MobileBottomNav from "./MobileBottomNav";
 import PrinterModal from "./PrinterModal";
 import Toast, { ToastMessage } from "./Toast";
@@ -204,11 +203,8 @@ export default function AppShell({ children }: AppShellProps) {
         businessEmail={businessEmail}
       />
 
-      {/* Main Layout: Sidebar + Page Content */}
+      {/* Main Layout: Full-Width Page Content (Menu moved to Top Header) */}
       <div className="flex flex-1 overflow-hidden min-h-0 min-w-0 pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-0">
-        <Suspense fallback={<aside className="hidden md:flex w-56 shrink-0 border-r border-[#d1d5db] bg-[#f8fafc]" />}>
-          <Sidebar />
-        </Suspense>
         <main className="flex-1 overflow-y-auto overflow-x-hidden min-w-0 bg-[#f3f5f8] flex flex-col">
           {isViewOnly && (
             <div className="bg-[#fcf3cf] border-b border-[#e5d288] px-4 py-1.5 text-xs text-[#78350f] flex items-center justify-between shrink-0">
