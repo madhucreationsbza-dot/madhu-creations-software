@@ -42,7 +42,10 @@ export default function AppShell({ children }: AppShellProps) {
   const [businessEmail, setBusinessEmail] = useState("support@madhucreations.com");
   const [printToast, setPrintToast] = useState<ToastMessage | null>(null);
 
-  const isAuthBypassRoute = pathname === "/login" || pathname === "/unauthorized";
+  const isAuthBypassRoute =
+    pathname === "/login" ||
+    pathname === "/unauthorized" ||
+    pathname.startsWith("/clinetinvoices");
 
   useEffect(() => {
     const unsubState = subscribePrinterState((next) => {

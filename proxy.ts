@@ -5,6 +5,8 @@ import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/session";
 
 const PUBLIC_PATHS = [
   "/login",
+  "/clinetinvoices",
+  "/api/public",
   "/manifest.webmanifest",
   "/manifest.json",
   "/sw.js",
