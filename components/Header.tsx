@@ -210,26 +210,26 @@ export default function Header({
   const canConfigurePrinter = canEdit("/pos") || canEdit("/sales") || canEdit("/settings");
 
   const menuGroups: TopNavGroup[] = [
-    {
-      id: "dashboard",
-      label: "Dashboard",
-      icon: LayoutDashboard,
-      href: "/dashboard",
-      shortcut: "Alt+H",
-      isActive: isRouteActive("/dashboard"),
-      items: canView("/dashboard")
-        ? [
-            {
-              href: "/dashboard",
-              label: "Dashboard Overview",
-              icon: LayoutDashboard,
-              shortcut: "Alt+H",
-              allowed: true,
-              isActive: isRouteActive("/dashboard"),
-            },
-          ]
-        : [],
-    },
+    // {
+    //   id: "dashboard",
+    //   label: "Dashboard",
+    //   icon: LayoutDashboard,
+    //   href: "/dashboard",
+    //   shortcut: "Alt+H",
+    //   isActive: isRouteActive("/dashboard"),
+    //   items: canView("/dashboard")
+    //     ? [
+    //         {
+    //           href: "/dashboard",
+    //           label: "Dashboard Overview",
+    //           icon: LayoutDashboard,
+    //           shortcut: "Alt+H",
+    //           allowed: true,
+    //           isActive: isRouteActive("/dashboard"),
+    //         },
+    //       ]
+    //     : [],
+    // },
     {
       id: "sales",
       label: "Sales",
