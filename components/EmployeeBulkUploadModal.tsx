@@ -531,70 +531,70 @@ export default function EmployeeBulkUploadModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 overflow-y-auto">
-      <div className="relative w-full max-w-4xl rounded-xl border border-zinc-200 bg-white shadow-2xl my-6 flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#14345c]/35 backdrop-blur-xs p-4 overflow-y-auto">
+      <div className="relative w-full max-w-4xl rounded-[3px] border border-[#cbd5e1] bg-white shadow-xl my-6 flex flex-col max-h-[90vh] overflow-hidden text-[#0f172a]">
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-zinc-200 px-6 py-4">
+        <div className="flex items-center justify-between border-b border-[#96410f] bg-[#b85418] text-white px-6 py-3.5">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200">
+            <div className="flex h-9 w-9 items-center justify-center rounded bg-white text-[#b85418] border border-[#cbd5e1]">
               <UploadCloud className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-zinc-900">
+              <h2 className="text-sm font-medium text-white">
                 Bulk Import Employees
               </h2>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-white/85">
                 Upload staff lists via Excel (.xlsx, .xls) or CSV. Auto-assigns sequential IDs (1..n).
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600"
+            className="rounded p-1.5 text-white/85 hover:bg-white/15 hover:text-white cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-5">
+        <div className="flex-1 overflow-y-auto p-6 space-y-5 bg-[#f3f5f8]">
           {/* Top Actions: Download Template & 1-Click Demo Data */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button
               onClick={handleDownloadSample}
               disabled={isDownloadingSample}
-              className="flex items-center justify-between rounded-lg border border-zinc-200 bg-zinc-50/70 p-3 text-left hover:bg-zinc-100/70 cursor-pointer transition-colors"
+              className="flex items-center justify-between rounded-[3px] border border-[#cbd5e1] bg-white p-3 text-left hover:bg-[#eef7fc] cursor-pointer transition-colors"
             >
               <div className="flex items-center gap-2.5">
-                <FileSpreadsheet className="h-5 w-5 text-emerald-600 shrink-0" />
+                <FileSpreadsheet className="h-5 w-5 text-[#b85418] shrink-0" />
                 <div>
-                  <span className="text-xs font-semibold text-zinc-900 block">
+                  <span className="text-xs font-medium text-[#0f172a] block">
                     Download Excel Template
                   </span>
-                  <span className="text-[10px] text-zinc-500">
+                  <span className="text-[10px] text-[#475569]">
                     Pre-filled with headers, KYC columns & emergency contacts
                   </span>
                 </div>
               </div>
-              <Download className="h-4 w-4 text-zinc-400 shrink-0" />
+              <Download className="h-4 w-4 text-[#475569] shrink-0" />
             </button>
 
             <button
               onClick={handleLoadDemoData}
-              className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 text-left hover:bg-emerald-100/60 cursor-pointer transition-colors"
+              className="flex items-center justify-between rounded-[3px] border border-[#cbd5e1] bg-[#eef7fc] p-3 text-left hover:bg-[#eef7fc] cursor-pointer transition-colors"
             >
               <div className="flex items-center gap-2.5">
-                <Sparkles className="h-5 w-5 text-emerald-600 shrink-0" />
+                <Sparkles className="h-5 w-5 text-[#b85418] shrink-0" />
                 <div>
-                  <span className="text-xs font-semibold text-emerald-900 block">
+                  <span className="text-xs font-medium text-[#0f172a] block">
                     Load 10 Sample Staff Records
                   </span>
-                  <span className="text-[10px] text-emerald-700/80">
+                  <span className="text-[10px] text-[#b85418]">
                     Test 1-click import with realistic retail profiles
                   </span>
                 </div>
               </div>
-              <span className="rounded bg-emerald-600 text-white px-2 py-0.5 text-[10px] font-bold">
+              <span className="rounded border border-[#14532d] bg-[#15803d] text-white px-2 py-0.5 text-[10px] font-medium">
                 1-CLICK
               </span>
             </button>
@@ -608,7 +608,7 @@ export default function EmployeeBulkUploadModal({
               const file = e.dataTransfer.files?.[0];
               if (file) processFile(file);
             }}
-            className="rounded-xl border-2 border-dashed border-zinc-300 bg-zinc-50/40 p-6 text-center hover:border-emerald-500 hover:bg-emerald-50/10 transition-colors"
+            className="rounded-[3px] border-2 border-dashed border-[#cbd5e1] bg-white p-6 text-center hover:border-[#0284c7] hover:bg-[#eef7fc] transition-colors"
           >
             <input
               type="file"
@@ -621,17 +621,17 @@ export default function EmployeeBulkUploadModal({
               }}
             />
 
-            <UploadCloud className="h-9 w-9 text-zinc-400 mx-auto mb-2" />
-            <h3 className="text-xs font-semibold text-zinc-800">
+            <UploadCloud className="h-9 w-9 text-[#475569] mx-auto mb-2" />
+            <h3 className="text-xs font-medium text-[#0f172a]">
               {selectedFile ? selectedFile.name : "Drag and drop your Excel or CSV file here"}
             </h3>
-            <p className="text-[11px] text-zinc-400 mt-0.5">
+            <p className="text-[11px] text-[#475569] mt-0.5">
               Supports .xlsx, .xls, and .csv files up to 20MB
             </p>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 shadow-xs cursor-pointer"
+              className="mt-3 inline-flex items-center gap-1.5 rounded border border-[#cbd5e1] bg-[#f4f5f7] px-3 py-1.5 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] shadow-xs cursor-pointer"
             >
               <span>Browse Files</span>
             </button>
@@ -639,16 +639,16 @@ export default function EmployeeBulkUploadModal({
 
           {/* Parsing Spinner */}
           {isParsing && (
-            <div className="flex items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 p-4 text-xs text-zinc-600">
-              <RefreshCw className="h-4 w-4 animate-spin text-emerald-600" />
+            <div className="flex items-center justify-center gap-2 rounded-[3px] border border-[#cbd5e1] bg-white p-4 text-xs text-[#334155]">
+              <RefreshCw className="h-4 w-4 animate-spin text-[#2e6f52]" />
               <span>Parsing spreadsheet rows...</span>
             </div>
           )}
 
           {/* Error Banner */}
           {parsingError && (
-            <div className="flex items-center gap-2 rounded-lg bg-red-50 border border-red-200 p-3 text-xs text-red-700">
-              <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
+            <div className="flex items-center gap-2 rounded-[3px] bg-[#f6dfe1] border border-[#e2b4b4] p-3 text-xs text-[#8b1e2b]">
+              <AlertCircle className="h-4 w-4 shrink-0 text-[#8b1e2b]" />
               <span>{parsingError}</span>
             </div>
           )}
@@ -658,44 +658,44 @@ export default function EmployeeBulkUploadModal({
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                  <span className="text-xs font-bold text-zinc-900">
+                  <CheckCircle2 className="h-4 w-4 text-[#0e6b4c]" />
+                  <span className="text-xs font-medium text-[#0f172a]">
                     Ready to Import: {parsedEmployees.length} Staff Records
                   </span>
                 </div>
                 <button
                   onClick={() => setParsedEmployees([])}
-                  className="text-[11px] text-zinc-400 hover:text-zinc-600 cursor-pointer"
+                  className="text-[11px] text-[#475569] hover:text-[#0f172a] cursor-pointer"
                 >
                   Clear preview
                 </button>
               </div>
 
-              <div className="overflow-hidden rounded-lg border border-zinc-200 bg-white max-h-56 overflow-y-auto">
-                <table className="w-full text-left text-xs text-zinc-700">
-                  <thead className="bg-zinc-50 text-[10px] font-semibold uppercase text-zinc-500 border-b border-zinc-200 sticky top-0">
+              <div className="overflow-hidden rounded-[3px] border border-[#cbd5e1] bg-white max-h-56 overflow-y-auto">
+                <table className="w-full text-left text-xs text-[#334155] border-collapse">
+                  <thead className="bg-[#83c7ed] text-[#0f172a] text-[10px] font-medium uppercase text-[#113147] border-b border-[#60acd6] sticky top-0">
                     <tr>
-                      <th className="px-3 py-2">8-Digit ID</th>
-                      <th className="px-3 py-2">Name</th>
-                      <th className="px-3 py-2">Role</th>
-                      <th className="px-3 py-2">Mobile</th>
-                      <th className="px-3 py-2">Store</th>
-                      <th className="px-3 py-2">Compensation</th>
+                      <th className="px-3 py-2 border-r border-[#6eb8e1]">8-Digit ID</th>
+                      <th className="px-3 py-2 border-r border-[#6eb8e1]">Name</th>
+                      <th className="px-3 py-2 border-r border-[#6eb8e1]">Role</th>
+                      <th className="px-3 py-2 border-r border-[#6eb8e1]">Mobile</th>
+                      <th className="px-3 py-2 border-r border-[#6eb8e1]">Store</th>
+                      <th className="px-3 py-2 border-r border-[#6eb8e1]">Compensation</th>
                       <th className="px-3 py-2">Emergency 1</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-100">
+                  <tbody className="divide-y divide-[#dbe6f0]">
                     {parsedEmployees.slice(0, 50).map((emp, idx) => (
-                      <tr key={idx} className="hover:bg-zinc-50/60">
-                        <td className="px-3 py-1.5 font-mono font-bold text-zinc-900">{emp.employeeId}</td>
-                        <td className="px-3 py-1.5 font-medium text-zinc-900">{emp.name}</td>
-                        <td className="px-3 py-1.5 text-zinc-600">{emp.role}</td>
-                        <td className="px-3 py-1.5 font-mono text-zinc-700">{emp.mobile}</td>
-                        <td className="px-3 py-1.5 text-zinc-500 truncate max-w-[120px]">{emp.store}</td>
-                        <td className="px-3 py-1.5 font-mono">
+                      <tr key={idx} className={`${idx % 2 === 0 ? "bg-white" : "bg-[#f7fbfe]"} hover:bg-[#eef7fc]`}>
+                        <td className="px-3 py-1.5 font-mono font-medium text-[#0f172a] border-r border-[#dbe6f0]">{emp.employeeId}</td>
+                        <td className="px-3 py-1.5 font-medium text-[#0f172a] border-r border-[#dbe6f0]">{emp.name}</td>
+                        <td className="px-3 py-1.5 text-[#334155] border-r border-[#dbe6f0]">{emp.role}</td>
+                        <td className="px-3 py-1.5 font-mono text-[#334155] border-r border-[#dbe6f0]">{emp.mobile}</td>
+                        <td className="px-3 py-1.5 text-[#475569] truncate max-w-[120px] border-r border-[#dbe6f0]">{emp.store}</td>
+                        <td className="px-3 py-1.5 font-mono text-[#0e6b4c] border-r border-[#dbe6f0]">
                           ₹{emp.salary} ({emp.wageType})
                         </td>
-                        <td className="px-3 py-1.5 text-[11px] text-zinc-600">
+                        <td className="px-3 py-1.5 text-[11px] text-[#475569]">
                           {emp.emergencyContacts[0]?.name ? `${emp.emergencyContacts[0].name} (${emp.emergencyContacts[0].relation})` : "—"}
                         </td>
                       </tr>
@@ -705,7 +705,7 @@ export default function EmployeeBulkUploadModal({
               </div>
 
               {parsedEmployees.length > 50 && (
-                <p className="text-[10px] text-zinc-400 text-center">
+                <p className="text-[10px] text-[#475569] text-center">
                   Showing first 50 rows of {parsedEmployees.length} total rows.
                 </p>
               )}
@@ -714,16 +714,16 @@ export default function EmployeeBulkUploadModal({
 
           {/* Upload Progress Bar */}
           {isUploading && (
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-4 space-y-2">
-              <div className="flex items-center justify-between text-xs font-semibold text-emerald-900">
+            <div className="rounded-[3px] border border-[#99d8b5] bg-[#ddf7ec] p-4 space-y-2">
+              <div className="flex items-center justify-between text-xs font-medium text-[#0e6b4c]">
                 <span>{uploadProgress.stage}</span>
                 <span className="font-mono">
                   {uploadProgress.current} / {uploadProgress.total}
                 </span>
               </div>
-              <div className="h-2 w-full rounded-full bg-emerald-200 overflow-hidden">
+              <div className="h-2 w-full rounded-full bg-[#d9f0e0] overflow-hidden">
                 <div
-                  className="h-full bg-emerald-600 transition-all duration-200"
+                  className="h-full bg-[#15803d] transition-all duration-200"
                   style={{
                     width: `${uploadProgress.total > 0 ? (uploadProgress.current / uploadProgress.total) * 100 : 0}%`,
                   }}
@@ -734,8 +734,8 @@ export default function EmployeeBulkUploadModal({
         </div>
 
         {/* Modal Footer */}
-        <div className="border-t border-zinc-200 bg-zinc-50 px-6 py-3 flex items-center justify-between">
-          <span className="text-[11px] text-zinc-500">
+        <div className="border-t border-[#cbd5e1] bg-[#f4f5f7] px-6 py-3 flex items-center justify-between">
+          <span className="text-[11px] text-[#475569]">
             {parsedEmployees.length > 0 ? `${parsedEmployees.length} records ready` : "No file loaded"}
           </span>
 
@@ -743,14 +743,14 @@ export default function EmployeeBulkUploadModal({
             <button
               onClick={onClose}
               disabled={isUploading}
-              className="rounded-md border border-zinc-300 bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+              className="rounded border border-[#cbd5e1] bg-white px-3.5 py-1.5 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] cursor-pointer"
             >
               Cancel
             </button>
             <button
               onClick={handleCommitUpload}
               disabled={parsedEmployees.length === 0 || isUploading}
-              className="flex items-center gap-1.5 rounded-md bg-emerald-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer shadow-xs active:scale-95"
+              className="flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] px-4 py-1.5 text-xs font-medium text-white hover:bg-[#166534] disabled:opacity-50 cursor-pointer shadow-xs active:scale-95"
             >
               {isUploading ? (
                 <RefreshCw className="h-3.5 w-3.5 animate-spin" />

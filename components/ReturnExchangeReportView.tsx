@@ -284,27 +284,27 @@ export default function ReturnExchangeReportView() {
   };
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 md:h-full bg-zinc-50/40 font-sans">
+    <div className="flex-1 flex flex-col min-h-0 md:h-full bg-[#f3f5f8] text-[#0f172a] font-sans">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       {/* Header */}
-      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-4 print:hidden">
+      <div className="border-b border-[#96410f] bg-[#b85418] text-white px-4 sm:px-6 py-2.5 print:hidden shrink-0">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Link
               href="/returns"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 cursor-pointer"
+              className="flex h-8 w-8 items-center justify-center rounded border border-[#cbd5e1] bg-white text-[#b85418] hover:bg-white hover:text-[#b85418] cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" />
             </Link>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 border border-emerald-200 text-[#107548]">
+            <div className="flex h-9 w-9 items-center justify-center rounded bg-[#e6e8fa] border border-[#c7cbe8] text-[#312e81]">
               <BarChart3 className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="text-base font-bold text-zinc-900 tracking-tight">
+              <h1 className="text-base font-medium text-white tracking-tight">
                 Return &amp; Exchange Report
               </h1>
-              <p className="text-[11px] text-zinc-500">
+              <p className="text-[11px] text-[#3b5b80]">
                 Reason-wise, barcode-wise &amp; date-wise audit of all Returns and Exchanges
               </p>
             </div>
@@ -314,7 +314,7 @@ export default function ReturnExchangeReportView() {
             <button
               type="button"
               onClick={() => void fetchReport()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-medium text-[#0f172a] hover:bg-[#f1f5f9] cursor-pointer"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
               <span>Refresh</span>
@@ -322,7 +322,7 @@ export default function ReturnExchangeReportView() {
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded border border-[#cbd5e1] bg-[#eef7fc] px-3 py-1.5 text-xs font-medium text-[#b85418] hover:bg-[#f1f5f9] cursor-pointer"
             >
               <Printer className="h-3.5 w-3.5" />
               <span>Print</span>
@@ -330,7 +330,7 @@ export default function ReturnExchangeReportView() {
             <button
               type="button"
               onClick={handleExportExcel}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0d603a] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-3.5 py-1.5 text-xs font-medium text-white shadow-xs cursor-pointer"
             >
               <Download className="h-3.5 w-3.5" />
               <span>Export Excel</span>
@@ -340,28 +340,28 @@ export default function ReturnExchangeReportView() {
       </div>
 
       {/* Filters */}
-      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-3 flex flex-wrap items-center gap-2.5 print:hidden">
+      <div className="border-b border-[#cbd5e1] bg-[#f4f5f7] px-4 sm:px-6 py-2.5 flex flex-wrap items-center gap-2.5 print:hidden shrink-0">
         <div className="relative w-full sm:w-64">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#5c7490]" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search Ref, Barcode, Item, Reason..."
-            className="w-full rounded-lg border border-zinc-200 bg-zinc-50/70 pl-8 pr-7 py-1.5 text-xs text-zinc-900 focus:border-[#107548] focus:bg-white focus:outline-hidden"
+            className="w-full rounded border border-[#cbd5e1] bg-white pl-8 pr-7 py-1.5 text-xs text-[#0f172a] placeholder-[#7188a3] focus:border-[#0284c7] focus:outline-hidden"
           />
           {search && (
             <button
               type="button"
               onClick={() => setSearch("")}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 cursor-pointer"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-[#7188a3] hover:text-[#0f172a] cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
             </button>
           )}
         </div>
 
-        <div className="inline-flex rounded-lg border border-zinc-200 bg-zinc-50 p-0.5 text-xs">
+        <div className="inline-flex rounded border border-[#cbd5e1] bg-white p-0.5 text-xs">
           {(
             [
               { id: "all", label: "All" },
@@ -373,8 +373,8 @@ export default function ReturnExchangeReportView() {
               key={t.id}
               type="button"
               onClick={() => setTypeFilter(t.id)}
-              className={`rounded-md px-2.5 py-1 font-semibold cursor-pointer ${
-                typeFilter === t.id ? "bg-white text-[#107548] shadow-2xs" : "text-zinc-600"
+              className={`rounded-sm px-2.5 py-1 font-medium cursor-pointer ${
+                typeFilter === t.id ? "bg-[#15803d] text-[#0f172a] shadow-2xs" : "text-[#475569] hover:bg-[#f1f5f9]"
               }`}
             >
               {t.label}
@@ -382,7 +382,7 @@ export default function ReturnExchangeReportView() {
           ))}
         </div>
 
-        <div className="inline-flex rounded-lg border border-zinc-200 bg-zinc-50 p-0.5 text-xs">
+        <div className="inline-flex rounded border border-[#cbd5e1] bg-white p-0.5 text-xs">
           {(
             [
               { id: "all", label: "All Entries" },
@@ -394,8 +394,8 @@ export default function ReturnExchangeReportView() {
               key={e.id}
               type="button"
               onClick={() => setEntryFilter(e.id)}
-              className={`rounded-md px-2.5 py-1 font-semibold cursor-pointer ${
-                entryFilter === e.id ? "bg-white text-zinc-900 shadow-2xs" : "text-zinc-600"
+              className={`rounded-sm px-2.5 py-1 font-medium cursor-pointer ${
+                entryFilter === e.id ? "bg-[#15803d] text-[#0f172a] shadow-2xs" : "text-[#475569] hover:bg-[#f1f5f9]"
               }`}
             >
               {e.label}
@@ -413,8 +413,8 @@ export default function ReturnExchangeReportView() {
           />
         </div>
 
-        <div className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 p-0.5 text-xs">
-          <Calendar className="h-3.5 w-3.5 text-zinc-400 ml-1.5" />
+        <div className="inline-flex items-center gap-1 rounded border border-[#cbd5e1] bg-white p-0.5 text-xs">
+          <Calendar className="h-3.5 w-3.5 text-[#5c7490] ml-1.5" />
           {(
             [
               { id: "all", label: "All Time" },
@@ -428,8 +428,8 @@ export default function ReturnExchangeReportView() {
               key={d.id}
               type="button"
               onClick={() => setDatePreset(d.id)}
-              className={`rounded-md px-2 py-1 font-semibold cursor-pointer ${
-                datePreset === d.id ? "bg-white text-zinc-900 shadow-2xs" : "text-zinc-600"
+              className={`rounded-sm px-2 py-1 font-medium cursor-pointer ${
+                datePreset === d.id ? "bg-[#eef7fc] text-[#b85418] border border-[#cbd5e1]" : "text-[#475569] hover:bg-[#f4f5f7]"
               }`}
             >
               {d.label}
@@ -443,48 +443,48 @@ export default function ReturnExchangeReportView() {
               type="date"
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
-              className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs"
+              className="rounded border border-[#cbd5e1] bg-white px-2 py-1 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
             />
-            <span className="text-zinc-400">to</span>
+            <span className="text-[#475569]">to</span>
             <input
               type="date"
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
-              className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs"
+              className="rounded border border-[#cbd5e1] bg-white px-2 py-1 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
             />
           </div>
         )}
       </div>
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 md:grid-cols-4 border-b border-zinc-200 bg-zinc-50/50 text-xs font-mono">
-        <div className="px-6 py-3 border-r border-zinc-200">
-          <span className="text-[10px] uppercase text-zinc-400 font-sans block">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 px-4 sm:px-6 pt-4 shrink-0 text-xs font-mono">
+        <div className="rounded-[3px] border border-[#e7ce7e] bg-[#fcf3cf] px-4 py-3 shadow-xs">
+          <span className="text-[10px] uppercase text-[#78350f] font-sans font-medium block">
             Returns
           </span>
-          <span className="text-sm font-bold text-amber-700">
+          <span className="text-sm font-medium text-[#66440d]">
             {summary.returnCount} ({summary.returnQty} pcs) • {formatCurrency(summary.returnVal)}
           </span>
         </div>
-        <div className="px-6 py-3 border-r border-zinc-200">
-          <span className="text-[10px] uppercase text-zinc-400 font-sans block">
+        <div className="rounded-[3px] border border-[#cbd5e1] bg-[#eef7fc] px-4 py-3 shadow-xs">
+          <span className="text-[10px] uppercase text-[#285385] font-sans font-medium block">
             Exchanges
           </span>
-          <span className="text-sm font-bold text-blue-700">
+          <span className="text-sm font-medium text-[#0f172a]">
             {summary.exchangeCount} ({summary.exchangeQty} pcs) • {formatCurrency(summary.exchangeVal)}
           </span>
         </div>
-        <div className="px-6 py-3 border-r border-zinc-200">
-          <span className="text-[10px] uppercase text-zinc-400 font-sans block">
+        <div className="rounded-[3px] border border-[#99d8b5] bg-[#ddf7ec] px-4 py-3 shadow-xs">
+          <span className="text-[10px] uppercase text-[#265f3e] font-sans font-medium block">
             Total Restocked Units
           </span>
-          <span className="text-sm font-bold text-[#107548]">+{summary.totalQty} pcs</span>
+          <span className="text-sm font-medium text-[#0e6b4c]">+{summary.totalQty} pcs</span>
         </div>
-        <div className="px-6 py-3">
-          <span className="text-[10px] uppercase text-zinc-400 font-sans block">
+        <div className="rounded-[3px] border border-[#c7cbe8] bg-[#e6e8fa] px-4 py-3 shadow-xs">
+          <span className="text-[10px] uppercase text-[#312e81] font-sans font-medium block">
             Combined Value
           </span>
-          <span className="text-sm font-bold text-zinc-900">
+          <span className="text-sm font-medium text-[#3c2673]">
             {formatCurrency(summary.totalVal)}
           </span>
         </div>
@@ -494,21 +494,21 @@ export default function ReturnExchangeReportView() {
       <div className="flex-1 md:overflow-auto p-4 sm:p-6 space-y-4">
         {/* Reason Breakdown */}
         {summary.reasonBreakdown.length > 0 && (
-          <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-2xs">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 mb-2.5">
+          <div className="rounded-[3px] border border-[#cbd5e1] bg-white p-4 shadow-xs">
+            <div className="text-[11px] font-medium uppercase tracking-wider text-[#3b5b80] mb-2.5">
               Breakdown by Reason ({filteredRows.length} records)
             </div>
             <div className="flex flex-wrap gap-2">
               {summary.reasonBreakdown.map((rb) => (
                 <div
                   key={rb.reason}
-                  className="rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-1.5 text-xs flex items-center gap-2"
+                  className="rounded border border-[#cbd5e1] bg-[#f4f5f7] px-3 py-1.5 text-xs flex items-center gap-2"
                 >
-                  <span className="font-semibold text-zinc-800">{rb.reason}</span>
-                  <span className="rounded-full bg-white border border-zinc-200 px-1.5 py-0.5 text-[10px] font-mono font-bold text-zinc-700">
+                  <span className="font-medium text-[#0f172a]">{rb.reason}</span>
+                  <span className="rounded bg-white border border-[#cbd5e1] px-1.5 py-0.5 text-[10px] font-mono font-medium text-[#334155]">
                     {rb.count}× ({rb.qty} pcs)
                   </span>
-                  <span className="font-mono font-bold text-[#107548]">
+                  <span className="font-mono font-medium text-[#0e6b4c]">
                     {formatCurrency(rb.amount)}
                   </span>
                 </div>
@@ -518,88 +518,91 @@ export default function ReturnExchangeReportView() {
         )}
 
         {/* Table */}
-        <div className="rounded-xl border border-zinc-200 bg-white shadow-2xs overflow-hidden">
+        <div className="rounded-[3px] border border-[#cbd5e1] bg-white shadow-xs overflow-hidden">
           {loading ? (
-            <div className="py-16 flex items-center justify-center gap-2 text-xs text-zinc-500">
-              <RefreshCw className="h-4 w-4 animate-spin text-[#107548]" />
+            <div className="py-16 flex items-center justify-center gap-2 text-xs text-[#475569]">
+              <RefreshCw className="h-4 w-4 animate-spin text-[#2e6f52]" />
               <span>Loading return &amp; exchange report...</span>
             </div>
           ) : filteredRows.length === 0 ? (
-            <div className="py-16 text-center text-xs text-zinc-500">
+            <div className="py-16 text-center text-xs text-[#475569]">
               No return or exchange records match the selected filters.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[920px] text-left border-collapse text-xs">
-                <thead className="bg-zinc-50 border-b border-zinc-200 text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">
+                <thead className="bg-[#83c7ed] text-[#0f172a] border-b border-[#60acd6] text-[10px] uppercase tracking-wider text-[#113147] font-medium">
                   <tr>
-                    <th className="py-3 px-3.5">Ref No</th>
-                    <th className="py-3 px-3.5">Type</th>
-                    <th className="py-3 px-3.5">Date</th>
-                    <th className="py-3 px-3.5">Entry / Barcode</th>
-                    <th className="py-3 px-3.5">Items</th>
-                    <th className="py-3 px-3.5 text-center">Qty</th>
-                    <th className="py-3 px-3.5">Reason &amp; Notes</th>
-                    <th className="py-3 px-3.5">Bill / Customer</th>
-                    <th className="py-3 px-3.5 text-right">Amount</th>
+                    <th className="py-2.5 px-3.5 border-r border-[#6eb8e1]">Ref No</th>
+                    <th className="py-2.5 px-3.5 border-r border-[#6eb8e1]">Type</th>
+                    <th className="py-2.5 px-3.5 border-r border-[#6eb8e1]">Date</th>
+                    <th className="py-2.5 px-3.5 border-r border-[#6eb8e1]">Entry / Barcode</th>
+                    <th className="py-2.5 px-3.5 border-r border-[#6eb8e1]">Items</th>
+                    <th className="py-2.5 px-3.5 border-r border-[#6eb8e1] text-center">Qty</th>
+                    <th className="py-2.5 px-3.5 border-r border-[#6eb8e1]">Reason &amp; Notes</th>
+                    <th className="py-2.5 px-3.5 border-r border-[#6eb8e1]">Bill / Customer</th>
+                    <th className="py-2.5 px-3.5 text-right">Amount</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-100">
-                  {filteredRows.map((row) => (
-                    <tr key={row.id} className="hover:bg-zinc-50/80">
-                      <td className="py-2.5 px-3.5 font-mono font-bold text-zinc-900">
+                <tbody className="divide-y divide-[#dbe6f0]">
+                  {filteredRows.map((row, idx) => (
+                    <tr
+                      key={row.id}
+                      className={`${idx % 2 === 0 ? "bg-white" : "bg-[#f7fbfe]"} hover:bg-[#eef7fc] transition-colors`}
+                    >
+                      <td className="py-2.5 px-3.5 border-r border-[#dbe6f0] font-mono font-medium text-[#0f172a]">
                         {row.refNo}
                       </td>
-                      <td className="py-2.5 px-3.5">
+                      <td className="py-2.5 px-3.5 border-r border-[#dbe6f0]">
                         {row.kind === "return" ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                          <span className="inline-flex items-center gap-1 rounded bg-[#fcf3cf] border border-[#e7ce7e] px-2 py-0.5 text-[10px] font-medium text-[#78350f]">
                             <RotateCcw className="h-2.5 w-2.5" />
                             Return
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+                          <span className="inline-flex items-center gap-1 rounded bg-[#eef7fc] border border-[#cbd5e1] px-2 py-0.5 text-[10px] font-medium text-[#b85418]">
                             <ArrowLeftRight className="h-2.5 w-2.5" />
                             Exchange
                           </span>
                         )}
                       </td>
-                      <td className="py-2.5 px-3.5 font-mono text-[11px] text-zinc-600 whitespace-nowrap">
+                      <td className="py-2.5 px-3.5 border-r border-[#dbe6f0] font-mono text-[11px] text-[#475569] whitespace-nowrap">
                         {row.dateYmd || "—"}
                       </td>
-                      <td className="py-2.5 px-3.5">
+                      <td className="py-2.5 px-3.5 border-r border-[#dbe6f0]">
                         {row.hasBarcode ? (
-                          <span className="inline-flex items-center gap-1 rounded bg-emerald-50 border border-emerald-200 px-2 py-0.5 font-mono text-[10.5px] font-semibold text-emerald-800">
+                          <span className="inline-flex items-center gap-1 rounded bg-[#ddf7ec] border border-[#99d8b5] px-2 py-0.5 font-mono text-[10.5px] font-medium text-[#0e6b4c]">
                             <Barcode className="h-3 w-3" />
                             {row.barcode}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded bg-zinc-100 border border-zinc-200 px-2 py-0.5 text-[10.5px] font-medium text-zinc-700">
+                          <span className="inline-flex items-center gap-1 rounded bg-[#eef3f8] border border-[#c5d4e4] px-2 py-0.5 text-[10.5px] font-medium text-[#334b66]">
                             <Package className="h-3 w-3" />
                             No Barcode
                           </span>
                         )}
                       </td>
-                      <td className="py-2.5 px-3.5 max-w-[240px]">
-                        <div className="truncate font-medium text-zinc-900">{row.itemsSummary}</div>
+                      <td className="py-2.5 px-3.5 border-r border-[#dbe6f0] max-w-[240px]">
+                        <div className="truncate font-medium text-[#0f172a]">{row.itemsSummary}</div>
                       </td>
-                      <td className="py-2.5 px-3.5 text-center font-mono font-bold text-emerald-700">
+                      <td className="py-2.5 px-3.5 border-r border-[#dbe6f0] text-center font-mono font-medium text-[#0e6b4c]">
                         +{row.totalQuantity}
                       </td>
-                      <td className="py-2.5 px-3.5">
-                        <div className="font-semibold text-zinc-800">{row.reason}</div>
+                      <td className="py-2.5 px-3.5 border-r border-[#dbe6f0]">
+                        <div className="font-medium text-[#0f172a]">{row.reason}</div>
                         {row.notes && (
-                          <div className="text-[10.5px] text-zinc-500 truncate max-w-[200px]">
+                          <div className="text-[10.5px] text-[#475569] truncate max-w-[200px]">
                             {row.notes}
                           </div>
                         )}
                       </td>
-                      <td className="py-2.5 px-3.5">
-                        <div className="font-mono text-[11px] text-zinc-700">{row.billNo}</div>
-                        <div className="text-[10.5px] text-zinc-500 truncate max-w-[150px]">
+                      <td className="py-2.5 px-3.5 border-r border-[#dbe6f0]">
+                        <div className="font-mono text-[11px] text-[#475569]">{row.billNo}</div>
+                        <div className="text-[10.5px] text-[#475569] truncate max-w-[150px]">
                           {row.customerName}
                         </div>
                       </td>
-                      <td className="py-2.5 px-3.5 text-right font-mono font-bold text-zinc-900">
+                      <td className="py-2.5 px-3.5 text-right font-mono font-medium text-[#0f172a]">
                         {formatCurrency(row.amount)}
                       </td>
                     </tr>

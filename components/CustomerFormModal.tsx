@@ -336,25 +336,25 @@ function CustomerFormModalInner({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-zinc-50 animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 flex flex-col bg-[#f3f5f8] text-[#0f172a] animate-in fade-in duration-150">
       {/* Modal Header */}
-      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-zinc-200 bg-white px-6 py-3.5 shadow-xs">
+      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-[#96410f] bg-[#b85418] text-white px-6 py-3 shadow-xs">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+          <div className="flex h-9 w-9 items-center justify-center rounded-[3px] bg-white text-[#b85418] border border-[#cbd5e1]">
             <UserPlus className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="text-base font-bold text-zinc-900 tracking-tight flex items-center gap-2">
+            <h2 className="text-base font-medium text-white tracking-tight flex items-center gap-2">
               {mode === "add"
                 ? "Add New Customer"
                 : `Edit Customer: ${formData.customerName || formData.customerCode}`}
               {formData.customerCode && (
-                <span className="rounded bg-zinc-100 border border-zinc-200 font-mono text-xs px-2 py-0.5 text-zinc-700 font-semibold">
+                <span className="rounded bg-white/85 border border-[#cbd5e1] font-mono text-xs px-2 py-0.5 text-[#b85418] font-medium">
                   {formData.customerCode}
                 </span>
               )}
             </h2>
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-white/85">
               Configure member profile, contact, credit limits, sales ledger, and communication preferences
             </p>
           </div>
@@ -365,7 +365,7 @@ function CustomerFormModalInner({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-100 transition-colors cursor-pointer"
+            className="rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-medium text-[#0f172a] hover:bg-[#f1f5f9] transition-colors cursor-pointer"
           >
             Close (Esc)
           </button>
@@ -373,7 +373,7 @@ function CustomerFormModalInner({
             type="button"
             onClick={(e) => handleSubmit(e)}
             disabled={saving || !formData.customerName.trim()}
-            className="flex items-center gap-1.5 rounded-lg bg-[#107548] px-4 py-1.5 text-xs font-medium text-white shadow-xs hover:bg-[#0d603a] disabled:opacity-50 transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] px-4 py-1.5 text-xs font-medium text-white shadow-xs hover:bg-[#166534] disabled:opacity-50 transition-colors cursor-pointer"
           >
             {saving ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
             <span>{saving ? "Saving Customer..." : mode === "add" ? "Save Customer" : "Update Customer"}</span>
@@ -381,7 +381,7 @@ function CustomerFormModalInner({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 transition-colors cursor-pointer ml-1"
+            className="rounded p-1.5 text-white/85 hover:bg-white/15 hover:text-white transition-colors cursor-pointer ml-1"
           >
             <X className="h-5 w-5" />
           </button>
@@ -392,7 +392,7 @@ function CustomerFormModalInner({
       <div className="flex-1 overflow-y-auto p-6">
         <form onSubmit={handleSubmit} className="max-w-7xl mx-auto space-y-6">
           {formError && (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-700 flex items-center gap-2">
+            <div className="rounded-[3px] border border-[#e2b4b4] bg-[#f6dfe1] px-4 py-2.5 text-xs text-[#8b1e2b] flex items-center gap-2">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{formError}</span>
             </div>
@@ -402,21 +402,22 @@ function CustomerFormModalInner({
             {/* LEFT COLUMN */}
             <div className="space-y-6">
               {/* Basic & Contact Information */}
-              <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-2xs space-y-4">
-                <div className="border-b border-zinc-100 pb-2.5 flex items-center justify-between">
+              <div className="rounded-[3px] border border-[#cbd5e1] bg-white shadow-xs overflow-hidden">
+                <div className="border-b border-[#cbd5e1] bg-[#83c7ed] text-[#0f172a] px-4 py-2.5 flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Users className="h-4 w-4 text-emerald-600" />
-                    <h3 className="text-xs font-bold text-zinc-900 uppercase tracking-wider">
+                    <Users className="h-4 w-4 text-[#0f172a]" />
+                    <h3 className="text-xs font-medium text-[#0f172a] uppercase tracking-wider">
                       General Profile & Contact Details
                     </h3>
                   </div>
-                  <span className="text-[10px] text-zinc-400">Required fields marked with *</span>
+                  <span className="text-[10px] text-[#475569]">Required fields marked with *</span>
                 </div>
+                <div className="p-5 space-y-4">
 
                 {/* Customer Code & Generate Code */}
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">
-                    Customer Code <span className="text-rose-500">*</span>
+                  <label className="block text-xs font-medium text-[#991b1b] mb-1">
+                    Customer Code <span className="text-[#8b1e2b]">*</span>
                   </label>
                   <div className="flex items-center gap-2">
                     <input
@@ -424,15 +425,15 @@ function CustomerFormModalInner({
                       placeholder="e.g. MC8539"
                       value={formData.customerCode}
                       onChange={(e) => setFormData({ ...formData, customerCode: e.target.value.toUpperCase() })}
-                      className="flex-1 rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-mono font-semibold text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500 uppercase"
+                      className="flex-1 rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-mono font-medium text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden focus:ring-1 focus:ring-[#0284c7] uppercase"
                       required
                     />
                     <button
                       type="button"
                       onClick={() => setFormData({ ...formData, customerCode: generateCustomerCode("MC") })}
-                      className="flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-100 hover:bg-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors cursor-pointer"
+                      className="flex items-center gap-1.5 rounded border border-[#cbd5e1] bg-[#eef7fc] hover:bg-[#eef7fc] px-3 py-1.5 text-xs font-medium text-[#b85418] transition-colors cursor-pointer"
                     >
-                      <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
+                      <Sparkles className="h-3.5 w-3.5 text-[#b85418]" />
                       <span>Generate Code</span>
                     </button>
                   </div>
@@ -440,15 +441,15 @@ function CustomerFormModalInner({
 
                 {/* Customer Name */}
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">
-                    Customer Name <span className="text-rose-500">*</span>
+                  <label className="block text-xs font-medium text-[#991b1b] mb-1">
+                    Customer Name <span className="text-[#8b1e2b]">*</span>
                   </label>
                   <input
                     type="text"
                     placeholder="e.g. VENKATESWARA RAO, ANANYA SHARMA"
                     value={formData.customerName}
                     onChange={(e) => setFormData({ ...formData, customerName: e.target.value })}
-                    className="w-full rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                    className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-medium text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden focus:ring-1 focus:ring-[#0284c7]"
                     required
                     autoFocus
                   />
@@ -456,18 +457,18 @@ function CustomerFormModalInner({
 
                 {/* BirthDate & Anniversary */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="rounded-lg border border-zinc-200/80 bg-zinc-50/50 p-2.5">
+                  <div className="rounded-[3px] border border-[#cbd5e1] bg-[#f4f5f7] p-2.5">
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="text-xs font-medium text-zinc-700 flex items-center gap-1.5 cursor-pointer">
+                      <label className="text-xs font-medium text-[#991b1b] flex items-center gap-1.5 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={formData.hasBirthDate}
                           onChange={(e) => setFormData({ ...formData, hasBirthDate: e.target.checked })}
-                          className="rounded border-zinc-300 text-emerald-600 focus:ring-emerald-500 h-3.5 w-3.5 cursor-pointer"
+                          className="rounded border-[#cbd5e1] text-[#2e6f52] focus:ring-[#0284c7] h-3.5 w-3.5 cursor-pointer"
                         />
                         <span>BirthDate</span>
                       </label>
-                      <Calendar className="h-3.5 w-3.5 text-zinc-400" />
+                      <Calendar className="h-3.5 w-3.5 text-[#475569]" />
                     </div>
                     <CustomDateTimePicker
                       mode="date"
@@ -479,18 +480,18 @@ function CustomerFormModalInner({
                     />
                   </div>
 
-                  <div className="rounded-lg border border-zinc-200/80 bg-zinc-50/50 p-2.5">
+                  <div className="rounded-[3px] border border-[#cbd5e1] bg-[#f4f5f7] p-2.5">
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="text-xs font-medium text-zinc-700 flex items-center gap-1.5 cursor-pointer">
+                      <label className="text-xs font-medium text-[#991b1b] flex items-center gap-1.5 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={formData.hasAnniversary}
                           onChange={(e) => setFormData({ ...formData, hasAnniversary: e.target.checked })}
-                          className="rounded border-zinc-300 text-emerald-600 focus:ring-emerald-500 h-3.5 w-3.5 cursor-pointer"
+                          className="rounded border-[#cbd5e1] text-[#2e6f52] focus:ring-[#0284c7] h-3.5 w-3.5 cursor-pointer"
                         />
                         <span>Anniversary</span>
                       </label>
-                      <Calendar className="h-3.5 w-3.5 text-zinc-400" />
+                      <Calendar className="h-3.5 w-3.5 text-[#475569]" />
                     </div>
                     <CustomDateTimePicker
                       mode="date"
@@ -506,8 +507,8 @@ function CustomerFormModalInner({
                 {/* City */}
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="text-xs font-medium text-zinc-700">City</label>
-                    <span className="text-[10px] text-zinc-400">Select or enter custom</span>
+                    <label className="text-xs font-medium text-[#991b1b]">City</label>
+                    <span className="text-[10px] text-[#475569]">Select or enter custom</span>
                   </div>
                   <SearchableDropdown
                     size="sm"
@@ -524,17 +525,17 @@ function CustomerFormModalInner({
                 {/* CardNo & Validity */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-zinc-700 mb-1">CardNo</label>
+                    <label className="block text-xs font-medium text-[#991b1b] mb-1">CardNo</label>
                     <input
                       type="text"
                       placeholder="e.g. GOLD-8539, 102938"
                       value={formData.cardNo}
                       onChange={(e) => setFormData({ ...formData, cardNo: e.target.value })}
-                      className="w-full rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                      className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden focus:ring-1 focus:ring-[#0284c7]"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-zinc-700 mb-1">Validity</label>
+                    <label className="block text-xs font-medium text-[#991b1b] mb-1">Validity</label>
                     <CustomDateTimePicker
                       mode="date"
                       size="sm"
@@ -548,35 +549,35 @@ function CustomerFormModalInner({
 
                 {/* Mobile */}
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">Mobile Number</label>
+                  <label className="block text-xs font-medium text-[#991b1b] mb-1">Mobile Number</label>
                   <div className="relative">
-                    <Phone className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
+                    <Phone className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#475569]" />
                     <input
                       type="tel"
                       placeholder="e.g. +91 98765 43210"
                       value={formData.mobile}
                       onChange={(e) => setFormData({ ...formData, mobile: e.target.value })}
-                      className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-zinc-200 text-xs font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                      className="w-full pl-8 pr-3 py-1.5 rounded border border-[#cbd5e1] bg-white text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden focus:ring-1 focus:ring-[#0284c7]"
                     />
                   </div>
                 </div>
 
                 {/* Address */}
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">Address</label>
+                  <label className="block text-xs font-medium text-[#991b1b] mb-1">Address</label>
                   <textarea
                     rows={2}
                     placeholder="Street, door no, landmark, locality..."
                     value={formData.address}
                     onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                    className="w-full rounded-lg border border-zinc-200 px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                    className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden focus:ring-1 focus:ring-[#0284c7]"
                   />
                 </div>
 
                 {/* EntryDate & Pin */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-zinc-700 mb-1">EntryDate</label>
+                    <label className="block text-xs font-medium text-[#991b1b] mb-1">EntryDate</label>
                     <CustomDateTimePicker
                       mode="date"
                       size="sm"
@@ -586,14 +587,14 @@ function CustomerFormModalInner({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-zinc-700 mb-1">Pin Code</label>
+                    <label className="block text-xs font-medium text-[#991b1b] mb-1">Pin Code</label>
                     <input
                       type="text"
                       placeholder="e.g. 520001"
                       maxLength={6}
                       value={formData.pin}
                       onChange={(e) => setFormData({ ...formData, pin: e.target.value })}
-                      className="w-full rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                      className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden focus:ring-1 focus:ring-[#0284c7]"
                     />
                   </div>
                 </div>
@@ -601,23 +602,23 @@ function CustomerFormModalInner({
                 {/* Email & TIN */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-zinc-700 mb-1">Email</label>
+                    <label className="block text-xs font-medium text-[#991b1b] mb-1">Email</label>
                     <input
                       type="email"
                       placeholder="customer@email.com"
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      className="w-full rounded-lg border border-zinc-200 px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                      className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden focus:ring-1 focus:ring-[#0284c7]"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-zinc-700 mb-1">TIN</label>
+                    <label className="block text-xs font-medium text-[#991b1b] mb-1">TIN</label>
                     <input
                       type="text"
                       placeholder="Tax Identification Number"
                       value={formData.tin}
                       onChange={(e) => setFormData({ ...formData, tin: e.target.value })}
-                      className="w-full rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                      className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden focus:ring-1 focus:ring-[#0284c7]"
                     />
                   </div>
                 </div>
@@ -625,7 +626,7 @@ function CustomerFormModalInner({
                 {/* Branch & Ledger */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-zinc-700 mb-1">Branch</label>
+                    <label className="block text-xs font-medium text-[#991b1b] mb-1">Branch</label>
                     <SearchableDropdown
                       size="sm"
                       value={formData.branch}
@@ -635,43 +636,44 @@ function CustomerFormModalInner({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-zinc-700 mb-1">Ledger</label>
+                    <label className="block text-xs font-medium text-[#991b1b] mb-1">Ledger</label>
                     <input
                       type="text"
                       placeholder="e.g. SUNDRY DEBTORS"
                       value={formData.ledger}
                       onChange={(e) => setFormData({ ...formData, ledger: e.target.value })}
-                      className="w-full rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                      className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden focus:ring-1 focus:ring-[#0284c7]"
                     />
                   </div>
+                </div>
                 </div>
               </div>
 
               {/* Credit & Financial Khata Terms */}
-              <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-2xs space-y-4">
-                <div className="border-b border-zinc-100 pb-2.5 flex items-center justify-between">
+              <div className="rounded-[3px] border border-[#cbd5e1] bg-white shadow-xs overflow-hidden">
+                <div className="border-b border-[#cbd5e1] bg-[#83c7ed] text-[#0f172a] px-4 py-2.5 flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <CreditCard className="h-4 w-4 text-emerald-600" />
-                    <h3 className="text-xs font-bold text-zinc-900 uppercase tracking-wider">
+                    <CreditCard className="h-4 w-4 text-[#0f172a]" />
+                    <h3 className="text-xs font-medium text-[#0f172a] uppercase tracking-wider">
                       Credit & Financial Khata Terms
                     </h3>
                   </div>
-                  <label className="flex items-center gap-1.5 text-xs font-medium text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200 cursor-pointer">
+                  <label className="flex items-center gap-1.5 text-xs font-medium text-[#8b1e2b] bg-[#f6dfe1] px-2 py-0.5 rounded border border-[#e2b4b4] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={formData.stopCredit}
                       onChange={(e) => setFormData({ ...formData, stopCredit: e.target.checked })}
-                      className="rounded border-rose-300 text-rose-600 focus:ring-rose-500 h-3.5 w-3.5 cursor-pointer"
+                      className="rounded border-[#e2b4b4] text-[#8b1e2b] focus:ring-[#a64449] h-3.5 w-3.5 cursor-pointer"
                     />
                     <span>Stop Credit</span>
                   </label>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="p-5 grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-zinc-700 mb-1">Op Credit Balance</label>
+                    <label className="block text-xs font-medium text-[#991b1b] mb-1">Op Credit Balance</label>
                     <div className="relative">
-                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-zinc-400 font-mono">
+                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-[#475569] font-mono">
                         ₹
                       </span>
                       <input
@@ -681,27 +683,27 @@ function CustomerFormModalInner({
                         onChange={(e) =>
                           setFormData({ ...formData, opCreditBalance: parseFloat(e.target.value) || 0 })
                         }
-                        className="w-full pl-6 pr-2.5 py-1.5 rounded-lg border border-zinc-200 text-xs font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                        className="w-full pl-6 pr-2.5 py-1.5 rounded border border-[#cbd5e1] bg-white text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden focus:ring-1 focus:ring-[#0284c7]"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-zinc-700 mb-1">Credit Days</label>
+                    <label className="block text-xs font-medium text-[#991b1b] mb-1">Credit Days</label>
                     <input
                       type="number"
                       value={formData.creditDays}
                       onChange={(e) =>
                         setFormData({ ...formData, creditDays: parseInt(e.target.value) || 0 })
                       }
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-zinc-200 text-xs font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                      className="w-full px-2.5 py-1.5 rounded border border-[#cbd5e1] bg-white text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden focus:ring-1 focus:ring-[#0284c7]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-zinc-700 mb-1">Credit Limit</label>
+                    <label className="block text-xs font-medium text-[#991b1b] mb-1">Credit Limit</label>
                     <div className="relative">
-                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-zinc-400 font-mono">
+                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-[#475569] font-mono">
                         ₹
                       </span>
                       <input
@@ -711,7 +713,7 @@ function CustomerFormModalInner({
                         onChange={(e) =>
                           setFormData({ ...formData, creditLimit: parseFloat(e.target.value) || 0 })
                         }
-                        className="w-full pl-6 pr-2.5 py-1.5 rounded-lg border border-zinc-200 text-xs font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                        className="w-full pl-6 pr-2.5 py-1.5 rounded border border-[#cbd5e1] bg-white text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden focus:ring-1 focus:ring-[#0284c7]"
                       />
                     </div>
                   </div>
@@ -722,38 +724,39 @@ function CustomerFormModalInner({
             {/* RIGHT COLUMN */}
             <div className="space-y-6">
               {/* Similar Names */}
-              <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-2xs space-y-3">
-                <div className="flex items-center justify-between border-b border-zinc-100 pb-2">
+              <div className="rounded-[3px] border border-[#cbd5e1] bg-white shadow-xs overflow-hidden">
+                <div className="flex items-center justify-between border-b border-[#cbd5e1] bg-[#83c7ed] text-[#0f172a] px-4 py-2.5">
                   <div className="flex items-center gap-2">
-                    <Users className="h-4 w-4 text-emerald-600" />
-                    <h3 className="text-xs font-bold text-zinc-900 uppercase tracking-wider">Similar Names</h3>
+                    <Users className="h-4 w-4 text-[#0f172a]" />
+                    <h3 className="text-xs font-medium text-[#0f172a] uppercase tracking-wider">Similar Names</h3>
                   </div>
-                  <span className="text-[10px] text-zinc-400">
+                  <span className="text-[10px] text-[#475569]">
                     {similarNames.length} {similarNames.length === 1 ? "match" : "matches"} found
                   </span>
                 </div>
 
-                <div className="min-h-[140px] max-h-[180px] overflow-y-auto rounded-lg border border-zinc-200 bg-zinc-50/60 p-2.5 text-xs">
+                <div className="p-4">
+                <div className="min-h-[140px] max-h-[180px] overflow-y-auto rounded border border-[#cbd5e1] bg-[#f4f5f7] p-2.5 text-xs">
                   {similarNames.length > 0 ? (
                     <div className="space-y-1.5">
                       {similarNames.map((s) => (
                         <div
                           key={s.id}
-                          className="flex items-center justify-between p-1.5 rounded bg-white border border-zinc-200 text-xs hover:bg-zinc-50"
+                          className="flex items-center justify-between p-1.5 rounded bg-white border border-[#cbd5e1] text-xs hover:bg-[#eef7fc]"
                         >
                           <div className="flex items-center gap-2">
-                            <span className="font-mono text-[10px] bg-zinc-100 px-1.5 py-0.5 rounded text-zinc-600">
+                            <span className="font-mono text-[10px] bg-[#eef7fc] border border-[#cbd5e1] px-1.5 py-0.5 rounded text-[#b85418]">
                               {s.customerCode}
                             </span>
-                            <span className="font-medium text-zinc-900">{s.customerName}</span>
+                            <span className="font-medium text-[#0f172a]">{s.customerName}</span>
                           </div>
-                          <span className="text-[10px] text-zinc-500 font-mono">{s.mobile || s.city}</span>
+                          <span className="text-[10px] text-[#475569] font-mono">{s.mobile || s.city}</span>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <div className="flex h-full min-h-[110px] flex-col items-center justify-center text-zinc-400 text-center">
-                      <Info className="h-4 w-4 mb-1 text-zinc-300" />
+                    <div className="flex h-full min-h-[110px] flex-col items-center justify-center text-[#475569] text-center">
+                      <Info className="h-4 w-4 mb-1 text-[#8ba9cc]" />
                       <span className="text-xs">
                         {formData.customerName.trim().length >= 2
                           ? "No similar names found. Customer name appears unique!"
@@ -762,22 +765,24 @@ function CustomerFormModalInner({
                     </div>
                   )}
                 </div>
+                </div>
               </div>
 
               {/* Classification, Billing & Sales Details */}
-              <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-2xs space-y-4">
-                <div className="border-b border-zinc-100 pb-2.5 flex items-center justify-between">
+              <div className="rounded-[3px] border border-[#cbd5e1] bg-white shadow-xs overflow-hidden">
+                <div className="border-b border-[#cbd5e1] bg-[#83c7ed] text-[#0f172a] px-4 py-2.5 flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Building2 className="h-4 w-4 text-emerald-600" />
-                    <h3 className="text-xs font-bold text-zinc-900 uppercase tracking-wider">
+                    <Building2 className="h-4 w-4 text-[#0f172a]" />
+                    <h3 className="text-xs font-medium text-[#0f172a] uppercase tracking-wider">
                       Classification, Billing & Sales Details
                     </h3>
                   </div>
                 </div>
+                <div className="p-5 space-y-4">
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-zinc-700 mb-1">Group</label>
+                    <label className="block text-xs font-medium text-[#991b1b] mb-1">Group</label>
                     <SearchableDropdown
                       size="sm"
                       allowCustom
@@ -791,7 +796,7 @@ function CustomerFormModalInner({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-zinc-700 mb-1">Classification</label>
+                    <label className="block text-xs font-medium text-[#991b1b] mb-1">Classification</label>
                     <SearchableDropdown
                       size="sm"
                       allowCustom
@@ -806,32 +811,32 @@ function CustomerFormModalInner({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">LandLine</label>
+                  <label className="block text-xs font-medium text-[#991b1b] mb-1">LandLine</label>
                   <input
                     type="tel"
                     placeholder="e.g. 0866-2489000"
                     value={formData.landLine}
                     onChange={(e) => setFormData({ ...formData, landLine: e.target.value })}
-                    className="w-full rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                    className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden focus:ring-1 focus:ring-[#0284c7]"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-zinc-700 mb-1">Bill Cycle</label>
+                    <label className="block text-xs font-medium text-[#991b1b] mb-1">Bill Cycle</label>
                     <input
                       type="number"
                       value={formData.billCycle}
                       onChange={(e) =>
                         setFormData({ ...formData, billCycle: parseInt(e.target.value) || 1 })
                       }
-                      className="w-full rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                      className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden focus:ring-1 focus:ring-[#0284c7]"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-zinc-700 mb-1">Op Sales</label>
+                    <label className="block text-xs font-medium text-[#991b1b] mb-1">Op Sales</label>
                     <div className="relative">
-                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-zinc-400 font-mono">
+                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-[#475569] font-mono">
                         ₹
                       </span>
                       <input
@@ -841,37 +846,37 @@ function CustomerFormModalInner({
                         onChange={(e) =>
                           setFormData({ ...formData, opSales: parseFloat(e.target.value) || 0 })
                         }
-                        className="w-full pl-6 pr-2.5 py-1.5 rounded-lg border border-zinc-200 text-xs font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                        className="w-full pl-6 pr-2.5 py-1.5 rounded border border-[#cbd5e1] bg-white text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden focus:ring-1 focus:ring-[#0284c7]"
                       />
                     </div>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">Remarks</label>
+                  <label className="block text-xs font-medium text-[#991b1b] mb-1">Remarks</label>
                   <textarea
                     rows={2}
                     placeholder="Special instructions, preferences, landmark..."
                     value={formData.remarks}
                     onChange={(e) => setFormData({ ...formData, remarks: e.target.value })}
-                    className="w-full rounded-lg border border-zinc-200 px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                    className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden focus:ring-1 focus:ring-[#0284c7]"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-zinc-700 mb-1">GST No</label>
+                    <label className="block text-xs font-medium text-[#991b1b] mb-1">GST No</label>
                     <input
                       type="text"
                       maxLength={15}
                       placeholder="e.g. 37AAAAA0000A1Z5"
                       value={formData.gstNo}
                       onChange={(e) => setFormData({ ...formData, gstNo: e.target.value.toUpperCase() })}
-                      className="w-full rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500 uppercase"
+                      className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden focus:ring-1 focus:ring-[#0284c7] uppercase"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-zinc-700 mb-1">
+                    <label className="block text-xs font-medium text-[#991b1b] mb-1">
                       Pl Of Supp (Place of Supply)
                     </label>
                     <SearchableDropdown
@@ -889,7 +894,7 @@ function CustomerFormModalInner({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 items-center">
                   <div>
-                    <label className="block text-xs font-medium text-zinc-700 mb-1">Disc %</label>
+                    <label className="block text-xs font-medium text-[#991b1b] mb-1">Disc %</label>
                     <div className="relative">
                       <input
                         type="number"
@@ -898,80 +903,81 @@ function CustomerFormModalInner({
                         onChange={(e) =>
                           setFormData({ ...formData, discountPercent: parseFloat(e.target.value) || 0 })
                         }
-                        className="w-full pr-6 pl-2.5 py-1.5 rounded-lg border border-zinc-200 text-xs font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                        className="w-full pr-6 pl-2.5 py-1.5 rounded border border-[#cbd5e1] bg-white text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden focus:ring-1 focus:ring-[#0284c7]"
                       />
-                      <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-zinc-400 font-mono">
+                      <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-[#475569] font-mono">
                         %
                       </span>
                     </div>
                   </div>
                   <div className="sm:pt-4">
-                    <label className="flex items-center gap-2 text-xs text-zinc-700 cursor-pointer">
+                    <label className="flex items-center gap-2 text-xs text-[#991b1b] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={formData.applyDiscountOnNonDisc}
                         onChange={(e) =>
                           setFormData({ ...formData, applyDiscountOnNonDisc: e.target.checked })
                         }
-                        className="rounded border-zinc-300 text-emerald-600 focus:ring-emerald-500 h-3.5 w-3.5 cursor-pointer"
+                        className="rounded border-[#cbd5e1] text-[#2e6f52] focus:ring-[#0284c7] h-3.5 w-3.5 cursor-pointer"
                       />
                       <span>Apply Discount on Non-Disc Items</span>
                     </label>
                   </div>
                 </div>
+                </div>
               </div>
 
               {/* Communication & Operational Flags */}
-              <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-2xs space-y-3">
-                <div className="border-b border-zinc-100 pb-2">
-                  <h3 className="text-xs font-bold text-zinc-900 uppercase tracking-wider">
+              <div className="rounded-[3px] border border-[#cbd5e1] bg-white shadow-xs overflow-hidden">
+                <div className="border-b border-[#cbd5e1] bg-[#83c7ed] text-[#0f172a] px-4 py-2.5">
+                  <h3 className="text-xs font-medium text-[#0f172a] uppercase tracking-wider">
                     Communication & Operational Flags
                   </h3>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1">
-                  <label className="flex items-center gap-2 text-xs text-zinc-700 cursor-pointer">
+                <div className="p-5 grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  <label className="flex items-center gap-2 text-xs text-[#991b1b] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={formData.inactive}
                       onChange={(e) => setFormData({ ...formData, inactive: e.target.checked })}
-                      className="rounded border-zinc-300 text-rose-600 focus:ring-rose-500 h-3.5 w-3.5 cursor-pointer"
+                      className="rounded border-[#e2b4b4] text-[#8b1e2b] focus:ring-[#a64449] h-3.5 w-3.5 cursor-pointer"
                     />
-                    <span className={formData.inactive ? "text-rose-600 font-semibold" : ""}>Inactive</span>
+                    <span className={formData.inactive ? "text-[#8b1e2b] font-medium" : ""}>Inactive</span>
                   </label>
-                  <label className="flex items-center gap-2 text-xs text-zinc-700 cursor-pointer">
+                  <label className="flex items-center gap-2 text-xs text-[#991b1b] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={formData.blockTSMS}
                       onChange={(e) => setFormData({ ...formData, blockTSMS: e.target.checked })}
-                      className="rounded border-zinc-300 text-amber-600 focus:ring-amber-500 h-3.5 w-3.5 cursor-pointer"
+                      className="rounded border-[#e7ce7e] text-[#78350f] focus:ring-[#946a1c] h-3.5 w-3.5 cursor-pointer"
                     />
                     <span>Block T-SMS</span>
                   </label>
-                  <label className="flex items-center gap-2 text-xs text-zinc-700 cursor-pointer">
+                  <label className="flex items-center gap-2 text-xs text-[#991b1b] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={formData.blockPSMS}
                       onChange={(e) => setFormData({ ...formData, blockPSMS: e.target.checked })}
-                      className="rounded border-zinc-300 text-amber-600 focus:ring-amber-500 h-3.5 w-3.5 cursor-pointer"
+                      className="rounded border-[#e7ce7e] text-[#78350f] focus:ring-[#946a1c] h-3.5 w-3.5 cursor-pointer"
                     />
                     <span>Block P-SMS</span>
                   </label>
-                  <label className="flex items-center gap-2 text-xs text-zinc-700 cursor-pointer">
+                  <label className="flex items-center gap-2 text-xs text-[#991b1b] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={formData.blockWA}
                       onChange={(e) => setFormData({ ...formData, blockWA: e.target.checked })}
-                      className="rounded border-zinc-300 text-amber-600 focus:ring-amber-500 h-3.5 w-3.5 cursor-pointer"
+                      className="rounded border-[#e7ce7e] text-[#78350f] focus:ring-[#946a1c] h-3.5 w-3.5 cursor-pointer"
                     />
                     <span>Block WA</span>
                   </label>
-                  <label className="flex items-center gap-2 text-xs text-zinc-700 cursor-pointer">
+                  <label className="flex items-center gap-2 text-xs text-[#991b1b] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={formData.dontFollowup}
                       onChange={(e) => setFormData({ ...formData, dontFollowup: e.target.checked })}
-                      className="rounded border-zinc-300 text-zinc-600 focus:ring-zinc-500 h-3.5 w-3.5 cursor-pointer"
+                      className="rounded border-[#cbd5e1] text-[#475569] focus:ring-[#0284c7] h-3.5 w-3.5 cursor-pointer"
                     />
                     <span>Dont Followup</span>
                   </label>
@@ -981,9 +987,9 @@ function CustomerFormModalInner({
           </div>
 
           {/* Bottom Sticky Action Bar */}
-          <div className="sticky bottom-0 z-20 flex items-center justify-between border-t border-zinc-200 bg-white py-3 px-4 rounded-xl shadow-md">
-            <div className="flex items-center gap-2 text-xs text-zinc-500">
-              <span className="font-semibold text-zinc-800">
+          <div className="sticky bottom-0 z-20 flex items-center justify-between border border-[#cbd5e1] bg-[#f4f5f7] py-3 px-4 rounded-[3px] shadow-xs">
+            <div className="flex items-center gap-2 text-xs text-[#475569]">
+              <span className="font-medium text-[#0f172a]">
                 {mode === "add" ? "New Record" : "Updating Existing Customer"}
               </span>
               <span>•</span>
@@ -994,14 +1000,14 @@ function CustomerFormModalInner({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg border border-zinc-200 bg-white px-4 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-50 transition-colors cursor-pointer"
+                className="rounded border border-[#cbd5e1] bg-white px-4 py-1.5 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] transition-colors cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving || !formData.customerName.trim()}
-                className="flex items-center gap-1.5 rounded-lg bg-[#107548] px-5 py-1.5 text-xs font-medium text-white shadow-xs hover:bg-[#0d603a] disabled:opacity-50 transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] px-5 py-1.5 text-xs font-medium text-white shadow-xs hover:bg-[#166534] disabled:opacity-50 transition-colors cursor-pointer"
               >
                 {saving ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
                 <span>{saving ? "Saving..." : mode === "add" ? "Save Customer" : "Update Customer"}</span>

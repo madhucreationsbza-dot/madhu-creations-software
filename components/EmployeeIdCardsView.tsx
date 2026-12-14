@@ -333,28 +333,28 @@ export default function EmployeeIdCardsView() {
   };
 
   return (
-    <div className="flex flex-1 min-h-0 md:h-screen flex-col bg-zinc-50 font-sans text-zinc-900 select-none">
+    <div className="flex flex-1 min-h-0 md:h-screen flex-col bg-[#f3f5f8] font-sans text-[#0f172a] select-none print:bg-white">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       {/* Top Header Bar */}
-      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-4 print:hidden">
+      <div className="border-b border-[#96410f] bg-[#b85418] text-white px-4 sm:px-6 py-2.5 print:hidden">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <Link
               href="/employees"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900 transition-colors"
+              className="flex h-8 w-8 items-center justify-center rounded border border-[#cbd5e1] bg-white text-[#b85418] hover:bg-white transition-colors"
             >
               <ArrowLeft className="h-4 w-4" />
             </Link>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200">
+                <div className="flex h-8 w-8 items-center justify-center rounded bg-white/85 text-[#0f172a] border border-[#cbd5e1]">
                   <CreditCard className="h-4 w-4" />
                 </div>
-                <h1 className="text-lg font-bold tracking-tight text-zinc-900">
+                <h1 className="text-lg font-medium tracking-tight text-white">
                   Employee ID Cards
                 </h1>
-                <span className="rounded bg-emerald-100/70 border border-emerald-200/80 px-2 py-0.5 text-[10px] font-mono font-semibold text-emerald-800">
+                <span className="rounded border border-[#cbd5e1] bg-white/85 px-2 py-0.5 text-[10px] font-mono font-medium text-[#b85418]">
                   MINIMAL & CLEAN
                 </span>
               </div>
@@ -365,45 +365,47 @@ export default function EmployeeIdCardsView() {
             <button
               onClick={handleDownloadAllCards}
               disabled={downloadingAll || loading || filteredEmployees.length === 0}
-              className="flex items-center gap-1.5 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50 shadow-xs cursor-pointer transition-colors"
+              className="flex items-center gap-1.5 rounded border border-[#cbd5e1] bg-[#eef7fc] px-3 py-1.5 text-xs font-medium text-[#b85418] hover:bg-[#f1f5f9] disabled:opacity-50 shadow-xs cursor-pointer transition-colors"
             >
-              <Download className={`h-3.5 w-3.5 text-emerald-700 ${downloadingAll ? "animate-bounce" : ""}`} />
+              <Download className={`h-3.5 w-3.5 text-[#0f172a] ${downloadingAll ? "animate-bounce" : ""}`} />
               <span>{downloadingAll ? "Downloading All..." : "Download All Cards"}</span>
             </button>
 
             <button
               onClick={handlePrintAll}
-              className="flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 shadow-xs cursor-pointer"
+              className="flex items-center gap-1.5 rounded border border-[#c4b5eb] bg-[#e6e8fa] px-3 py-1.5 text-xs font-medium text-[#422b7d] hover:bg-[#e1d7fa] shadow-xs cursor-pointer"
             >
-              <Printer className="h-3.5 w-3.5 text-zinc-600" />
+              <Printer className="h-3.5 w-3.5 text-[#422b7d]" />
               <span>Print All Cards</span>
             </button>
 
             <button
               onClick={loadEmployeesAndQRs}
-              className="flex items-center gap-1.5 rounded-md bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 shadow-xs cursor-pointer"
+              className="flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#166534] shadow-xs cursor-pointer"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
               <span>Reload Cards</span>
             </button>
           </div>
         </div>
+      </div>
 
-        {/* Filter bar */}
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+      {/* Filter bar */}
+      <div className="border-b border-[#cbd5e1] bg-[#f4f5f7] px-4 sm:px-6 py-2.5 print:hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="relative w-full sm:w-72">
-            <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
+            <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#475569]" />
             <input
               type="text"
               placeholder="Search by name, 8-digit ID, mobile..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-md border border-zinc-200 bg-zinc-50/50 pl-8 pr-3 py-1.5 text-xs text-zinc-900 placeholder-zinc-400 focus:border-emerald-500 focus:bg-white focus:outline-hidden"
+              className="w-full rounded border border-[#cbd5e1] bg-white pl-8 pr-3 py-1.5 text-xs text-[#0f172a] placeholder-[#5a799b] focus:border-[#0284c7] focus:outline-hidden"
             />
           </div>
 
-          <span className="text-xs text-zinc-500 font-mono">
-            Showing <strong className="text-zinc-800">{filteredEmployees.length}</strong> of {employees.length} cards
+          <span className="text-xs text-[#475569] font-mono">
+            Showing <strong className="text-[#0f172a]">{filteredEmployees.length}</strong> of {employees.length} cards
           </span>
         </div>
       </div>
@@ -411,15 +413,15 @@ export default function EmployeeIdCardsView() {
       {/* ID Cards Grid */}
       <div className="flex-1 md:overflow-y-auto p-4 sm:p-6 print:p-0 print:overflow-visible">
         {loading ? (
-          <div className="flex h-64 flex-col items-center justify-center gap-2">
-            <RefreshCw className="h-6 w-6 animate-spin text-emerald-600" />
-            <span className="text-xs text-zinc-500 font-mono">Generating clean ID cards and QR codes...</span>
+          <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-[3px] border border-[#cbd5e1] bg-white">
+            <RefreshCw className="h-6 w-6 animate-spin text-[#2e6f52]" />
+            <span className="text-xs text-[#475569] font-mono">Generating clean ID cards and QR codes...</span>
           </div>
         ) : filteredEmployees.length === 0 ? (
-          <div className="flex h-64 flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 bg-white p-6 text-center">
-            <CreditCard className="h-8 w-8 text-zinc-400 mb-2" />
-            <h3 className="text-xs font-semibold text-zinc-800">No ID cards found</h3>
-            <p className="text-[11px] text-zinc-500 mt-0.5">
+          <div className="flex h-64 flex-col items-center justify-center rounded-[3px] border border-dashed border-[#cbd5e1] bg-white p-6 text-center">
+            <CreditCard className="h-8 w-8 text-[#475569] mb-2" />
+            <h3 className="text-xs font-medium text-[#0f172a]">No ID cards found</h3>
+            <p className="text-[11px] text-[#475569] mt-0.5">
               No employees match your search query or no employees have been registered yet.
             </p>
           </div>
@@ -429,7 +431,7 @@ export default function EmployeeIdCardsView() {
               <div
                 key={emp.id}
                 id={`id-card-${emp.employeeId}`}
-                className="w-[280px] rounded-2xl border border-zinc-200 bg-white shadow-md overflow-hidden flex flex-col justify-between print:shadow-none print:border-zinc-300 transition-all hover:shadow-lg relative"
+                className="w-[280px] rounded-[3px] border border-zinc-200 bg-white shadow-md overflow-hidden flex flex-col justify-between print:shadow-none print:border-zinc-300 transition-all hover:shadow-lg relative"
               >
                 {/* Background Design: Top Curved Emerald Wave Accent */}
                 <div className="relative h-20 w-full overflow-hidden bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-500">
@@ -463,7 +465,7 @@ export default function EmployeeIdCardsView() {
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      <div className="h-full w-full flex items-center justify-center bg-emerald-100 text-emerald-800 font-bold text-2xl">
+                      <div className="h-full w-full flex items-center justify-center bg-emerald-100 text-emerald-800 font-medium text-2xl">
                         {emp.name.charAt(0).toUpperCase()}
                       </div>
                     )}
@@ -473,17 +475,17 @@ export default function EmployeeIdCardsView() {
                 {/* Card Content - ALL CENTER ALIGNED */}
                 <div className="px-5 pt-3 pb-4 text-center flex-1 flex flex-col items-center">
                   {/* Name (Directly below profile pic) */}
-                  <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-tight text-center">
+                  <h3 className="text-sm font-medium text-zinc-900 uppercase tracking-tight text-center">
                     {emp.name}
                   </h3>
 
                   {/* Mobile Number (Directly below name) */}
-                  <div className="mt-1 font-mono font-semibold text-xs text-zinc-600 text-center tracking-wide">
+                  <div className="mt-1 font-mono font-medium text-xs text-zinc-600 text-center tracking-wide">
                     {emp.mobile}
                   </div>
 
                   {/* QR Code (Directly below mobile number) */}
-                  <div className="mt-4 flex flex-col items-center justify-center p-2 rounded-xl border border-zinc-200/90 bg-white shadow-2xs">
+                  <div className="mt-4 flex flex-col items-center justify-center p-2 rounded-[3px] border border-zinc-200/90 bg-white shadow-2xs">
                     {qrMap[emp.employeeId] ? (
                       <img
                         src={qrMap[emp.employeeId]}
@@ -498,7 +500,7 @@ export default function EmployeeIdCardsView() {
                   </div>
 
                   {/* 8-Digit Employee ID (Directly below QR code) */}
-                  <div className="mt-3.5 inline-block rounded-md bg-emerald-50 border border-emerald-200/80 px-3 py-1 font-mono text-sm font-bold text-emerald-800 tracking-wider text-center">
+                  <div className="mt-3.5 inline-block rounded-[3px] bg-emerald-50 border border-emerald-200/80 px-3 py-1 font-mono text-sm font-medium text-emerald-800 tracking-wider text-center">
                     {emp.employeeId}
                   </div>
                 </div>
@@ -507,11 +509,11 @@ export default function EmployeeIdCardsView() {
                 <div className="h-3 w-full bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600" />
 
                 {/* Download Button (Hidden in Print) */}
-                <div className="p-2.5 bg-zinc-50 border-t border-zinc-100 print:hidden">
+                <div className="p-2.5 bg-[#f4f5f7] border-t border-[#cbd5e1] print:hidden">
                   <button
                     onClick={() => handleDownloadSingleCard(emp)}
                     disabled={downloadingId === emp.employeeId}
-                    className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 transition-colors shadow-2xs cursor-pointer active:scale-95"
+                    className="w-full flex items-center justify-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] py-1.5 text-xs font-medium text-white hover:bg-[#166534] disabled:opacity-50 transition-colors shadow-2xs cursor-pointer active:scale-95"
                   >
                     {downloadingId === emp.employeeId ? (
                       <RefreshCw className="h-3.5 w-3.5 animate-spin" />

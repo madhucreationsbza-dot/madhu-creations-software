@@ -1,15 +1,70 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #18181b;
+  --background: #f3f5f8;
+  --foreground: #0f172a;
+  --font-sans: var(--font-sora), "Sora", sans-serif;
+  --font-mono: var(--font-sora), "Sora", sans-serif;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-sans: var(--font-sora), "Sora", sans-serif;
+  --font-mono: var(--font-sora), "Sora", sans-serif;
+}
+
+html,
+body {
+  background-color: #f3f5f8;
+  color: #0f172a;
+  font-family: var(--font-sora), "Sora", sans-serif !important;
+  font-weight: 400;
+}
+
+/* Global Sora font + strict maximum font-weight 500 across app UI */
+body *:not(.barcode-sticker-preview):not(.barcode-sticker-preview *),
+body *:not(.barcode-sticker-preview):not(.barcode-sticker-preview *)::before,
+body *:not(.barcode-sticker-preview):not(.barcode-sticker-preview *)::after {
+  font-family: var(--font-sora), "Sora", sans-serif !important;
+}
+
+[class*="font-semibold"]:not(.barcode-sticker-preview *),
+[class*="font-bold"]:not(.barcode-sticker-preview *),
+[class*="font-extrabold"]:not(.barcode-sticker-preview *),
+[class*="font-black"]:not(.barcode-sticker-preview *),
+strong:not(.barcode-sticker-preview *),
+b:not(.barcode-sticker-preview *),
+th:not(.barcode-sticker-preview *),
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-weight: 500 !important;
+}
+
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Preserve physical print density inside sticker previews */
+.barcode-sticker-preview,
+.barcode-sticker-preview * {
+  font-family: ui-sans-serif, system-ui, sans-serif !important;
+}
+
+.barcode-sticker-preview .font-extrabold {
+  font-weight: 800 !important;
+}
+
+.barcode-sticker-preview .font-black {
+  font-weight: 900 !important;
+}
+
+.barcode-sticker-preview .font-bold {
+  font-weight: 700 !important;
 }
 
 /* Force cursor: pointer with !important across all interactive elements */
@@ -34,23 +89,24 @@ select:disabled,
   cursor: not-allowed !important;
 }
 
-/* Supabase clean scrollbar */
+/* Classic desktop scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: #e9ecf1;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #e4e4e7;
-  border-radius: 9999px;
+  background: #949da8;
+  border-radius: 3px;
+  border: 1px solid #cbd5e1;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #d4d4d8;
+  background: #7b8490;
 }
 
 /* Hide scrollbar utility for breadcrumbs */

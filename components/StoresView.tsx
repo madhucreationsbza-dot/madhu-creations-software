@@ -252,21 +252,21 @@ export default function StoresView() {
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 md:h-[calc(100vh-3rem)] md:overflow-hidden bg-white select-none">
-      {/* Top Header Bar matching Supabase Studio */}
-      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+    <div className="flex-1 flex flex-col min-h-0 md:h-[calc(100vh-3rem)] md:overflow-hidden bg-[#f3f5f8] text-[#0f172a] select-none">
+      {/* Top Header Bar */}
+      <div className="border-b border-[#96410f] bg-[#b85418] text-white px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs text-zinc-500 mb-1">
+          <div className="flex items-center gap-2 text-xs text-white/85 mb-0.5">
             <span>Inventory & Locations</span>
-            <span className="text-zinc-300">/</span>
-            <span className="font-semibold text-zinc-800">Stores</span>
-            <span className="rounded border border-emerald-500/30 bg-emerald-50 px-1.5 py-0.2 text-[10px] font-mono font-medium text-emerald-700">
+            <span className="text-white/50">/</span>
+            <span className="font-medium text-white">Stores</span>
+            <span className="rounded-[3px] border border-[#d67a42] bg-[#9e4510] px-1.5 py-0.2 text-[10px] font-mono font-medium text-white">
               {totalCount} Total
             </span>
           </div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-lg font-bold text-zinc-900 tracking-tight">Retail Stores & Outlets</h1>
-            <span className="rounded-full bg-zinc-100 border border-zinc-200 px-2 py-0.5 text-[11px] font-mono font-semibold text-zinc-700">
+            <h1 className="text-base sm:text-lg font-medium text-white tracking-tight">Retail Stores & Outlets</h1>
+            <span className="rounded-[3px] border border-[#d67a42] bg-[#9e4510] px-2 py-0.5 text-[11px] font-mono font-medium text-white">
               {totalCount} {totalCount === 1 ? "store" : "stores"}
             </span>
           </div>
@@ -282,9 +282,9 @@ export default function StoresView() {
               setToast({ type: "info", message: "Refreshed stores from server" });
             }}
             title="Refresh from Firebase"
-            className="flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 shadow-2xs transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 rounded-[3px] border border-[#cbd5e1] bg-white hover:bg-[#f1f5f9] px-3 py-1.5 text-xs font-medium text-[#1e293b] transition-colors cursor-pointer"
           >
-            <RefreshCw className={`h-3.5 w-3.5 text-zinc-500 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`h-3.5 w-3.5 text-[#1e293b] ${loading ? "animate-spin" : ""}`} />
             <span className="hidden sm:inline">Refresh</span>
           </button>
 
@@ -296,7 +296,7 @@ export default function StoresView() {
               setModalError("");
               setIsAddModalOpen(true);
             }}
-            className="flex items-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0e633d] px-3.5 py-1.5 text-xs font-medium text-white shadow-xs transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 rounded-[3px] border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-3.5 py-1.5 text-xs font-medium text-white transition-colors cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Add Store</span>
@@ -305,47 +305,47 @@ export default function StoresView() {
       </div>
 
       {/* Table Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-4 py-2 bg-white text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#cbd5e1] px-4 py-2 bg-[#f8fafc] text-xs">
         <div className="flex items-center gap-2 flex-1 max-w-sm">
           <div className="relative w-full">
-            <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-zinc-400" />
+            <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#64748b]" />
             <input
               type="text"
               placeholder="Search stores by name, phone or address..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-md border border-zinc-200 bg-zinc-50/70 pl-8 pr-3 py-1.5 text-xs text-zinc-800 focus:border-emerald-500 focus:bg-white focus:outline-hidden"
+              className="w-full rounded-[3px] border border-[#cbd5e1] bg-white pl-8 pr-3 py-1.5 text-xs text-[#0f172a] placeholder:text-[#64748b] focus:border-[#0284c7] focus:outline-hidden"
             />
           </div>
         </div>
 
-        <div className="flex items-center gap-3 text-xs text-zinc-500 font-mono">
-          <span>Limit: <strong className="text-zinc-800 font-semibold">{PAGE_SIZE} / page</strong></span>
-          <span className="text-zinc-300">|</span>
-          <span>Total Count: <strong className="text-emerald-700 font-semibold">{totalCount}</strong></span>
+        <div className="flex items-center gap-3 text-xs text-[#475569] font-mono">
+          <span>Limit: <strong className="text-[#0f172a] font-medium">{PAGE_SIZE} / page</strong></span>
+          <span className="text-[#cbd5e1]">|</span>
+          <span>Total Count: <strong className="text-[#0e6b4c] font-medium">{totalCount}</strong></span>
         </div>
       </div>
 
       {/* Stores Data Table */}
-      <div className="flex-1 md:overflow-auto bg-white">
+      <div className="flex-1 min-h-0 md:overflow-auto bg-[#949da8] md:p-2.5">
         {loading ? (
-          <div className="flex flex-col items-center justify-center h-64 gap-3 text-zinc-400">
-            <RefreshCw className="h-6 w-6 animate-spin text-emerald-600" />
-            <span className="text-xs">Loading retail stores from Firestore...</span>
+          <div className="flex flex-col items-center justify-center h-64 gap-3 text-[#475569] bg-white rounded-[3px] border border-[#cbd5e1]">
+            <RefreshCw className="h-6 w-6 animate-spin text-[#0284c7]" />
+            <span className="text-xs font-medium">Loading retail stores from Firestore...</span>
           </div>
         ) : displayedStores.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-72 text-center p-6">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-400 mb-3 border border-zinc-200">
+          <div className="flex flex-col items-center justify-center h-72 text-center p-6 bg-white rounded-[3px] border border-[#cbd5e1]">
+            <div className="flex h-12 w-12 items-center justify-center rounded-[3px] bg-[#e6e8fa] text-[#312e81] mb-3 border border-[#c4c8f0]">
               <Store className="h-6 w-6" />
             </div>
-            <h3 className="text-sm font-semibold text-zinc-800">No stores found</h3>
-            <p className="text-xs text-zinc-500 max-w-xs mt-1">
+            <h3 className="text-sm font-medium text-[#0f172a]">No stores found</h3>
+            <p className="text-xs text-[#475569] max-w-xs mt-1">
               {searchQuery ? "No stores match your search filter." : "Click 'Add Store' above to configure your first retail branch."}
             </p>
             {!searchQuery && (
               <button
                 onClick={() => setIsAddModalOpen(true)}
-                className="mt-4 flex items-center gap-1.5 rounded-lg bg-[#107548] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#0e633d] cursor-pointer"
+                className="mt-4 flex items-center gap-1.5 rounded-[3px] border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-3.5 py-1.5 text-xs font-medium text-white cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Add First Store</span>
@@ -355,9 +355,9 @@ export default function StoresView() {
         ) : (
           <>
           {/* Mobile Card View */}
-          <div className="md:hidden p-3 space-y-2.5 bg-zinc-50/40">
+          <div className="md:hidden p-3 space-y-2.5 bg-[#f3f5f8]">
             {displayedStores.map((s) => (
-              <div key={s.id} className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-2xs space-y-2.5">
+              <div key={s.id} className="rounded-[3px] border border-[#cbd5e1] bg-white p-3.5 space-y-2.5">
                 {editingStore?.id === s.id ? (
                   <div className="space-y-2">
                     <input
@@ -365,7 +365,7 @@ export default function StoresView() {
                       value={editName}
                       onChange={(e) => setEditName(e.target.value)}
                       placeholder="Store name"
-                      className="rounded-lg border border-emerald-500 px-2.5 py-1.5 text-xs text-zinc-900 focus:outline-hidden w-full"
+                      className="rounded-[3px] border border-[#0284c7] bg-white px-2.5 py-1.5 text-xs text-[#0f172a] focus:outline-hidden w-full"
                       autoFocus
                     />
                     <input
@@ -373,20 +373,20 @@ export default function StoresView() {
                       value={editMobile}
                       onChange={(e) => setEditMobile(e.target.value)}
                       placeholder="Mobile number"
-                      className="rounded-lg border border-emerald-500 px-2.5 py-1.5 text-xs text-zinc-900 focus:outline-hidden w-full"
+                      className="rounded-[3px] border border-[#0284c7] bg-white px-2.5 py-1.5 text-xs text-[#0f172a] focus:outline-hidden w-full"
                     />
                     <input
                       type="text"
                       value={editAddress}
                       onChange={(e) => setEditAddress(e.target.value)}
                       placeholder="Address"
-                      className="rounded-lg border border-emerald-500 px-2.5 py-1.5 text-xs text-zinc-900 focus:outline-hidden w-full"
+                      className="rounded-[3px] border border-[#0284c7] bg-white px-2.5 py-1.5 text-xs text-[#0f172a] focus:outline-hidden w-full"
                     />
                     <div className="flex items-center justify-end gap-1.5 pt-1">
                       <button
                         type="button"
                         onClick={() => handleUpdateStore(s.id)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 text-white px-3 py-1.5 text-xs font-medium cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-[3px] border border-[#14532d] bg-[#15803d] hover:bg-[#166534] text-white px-3 py-1.5 text-xs font-medium cursor-pointer"
                       >
                         <Check className="h-3.5 w-3.5" />
                         <span>Save</span>
@@ -394,7 +394,7 @@ export default function StoresView() {
                       <button
                         type="button"
                         onClick={() => setEditingStore(null)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-zinc-200 text-zinc-700 px-3 py-1.5 text-xs font-medium cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-[3px] border border-[#cbd5e1] bg-white hover:bg-[#f1f5f9] text-[#1e293b] px-3 py-1.5 text-xs font-medium cursor-pointer"
                       >
                         <X className="h-3.5 w-3.5" />
                         <span>Cancel</span>
@@ -406,27 +406,27 @@ export default function StoresView() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <Building2 className="h-4 w-4 text-emerald-600 shrink-0" />
-                          <p className="text-sm font-semibold text-zinc-900 truncate">{s.name}</p>
+                          <Building2 className="h-4 w-4 text-[#312e81] shrink-0" />
+                          <p className="text-sm font-medium text-[#0f172a] truncate">{s.name}</p>
                         </div>
-                        <div className="mt-1 space-y-0.5 text-xs text-zinc-600">
+                        <div className="mt-1 space-y-0.5 text-xs text-[#475569]">
                           <div className="flex items-center gap-1.5 font-mono">
-                            <Phone className="h-3 w-3 text-zinc-400 shrink-0" />
+                            <Phone className="h-3 w-3 text-[#64748b] shrink-0" />
                             <span>{s.mobile}</span>
                           </div>
-                          <div className="flex items-center gap-1.5 text-zinc-500">
-                            <MapPin className="h-3 w-3 text-zinc-400 shrink-0" />
+                          <div className="flex items-center gap-1.5 text-[#475569]">
+                            <MapPin className="h-3 w-3 text-[#64748b] shrink-0" />
                             <span className="truncate">{s.address}</span>
                           </div>
                         </div>
                       </div>
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/60 shrink-0">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-[3px] text-[10px] font-medium bg-[#ddf7ec] text-[#0e6b4c] border border-[#99d8b5] shrink-0">
                         {s.status || "Active"}
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-zinc-100">
-                      <span className="text-[10px] font-mono text-zinc-400">
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#e2e8f0]">
+                      <span className="text-[10px] font-mono text-[#64748b]">
                         {s.createdAt ? new Date(s.createdAt).toLocaleDateString() : "—"}
                       </span>
                       <div className="flex items-center gap-1.5">
@@ -438,7 +438,7 @@ export default function StoresView() {
                             setEditMobile(s.mobile);
                             setEditAddress(s.address);
                           }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-[3px] border border-[#cbd5e1] bg-white hover:bg-[#f1f5f9] px-2.5 py-1 text-xs font-medium text-[#1e293b] cursor-pointer"
                         >
                           <Edit3 className="h-3 w-3" />
                           <span>Edit</span>
@@ -446,7 +446,7 @@ export default function StoresView() {
                         <button
                           type="button"
                           onClick={() => handleDeleteStore(s.id, s.name)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-[3px] border border-[#e2b4b4] bg-[#f6dfe1] hover:bg-[#f0cdd0] px-2.5 py-1 text-xs font-medium text-[#8b1e2b] cursor-pointer"
                         >
                           <Trash2 className="h-3 w-3" />
                           <span>Delete</span>
@@ -459,108 +459,108 @@ export default function StoresView() {
             ))}
           </div>
 
-          <table className="hidden md:table w-full text-left text-xs border-collapse">
-            <thead className="sticky top-0 bg-zinc-50/95 backdrop-blur-xs border-b border-zinc-200 text-zinc-500 font-medium">
+          <table className="hidden md:table w-full text-left text-xs border-collapse bg-white border border-[#cbd5e1]">
+            <thead className="sticky top-0 bg-[#83c7ed] border-b border-[#60acd6] text-[#0f172a] font-medium z-10">
               <tr>
-                <th className="w-10 px-3 py-2 text-center border-r border-zinc-200/60">
-                  <input type="checkbox" className="rounded border-zinc-300 text-emerald-600 cursor-pointer" />
+                <th className="w-10 px-3 py-2 text-center border-r border-[#6eb8e1]">
+                  <input type="checkbox" className="rounded-[3px] border-[#60acd6] text-[#15803d] cursor-pointer" />
                 </th>
-                <th className="px-3.5 py-2 font-mono text-[11px] border-r border-zinc-200/60 uppercase tracking-wider text-zinc-600">
-                  id <span className="text-[10px] text-zinc-400 font-sans lowercase">uuid</span>
+                <th className="px-3.5 py-2 font-mono text-[11px] font-medium border-r border-[#6eb8e1] uppercase tracking-wider">
+                  id <span className="text-[10px] text-[#1e4963] font-sans lowercase">uuid</span>
                 </th>
-                <th className="px-3.5 py-2 font-mono text-[11px] border-r border-zinc-200/60 uppercase tracking-wider text-zinc-600">
-                  store_name <span className="text-[10px] text-zinc-400 font-sans lowercase">string</span>
+                <th className="px-3.5 py-2 font-mono text-[11px] font-medium border-r border-[#6eb8e1] uppercase tracking-wider">
+                  store_name <span className="text-[10px] text-[#1e4963] font-sans lowercase">string</span>
                 </th>
-                <th className="px-3.5 py-2 font-mono text-[11px] border-r border-zinc-200/60 uppercase tracking-wider text-zinc-600">
-                  mobile_number <span className="text-[10px] text-zinc-400 font-sans lowercase">phone</span>
+                <th className="px-3.5 py-2 font-mono text-[11px] font-medium border-r border-[#6eb8e1] uppercase tracking-wider">
+                  mobile_number <span className="text-[10px] text-[#1e4963] font-sans lowercase">phone</span>
                 </th>
-                <th className="px-3.5 py-2 font-mono text-[11px] border-r border-zinc-200/60 uppercase tracking-wider text-zinc-600">
-                  address <span className="text-[10px] text-zinc-400 font-sans lowercase">location</span>
+                <th className="px-3.5 py-2 font-mono text-[11px] font-medium border-r border-[#6eb8e1] uppercase tracking-wider">
+                  address <span className="text-[10px] text-[#1e4963] font-sans lowercase">location</span>
                 </th>
-                <th className="px-3.5 py-2 font-mono text-[11px] border-r border-zinc-200/60 uppercase tracking-wider text-zinc-600">
-                  status <span className="text-[10px] text-zinc-400 font-sans lowercase">text</span>
+                <th className="px-3.5 py-2 font-mono text-[11px] font-medium border-r border-[#6eb8e1] uppercase tracking-wider">
+                  status <span className="text-[10px] text-[#1e4963] font-sans lowercase">text</span>
                 </th>
-                <th className="px-3.5 py-2 font-mono text-[11px] border-r border-zinc-200/60 uppercase tracking-wider text-zinc-600">
-                  created_at <span className="text-[10px] text-zinc-400 font-sans lowercase">timestamp</span>
+                <th className="px-3.5 py-2 font-mono text-[11px] font-medium border-r border-[#6eb8e1] uppercase tracking-wider">
+                  created_at <span className="text-[10px] text-[#1e4963] font-sans lowercase">timestamp</span>
                 </th>
-                <th className="px-3.5 py-2 font-mono text-[11px] text-right uppercase tracking-wider text-zinc-600">
+                <th className="px-3.5 py-2 font-mono text-[11px] font-medium text-right uppercase tracking-wider">
                   actions
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100 font-mono text-[11px] text-zinc-700">
-              {displayedStores.map((s) => (
-                <tr key={s.id} className="hover:bg-zinc-50/80 transition-colors">
-                  <td className="px-3 py-2 text-center border-r border-zinc-200/60">
-                    <input type="checkbox" className="rounded border-zinc-300 text-emerald-600 cursor-pointer" />
+            <tbody className="divide-y divide-[#d8e3ec] font-mono text-[11px] text-[#0f172a]">
+              {displayedStores.map((s, idx) => (
+                <tr key={s.id} className={`${idx % 2 === 0 ? "bg-white" : "bg-[#eef7fc]"} hover:bg-[#dff1fb] transition-colors`}>
+                  <td className="px-3 py-2 text-center border-r border-[#e2e8f0]">
+                    <input type="checkbox" className="rounded-[3px] border-[#cbd5e1] text-[#15803d] cursor-pointer" />
                   </td>
 
                   {/* ID */}
-                  <td className="px-3.5 py-2 border-r border-zinc-200/60 text-zinc-400 font-mono text-[10px]">
+                  <td className="px-3.5 py-2 border-r border-[#e2e8f0] text-[#64748b] font-mono text-[10px]">
                     {s.id.length > 14 ? `${s.id.slice(0, 14)}...` : s.id}
                   </td>
 
                   {/* Store Name */}
-                  <td className="px-3.5 py-2 border-r border-zinc-200/60 font-sans font-medium text-zinc-900">
+                  <td className="px-3.5 py-2 border-r border-[#e2e8f0] font-sans font-medium text-[#0f172a]">
                     {editingStore?.id === s.id ? (
                       <input
                         type="text"
                         value={editName}
                         onChange={(e) => setEditName(e.target.value)}
-                        className="rounded border border-emerald-500 px-2 py-0.5 text-xs font-sans text-zinc-900 focus:outline-hidden w-full"
+                        className="rounded-[3px] border border-[#0284c7] bg-white px-2 py-0.5 text-xs font-sans text-[#0f172a] focus:outline-hidden w-full"
                         autoFocus
                       />
                     ) : (
                       <div className="flex items-center gap-2">
-                        <Building2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                        <span className="font-semibold text-zinc-900">{s.name}</span>
+                        <Building2 className="h-3.5 w-3.5 text-[#312e81] shrink-0" />
+                        <span className="font-medium text-[#0f172a]">{s.name}</span>
                       </div>
                     )}
                   </td>
 
                   {/* Mobile Number */}
-                  <td className="px-3.5 py-2 border-r border-zinc-200/60 font-sans text-zinc-700">
+                  <td className="px-3.5 py-2 border-r border-[#e2e8f0] font-sans text-[#1e293b]">
                     {editingStore?.id === s.id ? (
                       <input
                         type="text"
                         value={editMobile}
                         onChange={(e) => setEditMobile(e.target.value)}
-                        className="rounded border border-emerald-500 px-2 py-0.5 text-xs font-sans text-zinc-900 focus:outline-hidden w-full"
+                        className="rounded-[3px] border border-[#0284c7] bg-white px-2 py-0.5 text-xs font-sans text-[#0f172a] focus:outline-hidden w-full"
                       />
                     ) : (
-                      <div className="flex items-center gap-1.5 text-zinc-600">
-                        <Phone className="h-3 w-3 text-zinc-400 shrink-0" />
+                      <div className="flex items-center gap-1.5 text-[#475569]">
+                        <Phone className="h-3 w-3 text-[#64748b] shrink-0" />
                         <span>{s.mobile}</span>
                       </div>
                     )}
                   </td>
 
                   {/* Address */}
-                  <td className="px-3.5 py-2 border-r border-zinc-200/60 font-sans text-zinc-600 max-w-xs truncate">
+                  <td className="px-3.5 py-2 border-r border-[#e2e8f0] font-sans text-[#475569] max-w-xs truncate">
                     {editingStore?.id === s.id ? (
                       <input
                         type="text"
                         value={editAddress}
                         onChange={(e) => setEditAddress(e.target.value)}
-                        className="rounded border border-emerald-500 px-2 py-0.5 text-xs font-sans text-zinc-900 focus:outline-hidden w-full"
+                        className="rounded-[3px] border border-[#0284c7] bg-white px-2 py-0.5 text-xs font-sans text-[#0f172a] focus:outline-hidden w-full"
                       />
                     ) : (
                       <div className="flex items-center gap-1.5 truncate" title={s.address}>
-                        <MapPin className="h-3 w-3 text-zinc-400 shrink-0" />
+                        <MapPin className="h-3 w-3 text-[#64748b] shrink-0" />
                         <span className="truncate">{s.address}</span>
                       </div>
                     )}
                   </td>
 
                   {/* Status */}
-                  <td className="px-3.5 py-2 border-r border-zinc-200/60">
-                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-sans font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+                  <td className="px-3.5 py-2 border-r border-[#e2e8f0]">
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-[3px] text-[10px] font-sans font-medium bg-[#ddf7ec] text-[#0e6b4c] border border-[#99d8b5]">
                       {s.status || "Active"}
                     </span>
                   </td>
 
                   {/* Created At */}
-                  <td className="px-3.5 py-2 border-r border-zinc-200/60 text-zinc-500 text-[10px]">
+                  <td className="px-3.5 py-2 border-r border-[#e2e8f0] text-[#64748b] text-[10px]">
                     {s.createdAt ? new Date(s.createdAt).toLocaleDateString() : "—"}
                   </td>
 
@@ -571,14 +571,14 @@ export default function StoresView() {
                         <>
                           <button
                             onClick={() => handleUpdateStore(s.id)}
-                            className="rounded p-1 bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer"
+                            className="rounded-[3px] p-1 border border-[#14532d] bg-[#15803d] text-white hover:bg-[#166534] cursor-pointer"
                             title="Save changes"
                           >
                             <Check className="h-3.5 w-3.5" />
                           </button>
                           <button
                             onClick={() => setEditingStore(null)}
-                            className="rounded p-1 bg-zinc-200 text-zinc-600 hover:bg-zinc-300 cursor-pointer"
+                            className="rounded-[3px] p-1 border border-[#cbd5e1] bg-white text-[#1e293b] hover:bg-[#f1f5f9] cursor-pointer"
                             title="Cancel"
                           >
                             <X className="h-3.5 w-3.5" />
@@ -593,14 +593,14 @@ export default function StoresView() {
                               setEditMobile(s.mobile);
                               setEditAddress(s.address);
                             }}
-                            className="rounded p-1 text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 transition-colors cursor-pointer"
+                            className="rounded-[3px] p-1 text-[#475569] hover:text-[#0f172a] hover:bg-[#eef7fc] transition-colors cursor-pointer"
                             title="Edit store"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                           </button>
                           <button
                             onClick={() => handleDeleteStore(s.id, s.name)}
-                            className="rounded p-1 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                            className="rounded-[3px] p-1 text-[#8b1e2b] hover:bg-[#f6dfe1] transition-colors cursor-pointer"
                             title="Delete store"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -618,13 +618,13 @@ export default function StoresView() {
       </div>
 
       {/* Pagination Footer */}
-      <div className="border-t border-zinc-200 px-4 py-2 bg-zinc-50 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 font-mono">
+      <div className="border-t border-[#cbd5e1] px-4 py-2 bg-[#f8fafc] flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569] font-mono">
         <div className="flex items-center gap-3">
           <span>Page {currentPage} of {totalPages}</span>
-          <span className="text-zinc-300">|</span>
+          <span className="text-[#cbd5e1]">|</span>
           <span>{PAGE_SIZE} rows / page</span>
-          <span className="text-zinc-300">|</span>
-          <span className="text-emerald-700 font-semibold">{totalCount} total stores</span>
+          <span className="text-[#cbd5e1]">|</span>
+          <span className="text-[#0e6b4c] font-medium">{totalCount} total stores</span>
         </div>
 
         {/* Page navigation controls */}
@@ -632,20 +632,20 @@ export default function StoresView() {
           <button
             onClick={() => handlePageChange(currentPage - 1)}
             disabled={currentPage <= 1 || loading}
-            className="flex items-center gap-1 rounded border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            className="flex items-center gap-1 rounded-[3px] border border-[#cbd5e1] bg-white px-2.5 py-1 text-xs font-medium text-[#1e293b] hover:bg-[#f1f5f9] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
           >
             <ChevronLeft className="h-3.5 w-3.5" />
             <span>Prev</span>
           </button>
           
-          <span className="px-2 py-1 text-xs font-mono font-medium text-zinc-800">
+          <span className="px-2 py-1 text-xs font-mono font-medium text-[#0f172a]">
             {currentPage} / {totalPages}
           </span>
 
           <button
             onClick={() => handlePageChange(currentPage + 1)}
             disabled={currentPage >= totalPages || loading}
-            className="flex items-center gap-1 rounded border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            className="flex items-center gap-1 rounded-[3px] border border-[#cbd5e1] bg-white px-2.5 py-1 text-xs font-medium text-[#1e293b] hover:bg-[#f1f5f9] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
           >
             <span>Next</span>
             <ChevronRight className="h-3.5 w-3.5" />
@@ -657,45 +657,45 @@ export default function StoresView() {
       {isAddModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 animate-in fade-in duration-150">
           <div 
-            className="w-full max-w-md rounded-xl border border-zinc-200 bg-white shadow-2xl overflow-hidden text-zinc-900"
+            className="w-full max-w-md rounded-[3px] border border-[#cbd5e1] bg-white shadow-xl overflow-hidden text-[#0f172a]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-zinc-100 px-6 py-4 bg-zinc-50/50">
+            <div className="flex items-center justify-between border-b border-[#96410f] px-5 py-3 bg-[#b85418] text-white">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200/60">
-                  <Store className="h-5 w-5" />
+                <div className="flex h-8 w-8 items-center justify-center rounded-[3px] border border-[#d67a42] bg-[#9e4510] text-white">
+                  <Store className="h-4 w-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-zinc-900">Add New Store</h3>
-                  <p className="text-xs text-zinc-500">Add retail branch or outlet location</p>
+                  <h3 className="text-sm font-medium text-white">Add New Store</h3>
+                  <p className="text-xs text-white/85">Add retail branch or outlet location</p>
                 </div>
               </div>
               <button
                 onClick={() => setIsAddModalOpen(false)}
-                className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 transition-colors cursor-pointer"
+                className="rounded-[3px] p-1 text-white/85 hover:bg-[#9e4510] hover:text-white transition-colors cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleAddStore} className="p-6 space-y-4">
+            <form onSubmit={handleAddStore} className="p-5 space-y-4">
               <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1.5">
-                  Store Name <span className="text-rose-500">*</span>
+                <label className="block text-xs font-medium text-[#991b1b] mb-1.5">
+                  Store Name <span className="text-[#8b1e2b]">*</span>
                 </label>
                 <input
                   type="text"
                   placeholder="e.g. Main Branch, Madhapur Outlet, Store #102"
                   value={storeName}
                   onChange={(e) => setStoreName(e.target.value)}
-                  className="w-full rounded-lg border border-zinc-200 px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                  className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-2 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden focus:ring-1 focus:ring-[#0284c7]"
                   autoFocus
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1.5">
+                <label className="block text-xs font-medium text-[#991b1b] mb-1.5">
                   Mobile Number
                 </label>
                 <input
@@ -703,12 +703,12 @@ export default function StoresView() {
                   placeholder="e.g. +91 98765 43210"
                   value={mobileNumber}
                   onChange={(e) => setMobileNumber(e.target.value)}
-                  className="w-full rounded-lg border border-zinc-200 px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                  className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-2 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden focus:ring-1 focus:ring-[#0284c7]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1.5">
+                <label className="block text-xs font-medium text-[#991b1b] mb-1.5">
                   Address
                 </label>
                 <textarea
@@ -716,28 +716,28 @@ export default function StoresView() {
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   rows={3}
-                  className="w-full rounded-lg border border-zinc-200 px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                  className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-2 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden focus:ring-1 focus:ring-[#0284c7]"
                 />
               </div>
 
               {modalError && (
-                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                <div className="rounded-[3px] border border-[#e2b4b4] bg-[#f6dfe1] px-3 py-2 text-xs text-[#8b1e2b]">
                   {modalError}
                 </div>
               )}
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-100">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#e2e8f0]">
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="rounded-lg border border-zinc-200 bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-50 transition-colors cursor-pointer"
+                  className="rounded-[3px] border border-[#cbd5e1] bg-white hover:bg-[#f1f5f9] px-3.5 py-1.5 text-xs font-medium text-[#1e293b] transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving || !storeName.trim()}
-                  className="flex items-center gap-1.5 rounded-lg bg-[#107548] px-4 py-1.5 text-xs font-medium text-white shadow-xs hover:bg-[#0d603a] disabled:opacity-50 transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 rounded-[3px] border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-4 py-1.5 text-xs font-medium text-white disabled:opacity-50 transition-colors cursor-pointer"
                 >
                   {saving ? (
                     <RefreshCw className="h-3.5 w-3.5 animate-spin" />

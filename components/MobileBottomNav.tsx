@@ -52,7 +52,7 @@ export default function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile bottom navigation"
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-zinc-200 bg-white/95 backdrop-blur-md shadow-[0_-4px_20px_rgba(0,0,0,0.06)] pb-[env(safe-area-inset-bottom)] select-none"
+      className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[#cbd5e1] bg-white pb-[env(safe-area-inset-bottom)] select-none"
     >
       <div className="grid grid-cols-5 items-end h-16 px-1">
         {leftItems.map((item) => {
@@ -65,7 +65,7 @@ export default function MobileBottomNav() {
                 className="flex flex-col items-center justify-center h-full text-zinc-300"
               >
                 <Icon className="h-5 w-5" />
-                <span className="text-[10px] mt-1 font-medium">{item.label}</span>
+                <span className="text-[10px] mt-1 font-normal">{item.label}</span>
               </div>
             );
           }
@@ -74,20 +74,18 @@ export default function MobileBottomNav() {
               key={item.href}
               href={item.href}
               className={`flex flex-col items-center justify-center h-full transition-colors active:scale-95 ${
-                active ? "text-[#107548]" : "text-zinc-500 hover:text-zinc-800"
+                active ? "text-[#b85418]" : "text-[#475569] hover:text-[#0f172a]"
               }`}
             >
               <div
-                className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
-                  active ? "bg-emerald-50" : ""
+                className={`flex h-7 w-11 items-center justify-center rounded-[3px] transition-colors ${
+                  active ? "bg-[#eef7fc] border border-[#83c7ed]" : ""
                 }`}
               >
-                <Icon className="h-5 w-5" strokeWidth={active ? 2.3 : 1.8} />
+                <Icon className="h-5 w-5" strokeWidth={active ? 2 : 1.75} />
               </div>
               <span
-                className={`text-[10px] mt-0.5 leading-none ${
-                  active ? "font-bold text-[#107548]" : "font-medium"
-                }`}
+                className={`text-[10px] mt-0.5 leading-none font-medium`}
               >
                 {item.label}
               </span>
@@ -104,17 +102,17 @@ export default function MobileBottomNav() {
               className="flex flex-col items-center justify-center -mt-6 group active:scale-95 transition-transform"
             >
               <span
-                className={`flex h-12 w-12 items-center justify-center rounded-full shadow-lg ring-4 ring-white transition-colors ${
+                className={`flex h-12 w-12 items-center justify-center rounded-[3px] border shadow-sm ring-4 ring-white transition-colors ${
                   posActive
-                    ? "bg-[#0d603a] text-white"
-                    : "bg-[#107548] group-hover:bg-[#0d603a] text-white"
+                    ? "border-[#14532d] bg-[#15803d] text-white"
+                    : "border-[#96410f] bg-[#b85418] group-hover:bg-[#a14814] text-white"
                 }`}
               >
-                <Plus className="h-6 w-6" strokeWidth={2.5} />
+                <Plus className="h-6 w-6" strokeWidth={2.2} />
               </span>
               <span
-                className={`text-[10px] mt-1 leading-none ${
-                  posActive ? "font-bold text-[#107548]" : "font-semibold text-zinc-700"
+                className={`text-[10px] mt-1 leading-none font-medium ${
+                  posActive ? "text-[#15803d]" : "text-[#0f172a]"
                 }`}
               >
                 POS
@@ -122,10 +120,10 @@ export default function MobileBottomNav() {
             </Link>
           ) : (
             <div className="flex flex-col items-center justify-center -mt-6 opacity-40">
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-zinc-300 text-white ring-4 ring-white">
+              <span className="flex h-12 w-12 items-center justify-center rounded-[3px] bg-zinc-300 text-white ring-4 ring-white">
                 <Plus className="h-6 w-6" />
               </span>
-              <span className="text-[10px] mt-1 font-medium text-zinc-400">POS</span>
+              <span className="text-[10px] mt-1 font-normal text-zinc-400">POS</span>
             </div>
           )}
         </div>
@@ -140,7 +138,7 @@ export default function MobileBottomNav() {
                 className="flex flex-col items-center justify-center h-full text-zinc-300"
               >
                 <Icon className="h-5 w-5" />
-                <span className="text-[10px] mt-1 font-medium">{item.label}</span>
+                <span className="text-[10px] mt-1 font-normal">{item.label}</span>
               </div>
             );
           }
@@ -149,21 +147,17 @@ export default function MobileBottomNav() {
               key={item.href}
               href={item.href}
               className={`flex flex-col items-center justify-center h-full transition-colors active:scale-95 ${
-                active ? "text-[#107548]" : "text-zinc-500 hover:text-zinc-800"
+                active ? "text-[#b85418]" : "text-[#475569] hover:text-[#0f172a]"
               }`}
             >
               <div
-                className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
-                  active ? "bg-emerald-50" : ""
+                className={`flex h-7 w-11 items-center justify-center rounded-[3px] transition-colors ${
+                  active ? "bg-[#eef7fc] border border-[#83c7ed]" : ""
                 }`}
               >
-                <Icon className="h-5 w-5" strokeWidth={active ? 2.3 : 1.8} />
+                <Icon className="h-5 w-5" strokeWidth={active ? 2 : 1.75} />
               </div>
-              <span
-                className={`text-[10px] mt-0.5 leading-none ${
-                  active ? "font-bold text-[#107548]" : "font-medium"
-                }`}
-              >
+              <span className="text-[10px] mt-0.5 leading-none font-medium">
                 {item.label}
               </span>
             </Link>

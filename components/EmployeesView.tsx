@@ -566,21 +566,21 @@ export default function EmployeesView() {
   };
 
   return (
-    <div className="flex flex-1 min-h-0 md:h-screen flex-col bg-zinc-50 font-sans text-zinc-900 select-none">
+    <div className="flex flex-1 min-h-0 md:h-screen flex-col bg-[#f3f5f8] font-sans text-[#0f172a] select-none">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       {/* Top Header Bar */}
-      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-4">
+      <div className="border-b border-[#96410f] bg-[#b85418] text-white px-4 sm:px-6 py-2.5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200">
+              <div className="flex h-8 w-8 items-center justify-center rounded-[3px] bg-white/85 text-[#0f172a] border border-[#cbd5e1]">
                 <Users className="h-4 w-4" />
               </div>
-              <h1 className="text-lg font-bold tracking-tight text-zinc-900">
+              <h1 className="text-lg font-medium tracking-tight text-white">
                 Employee Manager
               </h1>
-              <span className="rounded bg-emerald-100/70 border border-emerald-200/80 px-2 py-0.5 text-[10px] font-mono font-semibold text-emerald-800">
+              <span className="rounded border border-[#cbd5e1] bg-white/85 px-2 py-0.5 text-[10px] font-mono font-medium text-[#b85418]">
                 STAFF & PAYROLL
               </span>
             </div>
@@ -589,17 +589,17 @@ export default function EmployeesView() {
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/employees/scan"
-              className="flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50/80 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 cursor-pointer transition-colors shadow-xs"
+              className="flex items-center gap-1.5 rounded border border-[#c4b5eb] bg-[#e6e8fa] px-3 py-1.5 text-xs font-medium text-[#422b7d] hover:bg-[#e1d7fa] cursor-pointer transition-colors shadow-xs"
             >
-              <QrCode className="h-3.5 w-3.5 text-emerald-600" />
+              <QrCode className="h-3.5 w-3.5 text-[#422b7d]" />
               <span>Scan QR</span>
             </Link>
 
             <Link
               href="/employees/id-cards"
-              className="flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900 cursor-pointer transition-colors shadow-xs"
+              className="flex items-center gap-1.5 rounded border border-[#cbd5e1] bg-[#eef7fc] px-3 py-1.5 text-xs font-medium text-[#b85418] hover:bg-[#f1f5f9] cursor-pointer transition-colors shadow-xs"
             >
-              <BadgeCheck className="h-3.5 w-3.5 text-zinc-600" />
+              <BadgeCheck className="h-3.5 w-3.5 text-[#0f172a]" />
               <span>ID Cards</span>
             </Link>
 
@@ -608,111 +608,119 @@ export default function EmployeesView() {
                 fetchTotalCount();
                 fetchPage(currentPage);
               }}
-              className="flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer transition-colors shadow-xs"
+              className="flex items-center gap-1.5 rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-medium text-[#0f172a] hover:bg-[#f1f5f9] cursor-pointer transition-colors shadow-xs"
               title="Refresh staff list"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-emerald-600" : ""}`} />
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-[#2e6f52]" : ""}`} />
               <span>Refresh</span>
             </button>
 
             <button
               onClick={handleExportExcel}
-              className="flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer transition-colors shadow-xs"
+              className="flex items-center gap-1.5 rounded border border-[#cbd5e1] bg-[#eef7fc] px-3 py-1.5 text-xs font-medium text-[#b85418] hover:bg-[#f1f5f9] cursor-pointer transition-colors shadow-xs"
               title="Export to Excel"
             >
-              <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
+              <FileSpreadsheet className="h-3.5 w-3.5 text-[#0f172a]" />
               <span>Export</span>
             </button>
 
             <button
               onClick={() => setIsBulkModalOpen(true)}
-              className="flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer transition-colors shadow-xs"
+              className="flex items-center gap-1.5 rounded border border-[#cbd5e1] bg-[#eef7fc] px-3 py-1.5 text-xs font-medium text-[#b85418] hover:bg-[#f1f5f9] cursor-pointer transition-colors shadow-xs"
               title="Bulk import staff from Excel / CSV"
             >
-              <UploadCloud className="h-3.5 w-3.5 text-emerald-600" />
+              <UploadCloud className="h-3.5 w-3.5 text-[#0f172a]" />
               <span>Bulk Import</span>
             </button>
 
             <button
               onClick={openAddModal}
-              className="flex items-center gap-1.5 rounded-md bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer transition-all shadow-xs active:scale-95"
+              className="flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#166534] cursor-pointer transition-all shadow-xs active:scale-95"
             >
               <Plus className="h-4 w-4" />
               <span>Add Employee</span>
             </button>
           </div>
         </div>
+      </div>
 
-        {/* 4 Summary Cards */}
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-lg border border-zinc-200 bg-white p-3 shadow-xs">
-            <div className="flex items-center justify-between text-zinc-500">
+      {/* Summary KPI Strip */}
+      <div className="border-b border-[#cbd5e1] bg-[#f4f5f7] px-4 sm:px-6 py-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-[3px] border border-[#cbd5e1] bg-[#eef7fc] p-3 shadow-xs">
+            <div className="flex items-center justify-between text-[#b85418]">
               <span className="text-[11px] font-medium uppercase tracking-wider">Total Staff</span>
-              <Users className="h-4 w-4 text-emerald-600" />
+              <div className="flex h-6 w-6 items-center justify-center rounded bg-[#eef7fc] text-[#b85418]">
+                <Users className="h-3.5 w-3.5" />
+              </div>
             </div>
             <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-xl font-bold font-mono text-zinc-900">{totalCount}</span>
-              <span className="text-[10px] text-zinc-400">server count</span>
+              <span className="text-xl font-medium font-mono text-[#0f172a]">{totalCount}</span>
+              <span className="text-[10px] text-[#475569]">server count</span>
             </div>
           </div>
 
-          <div className="rounded-lg border border-zinc-200 bg-white p-3 shadow-xs">
-            <div className="flex items-center justify-between text-zinc-500">
+          <div className="rounded-[3px] border border-[#c7cbe8] bg-[#e6e8fa] p-3 shadow-xs">
+            <div className="flex items-center justify-between text-[#312e81]">
               <span className="text-[11px] font-medium uppercase tracking-wider">Monthly Staff</span>
-              <Building2 className="h-4 w-4 text-blue-600" />
+              <div className="flex h-6 w-6 items-center justify-center rounded bg-[#e5defb] text-[#312e81]">
+                <Building2 className="h-3.5 w-3.5" />
+              </div>
             </div>
             <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-xl font-bold font-mono text-blue-900">
+              <span className="text-xl font-medium font-mono text-[#38236e]">
                 {employees.filter((e) => e.wageType === "monthly").length}
               </span>
-              <span className="text-[10px] text-blue-600/70">salaried roles</span>
+              <span className="text-[10px] text-[#312e81]">salaried roles</span>
             </div>
           </div>
 
-          <div className="rounded-lg border border-zinc-200 bg-white p-3 shadow-xs">
-            <div className="flex items-center justify-between text-zinc-500">
+          <div className="rounded-[3px] border border-[#e7ce7e] bg-[#fcf3cf] p-3 shadow-xs">
+            <div className="flex items-center justify-between text-[#78350f]">
               <span className="text-[11px] font-medium uppercase tracking-wider">Daily Wage Staff</span>
-              <Wallet className="h-4 w-4 text-amber-600" />
+              <div className="flex h-6 w-6 items-center justify-center rounded bg-[#faecc8] text-[#78350f]">
+                <Wallet className="h-3.5 w-3.5" />
+              </div>
             </div>
             <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-xl font-bold font-mono text-amber-900">
+              <span className="text-xl font-medium font-mono text-[#5c3e0b]">
                 {employees.filter((e) => e.wageType === "daily").length}
               </span>
-              <span className="text-[10px] text-amber-600/70">daily wage basis</span>
+              <span className="text-[10px] text-[#78350f]">daily wage basis</span>
             </div>
           </div>
 
-          <div className="rounded-lg border border-zinc-200 bg-white p-3 shadow-xs">
-            <div className="flex items-center justify-between text-zinc-500">
+          <div className="rounded-[3px] border border-[#99d8b5] bg-[#ddf7ec] p-3 shadow-xs">
+            <div className="flex items-center justify-between text-[#0e6b4c]">
               <span className="text-[11px] font-medium uppercase tracking-wider">Active Status</span>
-              <div className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+              <div className="flex h-2 w-2 rounded-full bg-[#15803d]" />
             </div>
             <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-xl font-bold font-mono text-emerald-700">
+              <span className="text-xl font-medium font-mono text-[#0e6b4c]">
                 {employees.filter((e) => e.status === "active").length}
               </span>
-              <span className="text-[10px] text-zinc-400">active in system</span>
+              <span className="text-[10px] text-[#0e6b4c]">active in system</span>
             </div>
           </div>
         </div>
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="border-b border-zinc-200 bg-white px-6 py-2.5">
+      <div className="border-b border-[#cbd5e1] bg-[#f4f5f7] px-4 sm:px-6 py-2.5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative w-full sm:w-80">
-            <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
+            <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#475569]" />
             <input
               type="text"
               placeholder="Search by name, 8-digit ID, mobile, role..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-md border border-zinc-200 bg-zinc-50/50 pl-8 pr-3 py-1.5 text-xs text-zinc-900 placeholder-zinc-400 focus:border-emerald-500 focus:bg-white focus:outline-hidden"
+              className="w-full rounded border border-[#cbd5e1] bg-white pl-8 pr-3 py-1.5 text-xs text-[#0f172a] placeholder-[#5a799b] focus:border-[#0284c7] focus:outline-hidden"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery("")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[#475569] hover:text-[#0f172a]"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -770,18 +778,18 @@ export default function EmployeesView() {
       {/* Main Table Content */}
       <div className="flex-1 md:overflow-y-auto px-3 sm:px-6 py-4">
         {loading ? (
-          <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white">
-            <RefreshCw className="h-6 w-6 animate-spin text-emerald-600" />
-            <span className="text-xs text-zinc-500 font-mono">Loading staff directory (24 limit)...</span>
+          <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-[3px] border border-[#cbd5e1] bg-white">
+            <RefreshCw className="h-6 w-6 animate-spin text-[#2e6f52]" />
+            <span className="text-xs text-[#475569] font-mono">Loading staff directory (24 limit)...</span>
           </div>
         ) : filteredEmployees.length === 0 ? (
-          <div className="flex h-64 flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-zinc-300 bg-white p-6 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100">
+          <div className="flex h-64 flex-col items-center justify-center gap-3 rounded-[3px] border border-dashed border-[#cbd5e1] bg-white p-6 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-[3px] bg-[#eef7fc] text-[#b85418] border border-[#cbd5e1]">
               <Users className="h-6 w-6" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-zinc-900">No employees found</h3>
-              <p className="mt-1 text-xs text-zinc-500 max-w-sm">
+              <h3 className="text-sm font-medium text-[#0f172a]">No employees found</h3>
+              <p className="mt-1 text-xs text-[#475569] max-w-sm">
                 {searchQuery || roleFilter !== "all"
                   ? "No staff members matched your current filter criteria."
                   : "No staff records added yet. Click 'Add Employee' to register staff with ImageKit KYC documents and auto 8-digit unique ID."}
@@ -790,14 +798,14 @@ export default function EmployeesView() {
             <div className="mt-2 flex items-center gap-2">
               <button
                 onClick={() => setIsBulkModalOpen(true)}
-                className="flex items-center gap-1.5 rounded-md border border-zinc-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 cursor-pointer shadow-xs transition-colors"
+                className="flex items-center gap-1.5 rounded border border-[#cbd5e1] bg-[#eef7fc] px-3.5 py-1.5 text-xs font-medium text-[#b85418] hover:bg-[#eef7fc] cursor-pointer shadow-xs transition-colors"
               >
-                <UploadCloud className="h-4 w-4 text-emerald-600" />
+                <UploadCloud className="h-4 w-4 text-[#b85418]" />
                 <span>Bulk Import Excel</span>
               </button>
               <button
                 onClick={openAddModal}
-                className="flex items-center gap-1.5 rounded-md bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer shadow-xs transition-colors"
+                className="flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#166534] cursor-pointer shadow-xs transition-colors"
               >
                 <Plus className="h-4 w-4" />
                 <span>Add First Employee</span>
@@ -805,72 +813,72 @@ export default function EmployeesView() {
             </div>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-xs">
+          <div className="overflow-hidden rounded-[3px] border border-[#cbd5e1] bg-white shadow-xs">
             {/* Mobile Card View */}
-            <div className="md:hidden p-3 space-y-2.5 bg-zinc-50/40">
+            <div className="md:hidden p-3 space-y-2.5 bg-[#f3f5f8]">
               {filteredEmployees.map((emp) => (
-                <div key={emp.id} className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-2xs space-y-2.5">
+                <div key={emp.id} className="rounded-[3px] border border-[#cbd5e1] bg-white p-3.5 shadow-xs space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
                       {emp.profilePicUrl ? (
                         <img
                           src={emp.profilePicUrl}
                           alt={emp.name}
-                          className="h-10 w-10 rounded-full object-cover border border-zinc-200 shrink-0"
+                          className="h-10 w-10 rounded-full object-cover border border-[#cbd5e1] shrink-0"
                         />
                       ) : (
-                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 text-emerald-800 font-bold border border-emerald-200 shrink-0">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#eef7fc] text-[#b85418] font-medium border border-[#cbd5e1] shrink-0">
                           {emp.name.charAt(0).toUpperCase()}
                         </div>
                       )}
                       <div className="min-w-0">
                         <Link
                           href={`/employees/${emp.id}`}
-                          className="text-sm font-semibold text-zinc-900 hover:text-emerald-700 truncate block"
+                          className="text-sm font-medium text-[#0f172a] hover:text-[#2e6f52] truncate block"
                         >
                           {emp.name}
                         </Link>
                         <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                          <span className="rounded bg-zinc-100 px-1.5 py-0.2 text-[10px] font-mono font-bold text-zinc-700 border border-zinc-200">
+                          <span className="rounded bg-[#f4f5f7] px-1.5 py-0.2 text-[10px] font-mono font-medium text-[#334155] border border-[#cbd5e1]">
                             ID: {emp.employeeId}
                           </span>
-                          <span className="text-[11px] text-zinc-500 truncate">{emp.role}</span>
+                          <span className="text-[11px] text-[#475569] truncate">{emp.role}</span>
                         </div>
                       </div>
                     </div>
-                    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize shrink-0 ${
+                    <span className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-medium capitalize shrink-0 ${
                       emp.status === "active"
-                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                        : "bg-zinc-100 text-zinc-600 border border-zinc-200"
+                        ? "bg-[#ddf7ec] text-[#0e6b4c] border border-[#99d8b5]"
+                        : "bg-[#f4f5f7] text-[#4d6278] border border-[#cbd5e1]"
                     }`}>
-                      <span className={`h-1.5 w-1.5 rounded-full ${emp.status === "active" ? "bg-emerald-600" : "bg-zinc-400"}`} />
+                      <span className={`h-1.5 w-1.5 rounded-full ${emp.status === "active" ? "bg-[#1e663d]" : "bg-[#8ba9cc]"}`} />
                       {emp.status}
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-zinc-100">
+                  <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-[#dbe6f0]">
                     <div>
-                      <span className="text-[10px] text-zinc-400 block">Store & Mobile</span>
-                      <p className="font-medium text-zinc-800 truncate">{emp.store}</p>
-                      <p className="font-mono text-[11px] text-zinc-500">{emp.mobile}</p>
+                      <span className="text-[10px] text-[#475569] block">Store & Mobile</span>
+                      <p className="font-medium text-[#0f172a] truncate">{emp.store}</p>
+                      <p className="font-mono text-[11px] text-[#475569]">{emp.mobile}</p>
                     </div>
                     <div className="text-right">
-                      <span className="text-[10px] text-zinc-400 block">Compensation</span>
-                      <p className="font-mono font-bold text-zinc-900">{formatINR(emp.salary)}</p>
-                      <span className="inline-block rounded px-1.5 py-0.2 text-[9px] font-semibold uppercase bg-zinc-100 text-zinc-600 border border-zinc-200">
+                      <span className="text-[10px] text-[#475569] block">Compensation</span>
+                      <p className="font-mono font-medium text-[#0f172a]">{formatINR(emp.salary)}</p>
+                      <span className="inline-block rounded px-1.5 py-0.2 text-[9px] font-medium uppercase bg-[#eef7fc] text-[#b85418] border border-[#cbd5e1]">
                         {emp.wageType === "monthly" ? "Monthly" : "Daily"}
                       </span>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-zinc-100">
-                    <div className="text-[10px] text-zinc-500 truncate">
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#dbe6f0]">
+                    <div className="text-[10px] text-[#475569] truncate">
                       {emp.city} {emp.aadharNumber ? `• KYC Verified` : ""}
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <Link
                         href={`/employees/${emp.id}`}
-                        className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700"
+                        className="inline-flex items-center gap-1 rounded border border-[#cbd5e1] bg-[#f4f5f7] px-2.5 py-1 text-xs font-medium text-[#334155]"
                       >
                         <Eye className="h-3 w-3" />
                         <span>View</span>
@@ -878,7 +886,7 @@ export default function EmployeesView() {
                       <button
                         type="button"
                         onClick={() => openEditModal(emp)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded border border-[#cbd5e1] bg-[#eef7fc] px-2.5 py-1 text-xs font-medium text-[#b85418] cursor-pointer"
                       >
                         <Edit3 className="h-3 w-3" />
                         <span>Edit</span>
@@ -886,7 +894,7 @@ export default function EmployeesView() {
                       <button
                         type="button"
                         onClick={() => setEmployeeToDelete(emp)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-xs font-medium text-rose-700 cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded border border-[#e2b4b4] bg-[#f6dfe1] px-2 py-1 text-xs font-medium text-[#8b1e2b] cursor-pointer"
                         title="Delete Employee"
                       >
                         <Trash2 className="h-3 w-3" />
@@ -898,45 +906,45 @@ export default function EmployeesView() {
             </div>
 
             <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-left text-xs text-zinc-700">
-                <thead className="border-b border-zinc-200 bg-zinc-50/75 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+              <table className="w-full text-left text-xs text-[#334155] border-collapse">
+                <thead className="border-b border-[#60acd6] bg-[#83c7ed] text-[#0f172a] text-[11px] font-medium uppercase tracking-wider text-[#113147]">
                   <tr>
-                    <th className="px-4 py-3">Employee</th>
-                    <th className="px-4 py-3">Role & Store</th>
-                    <th className="px-4 py-3">Mobile & City</th>
-                    <th className="px-4 py-3">Compensation</th>
-                    <th className="px-4 py-3">KYC Verification</th>
-                    <th className="px-4 py-3">Emergency Contacts</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
+                    <th className="px-4 py-2.5 border-r border-[#6eb8e1]">Employee</th>
+                    <th className="px-4 py-2.5 border-r border-[#6eb8e1]">Role & Store</th>
+                    <th className="px-4 py-2.5 border-r border-[#6eb8e1]">Mobile & City</th>
+                    <th className="px-4 py-2.5 border-r border-[#6eb8e1]">Compensation</th>
+                    <th className="px-4 py-2.5 border-r border-[#6eb8e1]">KYC Verification</th>
+                    <th className="px-4 py-2.5 border-r border-[#6eb8e1]">Emergency Contacts</th>
+                    <th className="px-4 py-2.5 border-r border-[#6eb8e1]">Status</th>
+                    <th className="px-4 py-2.5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-200 font-sans">
-                  {filteredEmployees.map((emp) => (
-                    <tr key={emp.id} className="hover:bg-zinc-50/80 transition-colors">
+                <tbody className="divide-y divide-[#dbe6f0] font-sans">
+                  {filteredEmployees.map((emp, idx) => (
+                    <tr key={emp.id} className={`${idx % 2 === 0 ? "bg-white" : "bg-[#f7fbfe]"} hover:bg-[#eef7fc] transition-colors`}>
                       {/* Avatar, Name, 8-digit ID */}
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-2.5 border-r border-[#dbe6f0]">
                         <div className="flex items-center gap-3">
                           {emp.profilePicUrl ? (
                             <img
                               src={emp.profilePicUrl}
                               alt={emp.name}
-                              className="h-9 w-9 rounded-full object-cover border border-zinc-200 shrink-0"
+                              className="h-9 w-9 rounded-full object-cover border border-[#cbd5e1] shrink-0"
                             />
                           ) : (
-                            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-100 text-emerald-800 font-bold border border-emerald-200 shrink-0">
+                            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#eef7fc] text-[#b85418] font-medium border border-[#cbd5e1] shrink-0">
                               {emp.name.charAt(0).toUpperCase()}
                             </div>
                           )}
                           <div>
                             <Link
                               href={`/employees/${emp.id}`}
-                              className="font-semibold text-zinc-900 hover:text-emerald-700 transition-colors"
+                              className="font-medium text-[#0f172a] hover:text-[#2e6f52] transition-colors"
                             >
                               {emp.name}
                             </Link>
                             <div className="flex items-center gap-1.5 mt-0.5">
-                              <span className="rounded bg-zinc-100 px-1.5 py-0.2 text-[10px] font-mono font-bold text-zinc-700 border border-zinc-200">
+                              <span className="rounded bg-[#f4f5f7] px-1.5 py-0.2 text-[10px] font-mono font-medium text-[#334155] border border-[#cbd5e1]">
                                 ID: {emp.employeeId}
                               </span>
                             </div>
@@ -945,65 +953,69 @@ export default function EmployeesView() {
                       </td>
 
                       {/* Role & Store */}
-                      <td className="px-4 py-3">
-                        <div className="font-semibold text-zinc-800">{emp.role}</div>
-                        <div className="text-[11px] text-zinc-500 flex items-center gap-1 mt-0.5">
-                          <Building2 className="h-3 w-3 text-zinc-400" />
+                      <td className="px-4 py-2.5 border-r border-[#dbe6f0]">
+                        <div className="font-medium text-[#0f172a]">{emp.role}</div>
+                        <div className="text-[11px] text-[#475569] flex items-center gap-1 mt-0.5">
+                          <Building2 className="h-3 w-3 text-[#475569]" />
                           <span>{emp.store}</span>
                         </div>
                       </td>
 
                       {/* Mobile & City */}
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-1 text-zinc-800 font-mono">
-                          <Phone className="h-3 w-3 text-zinc-400" />
+                      <td className="px-4 py-2.5 border-r border-[#dbe6f0]">
+                        <div className="flex items-center gap-1 text-[#0f172a] font-mono">
+                          <Phone className="h-3 w-3 text-[#475569]" />
                           <span>{emp.mobile}</span>
                         </div>
-                        <div className="text-[11px] text-zinc-500 flex items-center gap-1 mt-0.5">
-                          <MapPin className="h-3 w-3 text-zinc-400" />
+                        <div className="text-[11px] text-[#475569] flex items-center gap-1 mt-0.5">
+                          <MapPin className="h-3 w-3 text-[#475569]" />
                           <span>{emp.city}</span>
                         </div>
                       </td>
 
                       {/* Compensation */}
-                      <td className="px-4 py-3">
-                        <div className="font-mono font-bold text-zinc-900">
+                      <td className="px-4 py-2.5 border-r border-[#dbe6f0]">
+                        <div className="font-mono font-medium text-[#0f172a]">
                           {formatINR(emp.salary)}
                         </div>
-                        <span className="inline-block mt-0.5 rounded px-1.5 py-0.2 text-[9px] font-semibold uppercase tracking-wider bg-zinc-100 text-zinc-600 border border-zinc-200">
+                        <span className={`inline-block mt-0.5 rounded px-1.5 py-0.2 text-[9px] font-medium uppercase tracking-wider border ${
+                          emp.wageType === "monthly"
+                            ? "bg-[#e6e8fa] text-[#312e81] border-[#c7cbe8]"
+                            : "bg-[#fcf3cf] text-[#78350f] border-[#e7ce7e]"
+                        }`}>
                           {emp.wageType === "monthly" ? "Monthly" : "Daily Wage"}
                         </span>
                       </td>
 
                       {/* KYC Identification */}
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-2.5 border-r border-[#dbe6f0]">
                         <div className="space-y-1">
                           <div className="flex items-center gap-1 text-[11px]">
-                            <span className="font-medium text-zinc-700">Aadhar:</span>
+                            <span className="font-medium text-[#334155]">Aadhar:</span>
                             {emp.aadharNumber ? (
-                              <span className="font-mono text-zinc-600">
+                              <span className="font-mono text-[#475569]">
                                 •••• {emp.aadharNumber.slice(-4)}
                               </span>
                             ) : (
-                              <span className="text-zinc-400">—</span>
+                              <span className="text-[#8ba9cc]">—</span>
                             )}
                             {emp.aadharFrontUrl && (
-                              <span className="rounded bg-emerald-50 text-emerald-700 px-1 text-[9px] font-bold">
+                              <span className="rounded bg-[#ddf7ec] border border-[#99d8b5] text-[#0e6b4c] px-1 text-[9px] font-medium">
                                 IMG
                               </span>
                             )}
                           </div>
                           <div className="flex items-center gap-1 text-[11px]">
-                            <span className="font-medium text-zinc-700">PAN:</span>
+                            <span className="font-medium text-[#334155]">PAN:</span>
                             {emp.panNumber ? (
-                              <span className="font-mono text-zinc-600 uppercase">
+                              <span className="font-mono text-[#475569] uppercase">
                                 {emp.panNumber}
                               </span>
                             ) : (
-                              <span className="text-zinc-400">—</span>
+                              <span className="text-[#8ba9cc]">—</span>
                             )}
                             {emp.panImageUrl && (
-                              <span className="rounded bg-emerald-50 text-emerald-700 px-1 text-[9px] font-bold">
+                              <span className="rounded bg-[#ddf7ec] border border-[#99d8b5] text-[#0e6b4c] px-1 text-[9px] font-medium">
                                 IMG
                               </span>
                             )}
@@ -1012,19 +1024,19 @@ export default function EmployeesView() {
                       </td>
 
                       {/* Emergency Contacts */}
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-2.5 border-r border-[#dbe6f0]">
                         <div className="space-y-0.5 text-[11px]">
                           {emp.emergencyContacts?.[0]?.name ? (
-                            <div className="text-zinc-800">
-                              <span className="font-semibold">{emp.emergencyContacts[0].name}</span>{" "}
-                              <span className="text-zinc-400">({emp.emergencyContacts[0].relation})</span>:{" "}
-                              <span className="font-mono text-zinc-600">{emp.emergencyContacts[0].mobile}</span>
+                            <div className="text-[#0f172a]">
+                              <span className="font-medium">{emp.emergencyContacts[0].name}</span>{" "}
+                              <span className="text-[#475569]">({emp.emergencyContacts[0].relation})</span>:{" "}
+                              <span className="font-mono text-[#475569]">{emp.emergencyContacts[0].mobile}</span>
                             </div>
                           ) : (
-                            <span className="text-zinc-400">No emergency contact 1</span>
+                            <span className="text-[#475569]">No emergency contact 1</span>
                           )}
                           {emp.emergencyContacts?.[1]?.name && (
-                            <div className="text-zinc-500 text-[10px]">
+                            <div className="text-[#475569] text-[10px]">
                               <span>{emp.emergencyContacts[1].name}</span> ({emp.emergencyContacts[1].relation}):{" "}
                               <span className="font-mono">{emp.emergencyContacts[1].mobile}</span>
                             </div>
@@ -1033,37 +1045,37 @@ export default function EmployeesView() {
                       </td>
 
                       {/* Status */}
-                      <td className="px-4 py-3">
-                        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize ${
+                      <td className="px-4 py-2.5 border-r border-[#dbe6f0]">
+                        <span className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-medium capitalize ${
                           emp.status === "active"
-                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                            : "bg-zinc-100 text-zinc-600 border border-zinc-200"
+                            ? "bg-[#ddf7ec] text-[#0e6b4c] border border-[#99d8b5]"
+                            : "bg-[#f4f5f7] text-[#4d6278] border border-[#cbd5e1]"
                         }`}>
-                          <span className={`h-1.5 w-1.5 rounded-full ${emp.status === "active" ? "bg-emerald-600" : "bg-zinc-400"}`} />
+                          <span className={`h-1.5 w-1.5 rounded-full ${emp.status === "active" ? "bg-[#1e663d]" : "bg-[#8ba9cc]"}`} />
                           {emp.status}
                         </span>
                       </td>
 
                       {/* Actions */}
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-4 py-2.5 text-right">
                         <div className="flex items-center justify-end gap-1">
                           <Link
                             href={`/employees/${emp.id}`}
-                            className="rounded p-1 text-zinc-500 hover:bg-zinc-100 hover:text-emerald-700 transition-colors"
+                            className="rounded p-1 text-[#475569] hover:bg-[#ddf7ec] hover:text-[#0e6b4c] transition-colors"
                             title="View Employee Profile & Advances"
                           >
                             <Eye className="h-3.5 w-3.5" />
                           </Link>
                           <button
                             onClick={() => openEditModal(emp)}
-                            className="rounded p-1 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 cursor-pointer transition-colors"
+                            className="rounded p-1 text-[#475569] hover:bg-[#eef7fc] hover:text-[#b85418] cursor-pointer transition-colors"
                             title="Edit Employee"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                           </button>
                           <button
                             onClick={() => setEmployeeToDelete(emp)}
-                            className="rounded p-1 text-zinc-500 hover:bg-red-50 hover:text-red-600 cursor-pointer transition-colors"
+                            className="rounded p-1 text-[#475569] hover:bg-[#f6dfe1] hover:text-[#8b1e2b] cursor-pointer transition-colors"
                             title="Delete Employee"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -1077,18 +1089,18 @@ export default function EmployeesView() {
             </div>
 
             {/* Pagination Controls (24 items per page) */}
-            <div className="flex flex-col sm:flex-row items-center justify-between border-t border-zinc-200 bg-white px-4 py-3 text-xs text-zinc-600 gap-2">
+            <div className="flex flex-col sm:flex-row items-center justify-between border-t border-[#cbd5e1] bg-[#f4f5f7] px-4 py-2.5 text-xs text-[#475569] gap-2">
               <div className="flex items-center gap-1.5">
                 <span>Showing</span>
-                <span className="font-mono font-semibold text-zinc-900">
+                <span className="font-mono font-medium text-[#0f172a]">
                   {totalCount === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1}
                 </span>
                 <span>to</span>
-                <span className="font-mono font-semibold text-zinc-900">
+                <span className="font-mono font-medium text-[#0f172a]">
                   {Math.min(currentPage * PAGE_SIZE, totalCount)}
                 </span>
                 <span>of</span>
-                <span className="font-mono font-semibold text-zinc-900">{totalCount}</span>
+                <span className="font-mono font-medium text-[#0f172a]">{totalCount}</span>
                 <span>staff members (Limit 24 / page)</span>
               </div>
 
@@ -1096,7 +1108,7 @@ export default function EmployeesView() {
                 <button
                   onClick={() => handlePageChange(currentPage - 1)}
                   disabled={currentPage <= 1 || loading}
-                  className="flex items-center gap-1 rounded-md border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                  className="flex items-center gap-1 rounded border border-[#cbd5e1] bg-white px-2.5 py-1 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
                   <span>Previous</span>
@@ -1113,10 +1125,10 @@ export default function EmployeesView() {
                       <button
                         key={pageNum}
                         onClick={() => handlePageChange(pageNum)}
-                        className={`h-7 w-7 rounded-md text-xs font-mono font-medium transition-colors cursor-pointer ${
+                        className={`h-7 w-7 rounded text-xs font-mono font-medium transition-colors cursor-pointer ${
                           currentPage === pageNum
-                            ? "bg-emerald-600 text-white font-bold"
-                            : "border border-zinc-200 text-zinc-700 hover:bg-zinc-50"
+                            ? "border border-[#14532d] bg-[#15803d] text-white font-medium"
+                            : "border border-[#cbd5e1] bg-white text-[#334155] hover:bg-[#eef7fc]"
                         }`}
                       >
                         {pageNum}
@@ -1128,7 +1140,7 @@ export default function EmployeesView() {
                 <button
                   onClick={() => handlePageChange(currentPage + 1)}
                   disabled={currentPage >= totalPages || loading}
-                  className="flex items-center gap-1 rounded-md border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                  className="flex items-center gap-1 rounded border border-[#cbd5e1] bg-white px-2.5 py-1 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
                 >
                   <span>Next</span>
                   <ChevronRight className="h-3.5 w-3.5" />
@@ -1141,50 +1153,51 @@ export default function EmployeesView() {
 
       {/* Add / Edit Employee Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="relative w-full max-w-3xl rounded-xl border border-zinc-200 bg-white p-6 shadow-2xl my-6 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#14345c]/35 backdrop-blur-xs p-4 overflow-y-auto">
+          <div className="relative w-full max-w-3xl rounded-[3px] border border-[#cbd5e1] bg-white shadow-xl my-6 max-h-[90vh] flex flex-col overflow-hidden">
             {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-zinc-200 pb-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex h-7 w-7 items-center justify-center rounded-md bg-emerald-50 text-emerald-600 border border-emerald-200">
+            <div className="flex items-center justify-between border-b border-[#96410f] bg-[#b85418] text-white px-6 py-3 shrink-0">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="flex h-7 w-7 items-center justify-center rounded bg-white text-[#b85418] border border-[#cbd5e1]">
                   <UserPlus className="h-4 w-4" />
                 </div>
                 <div>
-                  <h2 className="text-sm font-bold text-zinc-900">
+                  <h2 className="text-sm font-medium text-white">
                     {modalMode === "add" ? "Register New Employee" : "Edit Employee Record"}
                   </h2>
-                  <p className="text-[11px] text-zinc-500">
+                  <p className="text-[11px] text-white/85">
                     Complete personal info, ImageKit KYC documents, wage details, and 2 emergency contacts.
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="rounded-md p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600"
+                className="rounded p-1 text-white/85 hover:bg-white/15 hover:text-white cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
+            <div className="p-6 overflow-y-auto">
             {formError && (
-              <div className="mt-3 flex items-center gap-2 rounded-md bg-red-50 border border-red-200 p-2.5 text-xs text-red-700">
-                <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
+              <div className="mb-3 flex items-center gap-2 rounded-[3px] bg-[#f6dfe1] border border-[#e2b4b4] p-2.5 text-xs text-[#8b1e2b]">
+                <AlertCircle className="h-4 w-4 shrink-0 text-[#8b1e2b]" />
                 <span>{formError}</span>
               </div>
             )}
 
-            <form onSubmit={handleSaveEmployee} className="mt-4 space-y-4">
+            <form onSubmit={handleSaveEmployee} className="space-y-4">
               {/* Top Row: Profile Picture + 8-Digit Unique ID */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center rounded-lg border border-zinc-200 bg-zinc-50/50 p-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center rounded-[3px] border border-[#cbd5e1] bg-[#f4f5f7] p-4">
                 {/* Profile Picture Upload */}
                 <div className="flex flex-col items-center sm:items-start gap-2">
-                  <label className="text-xs font-semibold text-zinc-700">Profile Photo</label>
+                  <label className="text-xs font-medium text-[#991b1b]">Profile Photo</label>
                   <div className="flex items-center gap-3">
-                    <div className="relative h-16 w-16 rounded-full border-2 border-dashed border-zinc-300 bg-white flex items-center justify-center overflow-hidden shrink-0">
+                    <div className="relative h-16 w-16 rounded-full border-2 border-dashed border-[#cbd5e1] bg-white flex items-center justify-center overflow-hidden shrink-0">
                       {profilePicPreview ? (
                         <img src={profilePicPreview} alt="Preview" className="h-full w-full object-cover" />
                       ) : (
-                        <Camera className="h-6 w-6 text-zinc-400" />
+                        <Camera className="h-6 w-6 text-[#475569]" />
                       )}
                     </div>
                     <div>
@@ -1203,12 +1216,12 @@ export default function EmployeesView() {
                       />
                       <label
                         htmlFor="profilePicInput"
-                        className="inline-flex items-center gap-1 rounded border border-zinc-300 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer shadow-xs"
+                        className="inline-flex items-center gap-1 rounded border border-[#cbd5e1] bg-white px-2.5 py-1 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] cursor-pointer shadow-xs"
                       >
                         <Upload className="h-3 w-3" />
                         <span>Choose Photo</span>
                       </label>
-                      <p className="mt-1 text-[10px] text-zinc-400">JPG, PNG, WebP</p>
+                      <p className="mt-1 text-[10px] text-[#475569]">JPG, PNG, WebP</p>
                     </div>
                   </div>
                 </div>
@@ -1216,7 +1229,7 @@ export default function EmployeesView() {
                 {/* Sequential Employee ID (1 to n) */}
                 <div className="sm:col-span-2">
                   <div className="flex items-center justify-between mb-1">
-                    <label className="text-xs font-semibold text-zinc-700">
+                    <label className="text-xs font-medium text-[#991b1b]">
                       Employee ID (1 to n) *
                     </label>
                     <button
@@ -1226,7 +1239,7 @@ export default function EmployeesView() {
                           setFormData((prev) => ({ ...prev, employeeId: nextId }))
                         );
                       }}
-                      className="text-[10px] font-semibold text-emerald-700 hover:text-emerald-800 cursor-pointer flex items-center gap-1"
+                      className="text-[10px] font-medium text-[#b85418] hover:text-[#0f172a] cursor-pointer flex items-center gap-1"
                     >
                       <Sparkles className="h-3 w-3" />
                       Auto Next ID
@@ -1243,14 +1256,14 @@ export default function EmployeesView() {
                         const val = e.target.value.replace(/[^0-9]/g, "").slice(0, 10);
                         setFormData({ ...formData, employeeId: val });
                       }}
-                      className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm font-mono font-bold text-zinc-900 tracking-wider focus:border-emerald-500 focus:outline-hidden"
+                      className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-2 text-sm font-mono font-medium text-[#0f172a] tracking-wider focus:border-[#0284c7] focus:outline-hidden"
                       placeholder="e.g. 1"
                     />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.5 text-[9px] font-mono font-bold">
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 rounded bg-[#ddf7ec] text-[#0e6b4c] border border-[#99d8b5] px-1.5 py-0.5 text-[9px] font-mono font-medium">
                       SEQUENTIAL 1..N
                     </span>
                   </div>
-                  <p className="mt-1 text-[10px] text-zinc-500">
+                  <p className="mt-1 text-[10px] text-[#475569]">
                     Sequential employee code starting from 1, used in POS billing and attendance.
                   </p>
                 </div>
@@ -1259,7 +1272,7 @@ export default function EmployeesView() {
               {/* Personal Details */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  <label className="block text-xs font-medium text-[#991b1b] mb-1">
                     Full Name *
                   </label>
                   <input
@@ -1268,12 +1281,12 @@ export default function EmployeesView() {
                     placeholder="e.g. Ramesh Kumar Verma"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full rounded-md border border-zinc-300 px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                    className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  <label className="block text-xs font-medium text-[#991b1b] mb-1">
                     Mobile Number *
                   </label>
                   <input
@@ -1282,7 +1295,7 @@ export default function EmployeesView() {
                     placeholder="e.g. 9876543210"
                     value={formData.mobile}
                     onChange={(e) => setFormData({ ...formData, mobile: e.target.value })}
-                    className="w-full rounded-md border border-zinc-300 px-3 py-1.5 text-xs font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                    className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
               </div>
@@ -1290,7 +1303,7 @@ export default function EmployeesView() {
               {/* Location & Address */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  <label className="block text-xs font-medium text-[#991b1b] mb-1">
                     City *
                   </label>
                   <input
@@ -1299,12 +1312,12 @@ export default function EmployeesView() {
                     placeholder="e.g. Hyderabad, Vijayawada"
                     value={formData.city}
                     onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                    className="w-full rounded-md border border-zinc-300 px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                    className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  <label className="block text-xs font-medium text-[#991b1b] mb-1">
                     Residential Address
                   </label>
                   <input
@@ -1312,7 +1325,7 @@ export default function EmployeesView() {
                     placeholder="Door no, street, locality, landmark"
                     value={formData.address}
                     onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                    className="w-full rounded-md border border-zinc-300 px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                    className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
               </div>
@@ -1320,7 +1333,7 @@ export default function EmployeesView() {
               {/* Role, Store, and Wage Details */}
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  <label className="block text-xs font-medium text-[#991b1b] mb-1">
                     Employee Role *
                   </label>
                   <SearchableDropdown
@@ -1333,7 +1346,7 @@ export default function EmployeesView() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  <label className="block text-xs font-medium text-[#991b1b] mb-1">
                     Store Branch *
                   </label>
                   <SearchableDropdown
@@ -1346,7 +1359,7 @@ export default function EmployeesView() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  <label className="block text-xs font-medium text-[#991b1b] mb-1">
                     Wage Type *
                   </label>
                   <div className="grid grid-cols-2 gap-1">
@@ -1355,8 +1368,8 @@ export default function EmployeesView() {
                       onClick={() => setFormData({ ...formData, wageType: "monthly" })}
                       className={`rounded border py-1.5 text-xs font-medium cursor-pointer transition-colors ${
                         formData.wageType === "monthly"
-                          ? "border-blue-600 bg-blue-50 text-blue-800 font-semibold"
-                          : "border-zinc-300 text-zinc-600 hover:bg-zinc-50"
+                          ? "border-[#0284c7] bg-[#eef7fc] text-[#b85418] font-medium"
+                          : "border-[#cbd5e1] bg-white text-[#334155] hover:bg-[#eef7fc]"
                       }`}
                     >
                       Monthly
@@ -1366,8 +1379,8 @@ export default function EmployeesView() {
                       onClick={() => setFormData({ ...formData, wageType: "daily" })}
                       className={`rounded border py-1.5 text-xs font-medium cursor-pointer transition-colors ${
                         formData.wageType === "daily"
-                          ? "border-amber-600 bg-amber-50 text-amber-800 font-semibold"
-                          : "border-zinc-300 text-zinc-600 hover:bg-zinc-50"
+                          ? "border-[#c59b41] bg-[#fcf3cf] text-[#78350f] font-medium"
+                          : "border-[#cbd5e1] bg-white text-[#334155] hover:bg-[#eef7fc]"
                       }`}
                     >
                       Daily
@@ -1376,7 +1389,7 @@ export default function EmployeesView() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  <label className="block text-xs font-medium text-[#991b1b] mb-1">
                     {formData.wageType === "monthly" ? "Monthly Salary (₹) *" : "Daily Wages (₹) *"}
                   </label>
                   <input
@@ -1385,22 +1398,22 @@ export default function EmployeesView() {
                     required
                     value={formData.salary || ""}
                     onChange={(e) => setFormData({ ...formData, salary: parseFloat(e.target.value) || 0 })}
-                    className="w-full rounded-md border border-zinc-300 px-3 py-1.5 text-xs font-mono font-bold text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                    className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-mono font-medium text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
               </div>
 
               {/* KYC Identification: Aadhar and PAN with ImageKit Uploads */}
-              <div className="rounded-lg border border-zinc-200 bg-zinc-50/60 p-3.5 space-y-3">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-800">
-                  <CreditCard className="h-4 w-4 text-emerald-600" />
+              <div className="rounded-[3px] border border-[#cbd5e1] bg-[#f4f5f7] p-3.5 space-y-3">
+                <div className="flex items-center gap-1.5 text-xs font-medium text-[#0f172a]">
+                  <CreditCard className="h-4 w-4 text-[#b85418]" />
                   <span>KYC Identification & Documents (Saved to ImageKit)</span>
                 </div>
 
                 {/* Aadhar Row */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-xs text-zinc-600 mb-1">
+                    <label className="block text-xs text-[#991b1b] mb-1">
                       Aadhar Card Number
                     </label>
                     <input
@@ -1409,12 +1422,12 @@ export default function EmployeesView() {
                       placeholder="XXXX XXXX XXXX"
                       value={formData.aadharNumber}
                       onChange={(e) => setFormData({ ...formData, aadharNumber: e.target.value })}
-                      className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                      className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs text-zinc-600 mb-1">
+                    <label className="block text-xs text-[#991b1b] mb-1">
                       Aadhar Front Image
                     </label>
                     <div className="flex flex-wrap items-center gap-2">
@@ -1433,7 +1446,7 @@ export default function EmployeesView() {
                       />
                       <label
                         htmlFor="aadharFrontInput"
-                        className="flex-1 flex items-center justify-center gap-1 rounded border border-zinc-300 bg-white py-1.5 px-2 text-xs text-zinc-700 hover:bg-zinc-50 cursor-pointer truncate"
+                        className="flex-1 flex items-center justify-center gap-1 rounded border border-[#cbd5e1] bg-white py-1.5 px-2 text-xs text-[#334155] hover:bg-[#eef7fc] cursor-pointer truncate"
                       >
                         <Upload className="h-3 w-3 shrink-0" />
                         <span className="truncate">
@@ -1441,7 +1454,7 @@ export default function EmployeesView() {
                         </span>
                       </label>
                       {aadharFrontPreview && (
-                        <a href={aadharFrontPreview} target="_blank" rel="noreferrer" className="text-emerald-600 hover:underline text-[11px] shrink-0">
+                        <a href={aadharFrontPreview} target="_blank" rel="noreferrer" className="text-[#b85418] hover:underline text-[11px] shrink-0">
                           View
                         </a>
                       )}
@@ -1449,7 +1462,7 @@ export default function EmployeesView() {
                   </div>
 
                   <div>
-                    <label className="block text-xs text-zinc-600 mb-1">
+                    <label className="block text-xs text-[#991b1b] mb-1">
                       Aadhar Back Image
                     </label>
                     <div className="flex flex-wrap items-center gap-2">
@@ -1468,7 +1481,7 @@ export default function EmployeesView() {
                       />
                       <label
                         htmlFor="aadharBackInput"
-                        className="flex-1 flex items-center justify-center gap-1 rounded border border-zinc-300 bg-white py-1.5 px-2 text-xs text-zinc-700 hover:bg-zinc-50 cursor-pointer truncate"
+                        className="flex-1 flex items-center justify-center gap-1 rounded border border-[#cbd5e1] bg-white py-1.5 px-2 text-xs text-[#334155] hover:bg-[#eef7fc] cursor-pointer truncate"
                       >
                         <Upload className="h-3 w-3 shrink-0" />
                         <span className="truncate">
@@ -1476,7 +1489,7 @@ export default function EmployeesView() {
                         </span>
                       </label>
                       {aadharBackPreview && (
-                        <a href={aadharBackPreview} target="_blank" rel="noreferrer" className="text-emerald-600 hover:underline text-[11px] shrink-0">
+                        <a href={aadharBackPreview} target="_blank" rel="noreferrer" className="text-[#b85418] hover:underline text-[11px] shrink-0">
                           View
                         </a>
                       )}
@@ -1487,7 +1500,7 @@ export default function EmployeesView() {
                 {/* PAN Row */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs text-zinc-600 mb-1">
+                    <label className="block text-xs text-[#991b1b] mb-1">
                       PAN Card Number
                     </label>
                     <input
@@ -1496,12 +1509,12 @@ export default function EmployeesView() {
                       placeholder="e.g. ABCDE1234F"
                       value={formData.panNumber}
                       onChange={(e) => setFormData({ ...formData, panNumber: e.target.value.toUpperCase() })}
-                      className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs font-mono font-bold uppercase text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                      className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-mono font-medium uppercase text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs text-zinc-600 mb-1">
+                    <label className="block text-xs text-[#991b1b] mb-1">
                       PAN Card Image
                     </label>
                     <div className="flex flex-wrap items-center gap-2">
@@ -1520,7 +1533,7 @@ export default function EmployeesView() {
                       />
                       <label
                         htmlFor="panImageInput"
-                        className="flex-1 flex items-center justify-center gap-1 rounded border border-zinc-300 bg-white py-1.5 px-2 text-xs text-zinc-700 hover:bg-zinc-50 cursor-pointer truncate"
+                        className="flex-1 flex items-center justify-center gap-1 rounded border border-[#cbd5e1] bg-white py-1.5 px-2 text-xs text-[#334155] hover:bg-[#eef7fc] cursor-pointer truncate"
                       >
                         <Upload className="h-3 w-3 shrink-0" />
                         <span className="truncate">
@@ -1528,7 +1541,7 @@ export default function EmployeesView() {
                         </span>
                       </label>
                       {panImagePreview && (
-                        <a href={panImagePreview} target="_blank" rel="noreferrer" className="text-emerald-600 hover:underline text-[11px] shrink-0">
+                        <a href={panImagePreview} target="_blank" rel="noreferrer" className="text-[#b85418] hover:underline text-[11px] shrink-0">
                           View
                         </a>
                       )}
@@ -1538,20 +1551,20 @@ export default function EmployeesView() {
               </div>
 
               {/* Emergency Contacts (Two contacts required) */}
-              <div className="rounded-lg border border-zinc-200 bg-zinc-50/60 p-3.5 space-y-3">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-800">
-                  <ShieldAlert className="h-4 w-4 text-rose-600" />
+              <div className="rounded-[3px] border border-[#cbd5e1] bg-[#f4f5f7] p-3.5 space-y-3">
+                <div className="flex items-center gap-1.5 text-xs font-medium text-[#8b1e2b]">
+                  <ShieldAlert className="h-4 w-4 text-[#8b1e2b]" />
                   <span>Two Emergency Contact Details (Mandatory)</span>
                 </div>
 
                 {/* Emergency Contact 1 */}
-                <div className="rounded-md border border-zinc-200 bg-white p-2.5">
-                  <span className="text-[11px] font-bold text-zinc-700 block mb-1.5">
+                <div className="rounded border border-[#cbd5e1] bg-white p-2.5">
+                  <span className="text-[11px] font-medium text-[#0f172a] block mb-1.5">
                     Emergency Contact 1
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div>
-                      <label className="block text-[10px] text-zinc-500 mb-0.5">Relation</label>
+                      <label className="block text-[10px] text-[#991b1b] mb-0.5">Relation</label>
                       <SearchableDropdown
                         size="sm"
                         value={formData.emergencyContacts[0]?.relation || "Father"}
@@ -1566,7 +1579,7 @@ export default function EmployeesView() {
                     </div>
 
                     <div>
-                      <label className="block text-[10px] text-zinc-500 mb-0.5">Contact Name</label>
+                      <label className="block text-[10px] text-[#991b1b] mb-0.5">Contact Name</label>
                       <input
                         type="text"
                         placeholder="e.g. Suresh Kumar"
@@ -1576,12 +1589,12 @@ export default function EmployeesView() {
                           updated[0] = { ...updated[0], name: e.target.value };
                           setFormData({ ...formData, emergencyContacts: updated });
                         }}
-                        className="w-full rounded border border-zinc-300 py-1 px-2 text-xs text-zinc-800"
+                        className="w-full rounded border border-[#cbd5e1] bg-white py-1 px-2 text-xs text-[#0f172a]"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[10px] text-zinc-500 mb-0.5">Mobile Number</label>
+                      <label className="block text-[10px] text-[#991b1b] mb-0.5">Mobile Number</label>
                       <input
                         type="tel"
                         placeholder="e.g. 9123456780"
@@ -1591,20 +1604,20 @@ export default function EmployeesView() {
                           updated[0] = { ...updated[0], mobile: e.target.value };
                           setFormData({ ...formData, emergencyContacts: updated });
                         }}
-                        className="w-full rounded border border-zinc-300 py-1 px-2 text-xs font-mono text-zinc-800"
+                        className="w-full rounded border border-[#cbd5e1] bg-white py-1 px-2 text-xs font-mono text-[#0f172a]"
                       />
                     </div>
                   </div>
                 </div>
 
                 {/* Emergency Contact 2 */}
-                <div className="rounded-md border border-zinc-200 bg-white p-2.5">
-                  <span className="text-[11px] font-bold text-zinc-700 block mb-1.5">
+                <div className="rounded border border-[#cbd5e1] bg-white p-2.5">
+                  <span className="text-[11px] font-medium text-[#0f172a] block mb-1.5">
                     Emergency Contact 2
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div>
-                      <label className="block text-[10px] text-zinc-500 mb-0.5">Relation</label>
+                      <label className="block text-[10px] text-[#991b1b] mb-0.5">Relation</label>
                       <SearchableDropdown
                         size="sm"
                         value={formData.emergencyContacts[1]?.relation || "Spouse"}
@@ -1619,7 +1632,7 @@ export default function EmployeesView() {
                     </div>
 
                     <div>
-                      <label className="block text-[10px] text-zinc-500 mb-0.5">Contact Name</label>
+                      <label className="block text-[10px] text-[#991b1b] mb-0.5">Contact Name</label>
                       <input
                         type="text"
                         placeholder="e.g. Sunita Devi"
@@ -1629,12 +1642,12 @@ export default function EmployeesView() {
                           updated[1] = { ...updated[1], name: e.target.value };
                           setFormData({ ...formData, emergencyContacts: updated });
                         }}
-                        className="w-full rounded border border-zinc-300 py-1 px-2 text-xs text-zinc-800"
+                        className="w-full rounded border border-[#cbd5e1] bg-white py-1 px-2 text-xs text-[#0f172a]"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[10px] text-zinc-500 mb-0.5">Mobile Number</label>
+                      <label className="block text-[10px] text-[#991b1b] mb-0.5">Mobile Number</label>
                       <input
                         type="tel"
                         placeholder="e.g. 9876543219"
@@ -1644,7 +1657,7 @@ export default function EmployeesView() {
                           updated[1] = { ...updated[1], mobile: e.target.value };
                           setFormData({ ...formData, emergencyContacts: updated });
                         }}
-                        className="w-full rounded border border-zinc-300 py-1 px-2 text-xs font-mono text-zinc-800"
+                        className="w-full rounded border border-[#cbd5e1] bg-white py-1 px-2 text-xs font-mono text-[#0f172a]"
                       />
                     </div>
                   </div>
@@ -1654,7 +1667,7 @@ export default function EmployeesView() {
               {/* Joining Date and Status */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  <label className="block text-xs font-medium text-[#991b1b] mb-1">
                     Joining Date
                   </label>
                   <CustomDateTimePicker
@@ -1667,7 +1680,7 @@ export default function EmployeesView() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  <label className="block text-xs font-medium text-[#991b1b] mb-1">
                     Employment Status
                   </label>
                   <SearchableDropdown
@@ -1685,64 +1698,75 @@ export default function EmployeesView() {
 
               {/* Upload Progress Indicator */}
               {uploadProgress && (
-                <div className="flex items-center gap-2 rounded-md bg-emerald-50 border border-emerald-200 p-2.5 text-xs text-emerald-800 animate-pulse">
-                  <RefreshCw className="h-4 w-4 animate-spin text-emerald-600" />
+                <div className="flex items-center gap-2 rounded-[3px] bg-[#ddf7ec] border border-[#99d8b5] p-2.5 text-xs text-[#0e6b4c]">
+                  <RefreshCw className="h-4 w-4 animate-spin text-[#2e6f52]" />
                   <span>{uploadProgress}</span>
                 </div>
               )}
 
               {/* Form Actions */}
-              <div className="flex items-center justify-end gap-2 border-t border-zinc-200 pt-3">
+              <div className="flex items-center justify-end gap-2 border-t border-[#cbd5e1] pt-3">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="rounded-md border border-zinc-200 px-3.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+                  className="rounded border border-[#cbd5e1] bg-[#f4f5f7] px-3.5 py-1.5 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex items-center gap-1.5 rounded-md bg-emerald-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer transition-colors shadow-xs"
+                  className="flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] px-4 py-1.5 text-xs font-medium text-white hover:bg-[#166534] disabled:opacity-50 cursor-pointer transition-colors shadow-xs"
                 >
                   {saving && <RefreshCw className="h-3.5 w-3.5 animate-spin" />}
                   <span>{modalMode === "add" ? "Save & Upload Employee" : "Save Changes"}</span>
                 </button>
               </div>
             </form>
+            </div>
           </div>
         </div>
       )}
 
       {/* Delete Confirmation Modal */}
       {employeeToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-          <div className="w-full max-w-sm rounded-xl border border-zinc-200 bg-white p-5 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#14345c]/35 backdrop-blur-xs p-4">
+          <div className="w-full max-w-sm rounded-[3px] border border-[#cbd5e1] bg-white shadow-xl overflow-hidden">
+            <div className="flex items-center justify-between border-b border-[#96410f] bg-[#b85418] text-white px-4 py-2.5">
+              <h3 className="text-xs font-medium text-white uppercase tracking-wider">Remove Employee</h3>
+              <button
+                onClick={() => setEmployeeToDelete(null)}
+                className="rounded p-1 text-white/85 hover:bg-white/15 hover:text-white cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <div className="p-5">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-red-50 text-red-600 border border-red-100 shrink-0">
+              <div className="flex h-9 w-9 items-center justify-center rounded-[3px] bg-[#f6dfe1] text-[#8b1e2b] border border-[#e2b4b4] shrink-0">
                 <Trash2 className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-zinc-900">Remove Employee</h3>
-                <p className="text-xs text-zinc-500">
-                  Are you sure you want to remove <span className="font-semibold text-zinc-800">{employeeToDelete.name}</span> (ID: <span className="font-mono">{employeeToDelete.employeeId}</span>)?
+                <p className="text-xs text-[#334155]">
+                  Are you sure you want to remove <span className="font-medium text-[#0f172a]">{employeeToDelete.name}</span> (ID: <span className="font-mono">{employeeToDelete.employeeId}</span>)?
                 </p>
               </div>
             </div>
 
-            <div className="mt-4 flex items-center justify-end gap-2 border-t border-zinc-100 pt-3">
+            <div className="mt-4 flex items-center justify-end gap-2 border-t border-[#dbe6f0] pt-3">
               <button
                 onClick={() => setEmployeeToDelete(null)}
-                className="rounded-md border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+                className="rounded border border-[#cbd5e1] bg-[#f4f5f7] px-3 py-1.5 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 onClick={handleConfirmDelete}
-                className="rounded-md bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 cursor-pointer transition-colors"
+                className="rounded border border-[#842d31] bg-[#a64449] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#8f383d] cursor-pointer transition-colors"
               >
                 Delete Record
               </button>
+            </div>
             </div>
           </div>
         </div>

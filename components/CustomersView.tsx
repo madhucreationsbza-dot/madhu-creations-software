@@ -322,27 +322,27 @@ export default function CustomersView() {
   });
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 md:h-full md:overflow-hidden bg-white select-none">
-      {/* Top Header Bar matching ProductsView */}
-      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+    <div className="flex-1 flex flex-col min-h-0 md:h-full md:overflow-hidden bg-[#f3f5f8] text-[#0f172a] select-none">
+      {/* Top Header Bar */}
+      <div className="border-b border-[#96410f] bg-[#b85418] text-white px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs text-zinc-500 mb-1">
+          <div className="flex items-center gap-2 text-xs text-white/85 mb-0.5">
             <span>Customer Manager</span>
-            <span className="text-zinc-300">/</span>
-            <span className="font-semibold text-zinc-800">Customers</span>
-            <span className="rounded border border-emerald-500/30 bg-emerald-50 px-1.5 py-0.2 text-[10px] font-mono font-medium text-emerald-700">
+            <span className="text-[#8ba9cc]">/</span>
+            <span className="font-medium text-white">Customers</span>
+            <span className="rounded border border-[#cbd5e1] bg-white/85 px-1.5 py-0.2 text-[10px] font-mono font-medium text-[#b85418]">
               {totalCount} Total
             </span>
           </div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-lg font-bold text-zinc-900 tracking-tight">Customers Directory</h1>
-            <span className="rounded-full bg-zinc-100 border border-zinc-200 px-2 py-0.5 text-[11px] font-mono font-semibold text-zinc-700">
+            <h1 className="text-lg font-medium text-white tracking-tight">Customers Directory</h1>
+            <span className="rounded border border-[#cbd5e1] bg-white/85 px-2 py-0.5 text-[11px] font-mono font-medium text-[#b85418]">
               {totalCount} {totalCount === 1 ? "customer" : "customers"}
             </span>
           </div>
         </div>
 
-        {/* Action Buttons matching ProductsView */}
+        {/* Action Buttons */}
         <div className="flex items-center gap-2">
           <button
             onClick={() => {
@@ -352,17 +352,17 @@ export default function CustomersView() {
               setToast({ type: "info", message: "Refreshed customers from server" });
             }}
             title="Refresh from Firebase"
-            className="flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 shadow-2xs transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-medium text-[#0f172a] hover:bg-[#f1f5f9] shadow-2xs transition-colors cursor-pointer"
           >
-            <RefreshCw className={`h-3.5 w-3.5 text-zinc-500 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`h-3.5 w-3.5 text-[#0f172a] ${loading ? "animate-spin" : ""}`} />
             <span className="hidden sm:inline">Refresh</span>
           </button>
 
-          {/* Bulk Upload Button matching ProductsView */}
+          {/* Bulk Upload Button */}
           {isEditable && (
             <button
               onClick={() => setIsBulkModalOpen(true)}
-              className="flex items-center gap-1.5 rounded-lg border border-emerald-600/30 bg-emerald-50 hover:bg-emerald-100 text-[#107548] px-3 py-1.5 text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 rounded border border-[#cbd5e1] bg-[#eef7fc] hover:bg-[#f1f5f9] text-[#b85418] px-3 py-1.5 text-xs font-medium shadow-2xs transition-colors cursor-pointer"
               title="Import customers in bulk from Excel or CSV"
             >
               <FileSpreadsheet className="h-3.5 w-3.5" />
@@ -370,11 +370,11 @@ export default function CustomersView() {
             </button>
           )}
 
-          {/* Add Customer Button matching ProductsView */}
+          {/* Add Customer Button */}
           {isEditable && (
             <button
               onClick={handleOpenAddModal}
-              className="flex items-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0e633d] px-3.5 py-1.5 text-xs font-medium text-white shadow-xs transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-3.5 py-1.5 text-xs font-medium text-white shadow-xs transition-colors cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Add Customer</span>
@@ -383,48 +383,48 @@ export default function CustomersView() {
         </div>
       </div>
 
-      {/* Table Toolbar matching ProductsView */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-4 py-2 bg-white text-xs">
+      {/* Table Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#cbd5e1] px-4 py-2 bg-[#f4f5f7] text-xs">
         <div className="flex items-center gap-2 flex-1 max-w-sm">
           <div className="relative w-full">
-            <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-zinc-400" />
+            <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#475569]" />
             <input
               type="text"
               placeholder="Search by customer name, code, mobile, city, or card..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-md border border-zinc-200 bg-zinc-50/70 pl-8 pr-3 py-1.5 text-xs text-zinc-800 focus:border-emerald-500 focus:bg-white focus:outline-hidden"
+              className="w-full rounded border border-[#cbd5e1] bg-white pl-8 pr-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
             />
           </div>
         </div>
 
-        <div className="flex items-center gap-3 text-xs text-zinc-500 font-mono">
-          <span>Limit: <strong className="text-zinc-800 font-semibold">{PAGE_SIZE} / page</strong></span>
-          <span className="text-zinc-300">|</span>
-          <span>Total Count: <strong className="text-emerald-700 font-semibold">{totalCount}</strong></span>
+        <div className="flex items-center gap-3 text-xs text-[#475569] font-mono">
+          <span>Limit: <strong className="text-[#0f172a] font-medium">{PAGE_SIZE} / page</strong></span>
+          <span className="text-[#b9cde2]">|</span>
+          <span>Total Count: <strong className="text-[#0e6b4c] font-medium">{totalCount}</strong></span>
         </div>
       </div>
 
-      {/* Customers Data Table matching ProductsView */}
-      <div className="flex-1 md:overflow-auto bg-white">
+      {/* Customers Data Table */}
+      <div className="flex-1 md:overflow-auto bg-[#f3f5f8] p-3 sm:p-4">
         {loading ? (
-          <div className="flex flex-col items-center justify-center h-64 gap-3 text-zinc-400">
-            <RefreshCw className="h-6 w-6 animate-spin text-emerald-600" />
+          <div className="flex flex-col items-center justify-center h-64 gap-3 text-[#475569] rounded-[3px] border border-[#cbd5e1] bg-white">
+            <RefreshCw className="h-6 w-6 animate-spin text-[#2e6f52]" />
             <span className="text-xs">Loading customers from Firestore (Limit 24)...</span>
           </div>
         ) : displayedCustomers.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-72 text-center p-6">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-400 mb-3 border border-zinc-200">
+          <div className="flex flex-col items-center justify-center h-72 text-center p-6 rounded-[3px] border border-[#cbd5e1] bg-white">
+            <div className="flex h-12 w-12 items-center justify-center rounded-[3px] bg-[#eef7fc] text-[#b85418] mb-3 border border-[#cbd5e1]">
               <Users className="h-6 w-6" />
             </div>
-            <h3 className="text-sm font-semibold text-zinc-800">No customers found</h3>
-            <p className="text-xs text-zinc-500 max-w-xs mt-1">
+            <h3 className="text-sm font-medium text-[#0f172a]">No customers found</h3>
+            <p className="text-xs text-[#475569] max-w-xs mt-1">
               {searchQuery ? "No customers match your search filter." : "Click 'Add Customer' above to create your first customer profile."}
             </p>
             {!searchQuery && (
               <button
                 onClick={handleOpenAddModal}
-                className="mt-4 flex items-center gap-1.5 rounded-lg bg-[#107548] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#0e633d] cursor-pointer"
+                className="mt-4 flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#166534] cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Add First Customer</span>
@@ -434,30 +434,30 @@ export default function CustomersView() {
         ) : (
           <>
           {/* Mobile Card View */}
-          <div className="md:hidden p-3 space-y-2.5 bg-zinc-50/40">
+          <div className="md:hidden space-y-2.5">
             {displayedCustomers.map((c) => (
-              <div key={c.id} className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-2xs space-y-2.5">
+              <div key={c.id} className="rounded-[3px] border border-[#cbd5e1] bg-white p-3.5 shadow-xs space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="h-9 w-9 rounded-full bg-zinc-100 border border-zinc-200 flex items-center justify-center text-zinc-700 font-bold text-xs uppercase shrink-0">
-                      {c.customerName ? c.customerName.charAt(0) : <Users className="h-4 w-4 text-zinc-400" />}
+                    <div className="h-9 w-9 rounded bg-[#eef7fc] border border-[#cbd5e1] flex items-center justify-center text-[#b85418] font-medium text-xs uppercase shrink-0">
+                      {c.customerName ? c.customerName.charAt(0) : <Users className="h-4 w-4 text-[#475569]" />}
                     </div>
                     <div className="min-w-0">
                       <button
                         type="button"
                         onClick={() => handleOpenEditModal(c)}
-                        className="text-sm font-semibold text-zinc-900 hover:text-emerald-700 truncate block text-left cursor-pointer"
+                        className="text-sm font-medium text-[#0f172a] hover:text-[#2e6f52] truncate block text-left cursor-pointer"
                       >
                         {c.customerName}
                       </button>
                       <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[10px] font-mono">
                         {c.customerCode && (
-                          <span className="rounded bg-zinc-100 px-1.5 py-0.2 border border-zinc-200 text-zinc-700 font-semibold">
+                          <span className="rounded bg-[#f4f5f7] px-1.5 py-0.2 border border-[#cbd5e1] text-[#334155] font-medium">
                             {c.customerCode}
                           </span>
                         )}
                         {c.cardNo && (
-                          <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold bg-emerald-50 border border-emerald-200/60 px-1.5 py-0.2 rounded">
+                          <span className="inline-flex items-center gap-1 text-[#b85418] font-medium bg-[#eef7fc] border border-[#cbd5e1] px-1.5 py-0.2 rounded">
                             <CreditCard className="h-2.5 w-2.5" />
                             {c.cardNo}
                           </span>
@@ -467,38 +467,38 @@ export default function CustomersView() {
                   </div>
                   <div className="flex flex-col items-end gap-1 shrink-0">
                     {c.inactive ? (
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-zinc-100 text-zinc-600 border border-zinc-200">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#f4f5f7] text-[#4d6278] border border-[#cbd5e1]">
                         Inactive
                       </span>
                     ) : (
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#ddf7ec] text-[#0e6b4c] border border-[#99d8b5]">
                         Active
                       </span>
                     )}
                     {c.stopCredit && (
-                      <span className="rounded bg-rose-50 text-rose-700 border border-rose-200 px-1 text-[9px] font-semibold">
+                      <span className="rounded bg-[#f6dfe1] text-[#8b1e2b] border border-[#e2b4b4] px-1 text-[9px] font-medium">
                         STOP CREDIT
                       </span>
                     )}
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-zinc-100">
+                <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-[#dbe6f0]">
                   <div>
-                    <span className="text-[10px] text-zinc-400 block">Contact & Location</span>
-                    <p className="font-mono text-zinc-800">{c.mobile || "—"}</p>
-                    <p className="text-[11px] text-zinc-500 truncate">{c.city || "—"} • {c.branch}</p>
+                    <span className="text-[10px] text-[#475569] block">Contact & Location</span>
+                    <p className="font-mono text-[#0f172a]">{c.mobile || "—"}</p>
+                    <p className="text-[11px] text-[#475569] truncate">{c.city || "—"} • {c.branch}</p>
                   </div>
                   <div className="text-right">
-                    <span className="text-[10px] text-zinc-400 block">Credit Balance / Limit</span>
-                    <p className="font-mono font-bold text-emerald-700">₹{(c.opCreditBalance || 0).toFixed(2)}</p>
-                    <p className="font-mono text-[10px] text-zinc-500">Limit: ₹{(c.creditLimit || 0).toLocaleString("en-IN")}</p>
+                    <span className="text-[10px] text-[#475569] block">Credit Balance / Limit</span>
+                    <p className="font-mono font-medium text-[#0e6b4c]">₹{(c.opCreditBalance || 0).toFixed(2)}</p>
+                    <p className="font-mono text-[10px] text-[#475569]">Limit: ₹{(c.creditLimit || 0).toLocaleString("en-IN")}</p>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-zinc-100">
-                  <span className="inline-flex items-center gap-1 rounded bg-zinc-100 text-zinc-700 px-1.5 py-0.5 text-[10px] font-medium">
-                    <Tag className="h-2.5 w-2.5 text-zinc-400" />
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#dbe6f0]">
+                  <span className="inline-flex items-center gap-1 rounded bg-[#e6e8fa] border border-[#c7cbe8] text-[#312e81] px-1.5 py-0.5 text-[10px] font-medium">
+                    <Tag className="h-2.5 w-2.5 text-[#5d42a3]" />
                     {c.group || "General Retail"}
                   </span>
                   {isEditable ? (
@@ -506,7 +506,7 @@ export default function CustomersView() {
                       <button
                         type="button"
                         onClick={() => handleOpenEditModal(c)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded border border-[#cbd5e1] bg-[#eef7fc] hover:bg-[#eef7fc] px-2.5 py-1 text-xs font-medium text-[#b85418] cursor-pointer"
                       >
                         <Edit3 className="h-3 w-3" />
                         <span>Edit</span>
@@ -514,97 +514,98 @@ export default function CustomersView() {
                       <button
                         type="button"
                         onClick={() => handleDeleteCustomer(c.id, c.customerName)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded border border-[#e2b4b4] bg-[#f6dfe1] hover:bg-[#f6dfe1] px-2.5 py-1 text-xs font-medium text-[#8b1e2b] cursor-pointer"
                       >
                         <Trash2 className="h-3 w-3" />
                         <span>Delete</span>
                       </button>
                     </div>
                   ) : (
-                    <span className="text-[10px] text-zinc-400">View only</span>
+                    <span className="text-[10px] text-[#475569]">View only</span>
                   )}
                 </div>
               </div>
             ))}
           </div>
 
-          <table className="hidden md:table w-full min-w-[1050px] text-left text-xs border-collapse">
-            <thead className="sticky top-0 bg-zinc-50 border-b border-zinc-200 text-zinc-500 font-medium whitespace-nowrap z-10">
+          <div className="hidden md:block rounded-[3px] border border-[#cbd5e1] bg-white overflow-x-auto shadow-xs">
+          <table className="w-full min-w-[1050px] text-left text-xs border-collapse">
+            <thead className="sticky top-0 bg-[#83c7ed] text-[#0f172a] border-b border-[#60acd6] text-[#113147] font-medium whitespace-nowrap z-10">
               <tr>
-                <th className="w-10 px-3 py-2 text-center border-r border-zinc-200/60">
-                  <input type="checkbox" className="rounded border-zinc-300 text-emerald-600 cursor-pointer" />
+                <th className="w-10 px-3 py-2 text-center border-r border-[#6eb8e1]">
+                  <input type="checkbox" className="rounded border-[#8ba9cc] text-[#2e6f52] cursor-pointer" />
                 </th>
-                <th className="w-12 px-2 py-2 text-center border-r border-zinc-200/60">
+                <th className="w-12 px-2 py-2 text-center border-r border-[#6eb8e1]">
                   media
                 </th>
-                <th className="px-3.5 py-2 font-mono text-[11px] border-r border-zinc-200/60 uppercase tracking-wider text-zinc-600">
-                  customer_name <span className="text-[10px] text-zinc-400 font-sans lowercase">string</span>
+                <th className="px-3.5 py-2 font-mono text-[11px] border-r border-[#6eb8e1] uppercase tracking-wider text-[#113147]">
+                  customer_name <span className="text-[10px] text-[#416a82] font-sans lowercase font-normal">string</span>
                 </th>
-                <th className="px-3.5 py-2 font-mono text-[11px] border-r border-zinc-200/60 uppercase tracking-wider text-zinc-600">
-                  mobile <span className="text-[10px] text-zinc-400 font-sans lowercase">phone</span>
+                <th className="px-3.5 py-2 font-mono text-[11px] border-r border-[#6eb8e1] uppercase tracking-wider text-[#113147]">
+                  mobile <span className="text-[10px] text-[#416a82] font-sans lowercase font-normal">phone</span>
                 </th>
-                <th className="px-3.5 py-2 font-mono text-[11px] border-r border-zinc-200/60 uppercase tracking-wider text-zinc-600">
-                  city <span className="text-[10px] text-zinc-400 font-sans lowercase">text</span>
+                <th className="px-3.5 py-2 font-mono text-[11px] border-r border-[#6eb8e1] uppercase tracking-wider text-[#113147]">
+                  city <span className="text-[10px] text-[#416a82] font-sans lowercase font-normal">text</span>
                 </th>
-                <th className="px-3.5 py-2 font-mono text-[11px] border-r border-zinc-200/60 uppercase tracking-wider text-zinc-600">
-                  branch <span className="text-[10px] text-zinc-400 font-sans lowercase">text</span>
+                <th className="px-3.5 py-2 font-mono text-[11px] border-r border-[#6eb8e1] uppercase tracking-wider text-[#113147]">
+                  branch <span className="text-[10px] text-[#416a82] font-sans lowercase font-normal">text</span>
                 </th>
-                <th className="px-3.5 py-2 font-mono text-[11px] border-r border-zinc-200/60 uppercase tracking-wider text-zinc-600">
-                  credit_balance <span className="text-[10px] text-zinc-400 font-sans lowercase">inr</span>
+                <th className="px-3.5 py-2 font-mono text-[11px] border-r border-[#6eb8e1] uppercase tracking-wider text-[#113147]">
+                  credit_balance <span className="text-[10px] text-[#416a82] font-sans lowercase font-normal">inr</span>
                 </th>
-                <th className="px-3.5 py-2 font-mono text-[11px] border-r border-zinc-200/60 uppercase tracking-wider text-zinc-600">
-                  credit_limit <span className="text-[10px] text-zinc-400 font-sans lowercase">inr</span>
+                <th className="px-3.5 py-2 font-mono text-[11px] border-r border-[#6eb8e1] uppercase tracking-wider text-[#113147]">
+                  credit_limit <span className="text-[10px] text-[#416a82] font-sans lowercase font-normal">inr</span>
                 </th>
-                <th className="px-3.5 py-2 font-mono text-[11px] border-r border-zinc-200/60 uppercase tracking-wider text-zinc-600">
-                  group <span className="text-[10px] text-zinc-400 font-sans lowercase">text</span>
+                <th className="px-3.5 py-2 font-mono text-[11px] border-r border-[#6eb8e1] uppercase tracking-wider text-[#113147]">
+                  group <span className="text-[10px] text-[#416a82] font-sans lowercase font-normal">text</span>
                 </th>
-                <th className="px-3.5 py-2 font-mono text-[11px] border-r border-zinc-200/60 uppercase tracking-wider text-zinc-600">
-                  status <span className="text-[10px] text-zinc-400 font-sans lowercase">text</span>
+                <th className="px-3.5 py-2 font-mono text-[11px] border-r border-[#6eb8e1] uppercase tracking-wider text-[#113147]">
+                  status <span className="text-[10px] text-[#416a82] font-sans lowercase font-normal">text</span>
                 </th>
-                <th className="px-3.5 py-2 font-mono text-[11px] text-right uppercase tracking-wider text-zinc-600">
+                <th className="px-3.5 py-2 font-mono text-[11px] text-right uppercase tracking-wider text-[#113147]">
                   actions
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100 font-mono text-[11px] text-zinc-700">
-              {displayedCustomers.map((c) => (
-                <tr key={c.id} className="hover:bg-zinc-50/80 transition-colors">
-                  <td className="px-3 py-2 text-center border-r border-zinc-200/60">
-                    <input type="checkbox" className="rounded border-zinc-300 text-emerald-600 cursor-pointer" />
+            <tbody className="divide-y divide-[#dbe6f0] font-mono text-[11px] text-[#334155]">
+              {displayedCustomers.map((c, idx) => (
+                <tr key={c.id} className={`${idx % 2 === 0 ? "bg-white" : "bg-[#f7fbfe]"} hover:bg-[#eef7fc] transition-colors`}>
+                  <td className="px-3 py-2 text-center border-r border-[#dbe6f0]">
+                    <input type="checkbox" className="rounded border-[#cbd5e1] text-[#2e6f52] cursor-pointer" />
                   </td>
 
                   {/* Card Avatar / Icon Slot */}
-                  <td className="px-2 py-1.5 border-r border-zinc-200/60 text-center">
-                    <div className="h-8 w-8 rounded bg-zinc-100 border border-zinc-200 mx-auto flex items-center justify-center text-zinc-600 font-bold font-sans text-xs uppercase shadow-2xs">
-                      {c.customerName ? c.customerName.charAt(0) : <Users className="h-4 w-4 text-zinc-400" />}
+                  <td className="px-2 py-1.5 border-r border-[#dbe6f0] text-center">
+                    <div className="h-8 w-8 rounded bg-[#eef7fc] border border-[#cbd5e1] mx-auto flex items-center justify-center text-[#b85418] font-medium font-sans text-xs uppercase">
+                      {c.customerName ? c.customerName.charAt(0) : <Users className="h-4 w-4 text-[#475569]" />}
                     </div>
                   </td>
 
                   {/* Customer Name, Code & Card */}
-                  <td className="px-3.5 py-2 border-r border-zinc-200/60 font-sans font-medium text-zinc-900">
+                  <td className="px-3.5 py-2 border-r border-[#dbe6f0] font-sans font-medium text-[#0f172a]">
                     <div className="flex flex-col">
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => handleOpenEditModal(c)}
-                          className="font-semibold text-zinc-900 hover:text-emerald-700 transition-colors text-left cursor-pointer"
+                          className="font-medium text-[#0f172a] hover:text-[#2e6f52] transition-colors text-left cursor-pointer"
                         >
                           {c.customerName}
                         </button>
                         {c.stopCredit && (
-                          <span className="rounded bg-rose-50 text-rose-700 border border-rose-200 px-1 text-[9px] font-semibold">
+                          <span className="rounded bg-[#f6dfe1] text-[#8b1e2b] border border-[#e2b4b4] px-1 text-[9px] font-medium">
                             STOP CREDIT
                           </span>
                         )}
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[10px] font-mono">
                         {c.customerCode && (
-                          <span className="rounded bg-zinc-100 px-1.5 py-0.2 border border-zinc-200 text-zinc-700 font-semibold">
+                          <span className="rounded bg-[#f4f5f7] px-1.5 py-0.2 border border-[#cbd5e1] text-[#334155] font-medium">
                             {c.customerCode}
                           </span>
                         )}
                         {c.cardNo && (
-                          <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold bg-emerald-50 border border-emerald-200/60 px-1.5 py-0.2 rounded tracking-wider">
+                          <span className="inline-flex items-center gap-1 text-[#b85418] font-medium bg-[#eef7fc] border border-[#cbd5e1] px-1.5 py-0.2 rounded tracking-wider">
                             <CreditCard className="h-2.5 w-2.5" />
                             <span>{c.cardNo}</span>
                           </span>
@@ -614,56 +615,56 @@ export default function CustomersView() {
                   </td>
 
                   {/* Mobile */}
-                  <td className="px-3.5 py-2 border-r border-zinc-200/60 font-mono text-zinc-700">
+                  <td className="px-3.5 py-2 border-r border-[#dbe6f0] font-mono text-[#334155]">
                     <span className="flex items-center gap-1">
-                      <Phone className="h-3 w-3 text-zinc-400" />
+                      <Phone className="h-3 w-3 text-[#475569]" />
                       <span>{c.mobile || "—"}</span>
                     </span>
                   </td>
 
                   {/* City */}
-                  <td className="px-3.5 py-2 border-r border-zinc-200/60 font-sans text-zinc-700">
-                    <span className="inline-flex items-center gap-1 rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] text-zinc-700">
-                      <MapPin className="h-3 w-3 text-zinc-400" />
+                  <td className="px-3.5 py-2 border-r border-[#dbe6f0] font-sans text-[#0f172a]">
+                    <span className="inline-flex items-center gap-1 rounded bg-[#fcf3cf] border border-[#e7ce7e] px-1.5 py-0.5 text-[10px] text-[#78350f]">
+                      <MapPin className="h-3 w-3 text-[#946a1c]" />
                       <span>{c.city || "—"}</span>
                     </span>
                   </td>
 
                   {/* Branch */}
-                  <td className="px-3.5 py-2 border-r border-zinc-200/60 font-sans text-zinc-700 text-[11px]">
+                  <td className="px-3.5 py-2 border-r border-[#dbe6f0] font-sans text-[#334155] text-[11px]">
                     <span className="truncate max-w-[130px] block" title={c.branch}>
                       {c.branch}
                     </span>
                   </td>
 
                   {/* Credit Balance */}
-                  <td className="px-3.5 py-2 border-r border-zinc-200/60 font-mono text-zinc-900">
-                    <span className="font-semibold text-emerald-700">
+                  <td className="px-3.5 py-2 border-r border-[#dbe6f0] font-mono text-[#0f172a]">
+                    <span className="font-medium text-[#0e6b4c]">
                       ₹{(c.opCreditBalance || 0).toFixed(2)}
                     </span>
                   </td>
 
                   {/* Credit Limit */}
-                  <td className="px-3.5 py-2 border-r border-zinc-200/60 font-mono text-zinc-600">
+                  <td className="px-3.5 py-2 border-r border-[#dbe6f0] font-mono text-[#475569]">
                     ₹{(c.creditLimit || 0).toLocaleString("en-IN")}
                   </td>
 
                   {/* Group */}
-                  <td className="px-3.5 py-2 border-r border-zinc-200/60 font-sans">
-                    <span className="inline-flex items-center gap-1 rounded bg-zinc-100 text-zinc-700 px-1.5 py-0.5 text-[10px] font-medium">
-                      <Tag className="h-2.5 w-2.5 text-zinc-400" />
+                  <td className="px-3.5 py-2 border-r border-[#dbe6f0] font-sans">
+                    <span className="inline-flex items-center gap-1 rounded bg-[#e6e8fa] border border-[#c7cbe8] text-[#312e81] px-1.5 py-0.5 text-[10px] font-medium">
+                      <Tag className="h-2.5 w-2.5 text-[#5d42a3]" />
                       <span>{c.group || "General Retail"}</span>
                     </span>
                   </td>
 
                   {/* Status */}
-                  <td className="px-3.5 py-2 border-r border-zinc-200/60">
+                  <td className="px-3.5 py-2 border-r border-[#dbe6f0]">
                     {c.inactive ? (
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-sans font-medium bg-zinc-100 text-zinc-600 border border-zinc-200">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-sans font-medium bg-[#f4f5f7] text-[#4d6278] border border-[#cbd5e1]">
                         Inactive
                       </span>
                     ) : (
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-sans font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-sans font-medium bg-[#ddf7ec] text-[#0e6b4c] border border-[#99d8b5]">
                         Active
                       </span>
                     )}
@@ -675,39 +676,40 @@ export default function CustomersView() {
                       <div className="flex items-center justify-end gap-1 font-sans">
                         <button
                           onClick={() => handleOpenEditModal(c)}
-                          className="rounded p-1 text-zinc-400 hover:text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer"
+                          className="rounded p-1 text-[#475569] hover:text-[#b85418] hover:bg-[#eef7fc] transition-colors cursor-pointer"
                           title="Edit customer details"
                         >
                           <Edit3 className="h-3.5 w-3.5" />
                         </button>
                         <button
                           onClick={() => handleDeleteCustomer(c.id, c.customerName)}
-                          className="rounded p-1 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                          className="rounded p-1 text-[#475569] hover:text-[#8b1e2b] hover:bg-[#f6dfe1] transition-colors cursor-pointer"
                           title="Delete customer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     ) : (
-                      <span className="text-[10px] font-sans text-zinc-400">View only</span>
+                      <span className="text-[10px] font-sans text-[#475569]">View only</span>
                     )}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+          </div>
           </>
         )}
       </div>
 
-      {/* Pagination Footer matching ProductsView */}
-      <div className="border-t border-zinc-200 px-4 py-2 bg-zinc-50 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 font-mono">
+      {/* Pagination Footer */}
+      <div className="border-t border-[#cbd5e1] px-4 py-2 bg-[#f4f5f7] flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569] font-mono">
         <div className="flex items-center gap-3">
           <span>Page {currentPage} of {totalPages}</span>
-          <span className="text-zinc-300">|</span>
+          <span className="text-[#b9cde2]">|</span>
           <span>{PAGE_SIZE} rows / page</span>
-          <span className="text-zinc-300">|</span>
-          <span className="text-emerald-700 font-semibold">{totalCount} total customers</span>
+          <span className="text-[#b9cde2]">|</span>
+          <span className="text-[#0e6b4c] font-medium">{totalCount} total customers</span>
         </div>
 
         {/* Page navigation controls */}
@@ -715,20 +717,20 @@ export default function CustomersView() {
           <button
             onClick={() => handlePageChange(currentPage - 1)}
             disabled={currentPage <= 1 || loading}
-            className="flex items-center gap-1 rounded border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            className="flex items-center gap-1 rounded border border-[#cbd5e1] bg-white px-2.5 py-1 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
           >
             <ChevronLeft className="h-3.5 w-3.5" />
             <span>Prev</span>
           </button>
           
-          <span className="px-2 py-1 text-xs font-mono font-medium text-zinc-800">
+          <span className="px-2 py-1 text-xs font-mono font-medium text-[#0f172a]">
             {currentPage} / {totalPages}
           </span>
 
           <button
             onClick={() => handlePageChange(currentPage + 1)}
             disabled={currentPage >= totalPages || loading}
-            className="flex items-center gap-1 rounded border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            className="flex items-center gap-1 rounded border border-[#cbd5e1] bg-white px-2.5 py-1 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
           >
             <span>Next</span>
             <ChevronRight className="h-3.5 w-3.5" />

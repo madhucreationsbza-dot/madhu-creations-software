@@ -1,19 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Sora } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/components/AuthContext";
 import { PwaProvider } from "@/components/PwaContext";
 import AppShell from "@/components/AppShell";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const sora = Sora({
+  variable: "--font-sora",
   subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+  weight: ["400", "500"],
 });
 
 export const metadata: Metadata = {
@@ -42,7 +38,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#107548",
+  themeColor: "#b85418",
   width: "device-width",
   initialScale: 1,
 };
@@ -55,13 +51,13 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${sora.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-white text-zinc-900 font-sans">
+      <body className={`${sora.className} ${sora.variable} min-h-full flex flex-col bg-[#f3f5f8] text-[#0f172a] font-sans font-normal`}>
         <PwaProvider>
           <Suspense
             fallback={
-              <div className="flex min-h-screen items-center justify-center bg-white text-xs text-zinc-400 font-mono">
+              <div className="flex min-h-screen items-center justify-center bg-[#f3f5f8] text-xs text-[#475569]">
                 Loading...
               </div>
             }

@@ -50,7 +50,7 @@ export default function BarcodeStickerPreview({
     const saleDisplay = formatPriceValue(config.salePrice);
 
     return (
-      <div className="w-full rounded-lg border border-zinc-300 bg-white px-4 py-3 text-center shadow-2xs text-zinc-950 font-sans">
+      <div className="barcode-sticker-preview w-full rounded-[3px] border border-zinc-300 bg-white px-4 py-3 text-center shadow-2xs text-zinc-950 font-sans">
         {/* Row 1: Centered ITEM + spaced Store Initials */}
         <div className="flex items-center justify-center gap-4 text-[11px] font-extrabold leading-tight uppercase">
           <span className="truncate">
@@ -168,7 +168,7 @@ export default function BarcodeStickerPreview({
   ].filter(Boolean);
 
   return (
-    <div className="w-full rounded-lg bg-white px-2.5 py-2 flex flex-col items-center justify-center text-center shadow-2xs border border-dashed border-zinc-300">
+    <div className="barcode-sticker-preview w-full rounded-[3px] bg-white px-2.5 py-2 flex flex-col items-center justify-center text-center shadow-2xs border border-dashed border-zinc-300">
       {config.showBusinessName && (
         <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#107548] truncate max-w-full">
           {config.businessName}

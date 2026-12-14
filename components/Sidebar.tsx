@@ -245,7 +245,7 @@ function SidebarHoverPopover({
         maxHeight: "calc(100vh - 16px)",
         visibility: "hidden",
       }}
-      className="z-[200] overflow-y-auto overflow-x-visible rounded-xl border border-zinc-200 bg-white shadow-xl ring-1 ring-black/5 text-xs select-none"
+      className="z-[200] overflow-y-auto overflow-x-visible rounded-[3px] border border-[#cbd5e1] bg-white shadow-xl text-xs select-none"
     >
       {children}
     </div>,
@@ -265,8 +265,8 @@ function DragHandle({ handleProps }: { handleProps: DragHandleProps | null }) {
         e.stopPropagation();
       }}
       title="Drag to reorder"
-      className={`inline-flex items-center justify-center rounded p-0.5 text-zinc-400 hover:text-emerald-700 hover:bg-emerald-50 transition-colors shrink-0 ${
-        handleProps.isDragging ? "cursor-grabbing text-emerald-700" : "cursor-grab"
+      className={`inline-flex items-center justify-center rounded-[3px] p-0.5 text-[#64748b] hover:text-[#0f172a] hover:bg-[#eef7fc] transition-colors shrink-0 ${
+        handleProps.isDragging ? "cursor-grabbing text-[#0f172a]" : "cursor-grab"
       }`}
     >
       <GripVertical className="h-3.5 w-3.5" />
@@ -276,7 +276,7 @@ function DragHandle({ handleProps }: { handleProps: DragHandleProps | null }) {
 
 function ShortcutBadge({ keys }: { keys: string }) {
   return (
-    <kbd className="ml-auto shrink-0 rounded border border-zinc-200/80 bg-zinc-50 px-1 py-0.5 text-[9px] font-mono font-medium text-zinc-400">
+    <kbd className="ml-auto shrink-0 rounded-[3px] border border-[#cbd5e1] bg-[#f8fafc] px-1 py-0.5 text-[9px] font-mono font-medium text-[#475569]">
       {keys}
     </kbd>
   );
@@ -613,22 +613,22 @@ export default function Sidebar() {
     dragHandleProps: DragHandleProps | null,
     isDragging: boolean
   ) => {
-    const dragBorder = isDragging ? "bg-emerald-50/50" : "";
+    const dragBorder = isDragging ? "bg-[#eef7fc]" : "";
+    const activeSubCls = "bg-[#eef7fc] text-[#0f172a] border border-[#83c7ed] font-medium";
+    const idleSubCls = "text-[#334155] hover:bg-[#f1f5f9] hover:text-[#0f172a] border border-transparent";
     switch (subId) {
       case "products": {
         const productsActive = isActive("/products") && !isActive("/products/barcode");
         return (
-          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+          <div className={`flex items-center gap-1 rounded ${dragBorder}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/products"
-              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
-                productsActive
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2 rounded px-2 py-1.5 cursor-pointer transition-colors ${
+                productsActive ? activeSubCls : idleSubCls
               }`}
             >
-              <Boxes className={`h-3.5 w-3.5 shrink-0 ${productsActive ? "text-zinc-900" : "text-zinc-400"}`} />
+              <Boxes className={`h-3.5 w-3.5 shrink-0 ${productsActive ? "text-[#1e5cb3]" : "text-[#4f77a3]"}`} />
               <span>Products</span>
               <ShortcutBadge keys="Alt+M" />
             </Link>
@@ -637,17 +637,15 @@ export default function Sidebar() {
       }
       case "categories":
         return (
-          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+          <div className={`flex items-center gap-1 rounded ${dragBorder}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/categories"
-              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
-                isActive("/categories")
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2 rounded px-2 py-1.5 cursor-pointer transition-colors ${
+                isActive("/categories") ? activeSubCls : idleSubCls
               }`}
             >
-              <FolderTree className={`h-3.5 w-3.5 shrink-0 ${isActive("/categories") ? "text-zinc-900" : "text-zinc-400"}`} />
+              <FolderTree className={`h-3.5 w-3.5 shrink-0 ${isActive("/categories") ? "text-[#785415]" : "text-[#947233]"}`} />
               <span>Categories</span>
               <ShortcutBadge keys="Alt+K" />
             </Link>
@@ -655,17 +653,15 @@ export default function Sidebar() {
         );
       case "brands":
         return (
-          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+          <div className={`flex items-center gap-1 rounded ${dragBorder}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/brands"
-              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
-                isActive("/brands")
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2 rounded px-2 py-1.5 cursor-pointer transition-colors ${
+                isActive("/brands") ? activeSubCls : idleSubCls
               }`}
             >
-              <Award className={`h-3.5 w-3.5 shrink-0 ${isActive("/brands") ? "text-zinc-900" : "text-zinc-400"}`} />
+              <Award className={`h-3.5 w-3.5 shrink-0 ${isActive("/brands") ? "text-[#4d358a]" : "text-[#6b55a3]"}`} />
               <span>Brands</span>
               <ShortcutBadge keys="Alt+G" />
             </Link>
@@ -673,17 +669,15 @@ export default function Sidebar() {
         );
       case "variants":
         return (
-          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+          <div className={`flex items-center gap-1 rounded ${dragBorder}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/variants"
-              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
-                isActive("/variants")
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2 rounded px-2 py-1.5 cursor-pointer transition-colors ${
+                isActive("/variants") ? activeSubCls : idleSubCls
               }`}
             >
-              <SlidersHorizontal className={`h-3.5 w-3.5 shrink-0 ${isActive("/variants") ? "text-zinc-900" : "text-zinc-400"}`} />
+              <SlidersHorizontal className={`h-3.5 w-3.5 shrink-0 ${isActive("/variants") ? "text-[#145561]" : "text-[#3d7b87]"}`} />
               <span>Variants</span>
               <ShortcutBadge keys="Alt+V" />
             </Link>
@@ -691,17 +685,15 @@ export default function Sidebar() {
         );
       case "inventory":
         return (
-          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+          <div className={`flex items-center gap-1 rounded ${dragBorder}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/inventory"
-              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
-                isActive("/inventory")
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2 rounded px-2 py-1.5 cursor-pointer transition-colors ${
+                isActive("/inventory") ? activeSubCls : idleSubCls
               }`}
             >
-              <Warehouse className={`h-3.5 w-3.5 shrink-0 ${isActive("/inventory") ? "text-zinc-900" : "text-zinc-400"}`} />
+              <Warehouse className={`h-3.5 w-3.5 shrink-0 ${isActive("/inventory") ? "text-[#1e5cb3]" : "text-[#4f77a3]"}`} />
               <span>Inventory Stock</span>
               <ShortcutBadge keys="Alt+I" />
             </Link>
@@ -709,68 +701,60 @@ export default function Sidebar() {
         );
       case "store_room":
         return (
-          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+          <div className={`flex items-center gap-1 rounded ${dragBorder}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/store-room"
-              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
-                isActive("/store-room")
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2 rounded px-2 py-1.5 cursor-pointer transition-colors ${
+                isActive("/store-room") ? activeSubCls : idleSubCls
               }`}
             >
-              <Store className={`h-3.5 w-3.5 shrink-0 ${isActive("/store-room") ? "text-zinc-900" : "text-zinc-400"}`} />
+              <Store className={`h-3.5 w-3.5 shrink-0 ${isActive("/store-room") ? "text-[#1e663d]" : "text-[#458560]"}`} />
               <span>Store Room</span>
             </Link>
           </div>
         );
       case "store_requests":
         return (
-          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+          <div className={`flex items-center gap-1 rounded ${dragBorder}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/store-requests"
-              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
-                isActive("/store-requests")
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2 rounded px-2 py-1.5 cursor-pointer transition-colors ${
+                isActive("/store-requests") ? activeSubCls : idleSubCls
               }`}
             >
-              <Inbox className={`h-3.5 w-3.5 shrink-0 ${isActive("/store-requests") ? "text-zinc-900" : "text-zinc-400"}`} />
+              <Inbox className={`h-3.5 w-3.5 shrink-0 ${isActive("/store-requests") ? "text-[#785415]" : "text-[#947233]"}`} />
               <span>Store Requests</span>
             </Link>
           </div>
         );
       case "stock_transfer":
         return (
-          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+          <div className={`flex items-center gap-1 rounded ${dragBorder}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/stock-transfer"
-              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
-                isActive("/stock-transfer")
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2 rounded px-2 py-1.5 cursor-pointer transition-colors ${
+                isActive("/stock-transfer") ? activeSubCls : idleSubCls
               }`}
             >
-              <Truck className={`h-3.5 w-3.5 shrink-0 ${isActive("/stock-transfer") ? "text-zinc-900" : "text-zinc-400"}`} />
+              <Truck className={`h-3.5 w-3.5 shrink-0 ${isActive("/stock-transfer") ? "text-[#145561]" : "text-[#3d7b87]"}`} />
               <span>Stock Transfer</span>
             </Link>
           </div>
         );
       case "discounts_all":
         return (
-          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+          <div className={`flex items-center gap-1 rounded ${dragBorder}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/discounts"
-              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
-                pathname === "/discounts"
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2 rounded px-2 py-1.5 cursor-pointer transition-colors ${
+                pathname === "/discounts" ? activeSubCls : idleSubCls
               }`}
             >
-              <Percent className={`h-3.5 w-3.5 shrink-0 ${pathname === "/discounts" ? "text-zinc-900" : "text-zinc-400"}`} />
+              <Percent className={`h-3.5 w-3.5 shrink-0 ${pathname === "/discounts" ? "text-[#4d358a]" : "text-[#6b55a3]"}`} />
               <span>All Discounts</span>
               <ShortcutBadge keys="Alt+D" />
             </Link>
@@ -778,68 +762,60 @@ export default function Sidebar() {
         );
       case "discounts_order":
         return (
-          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+          <div className={`flex items-center gap-1 rounded ${dragBorder}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/discounts/order"
-              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
-                isActive("/discounts/order")
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2 rounded px-2 py-1.5 cursor-pointer transition-colors ${
+                isActive("/discounts/order") ? activeSubCls : idleSubCls
               }`}
             >
-              <ShoppingCart className={`h-3.5 w-3.5 shrink-0 ${isActive("/discounts/order") ? "text-blue-700" : "text-zinc-400"}`} />
+              <ShoppingCart className={`h-3.5 w-3.5 shrink-0 ${isActive("/discounts/order") ? "text-[#1e5cb3]" : "text-[#4f77a3]"}`} />
               <span>Order Discounts</span>
             </Link>
           </div>
         );
       case "discounts_product":
         return (
-          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+          <div className={`flex items-center gap-1 rounded ${dragBorder}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/discounts/product"
-              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
-                isActive("/discounts/product")
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2 rounded px-2 py-1.5 cursor-pointer transition-colors ${
+                isActive("/discounts/product") ? activeSubCls : idleSubCls
               }`}
             >
-              <Boxes className={`h-3.5 w-3.5 shrink-0 ${isActive("/discounts/product") ? "text-amber-700" : "text-zinc-400"}`} />
+              <Boxes className={`h-3.5 w-3.5 shrink-0 ${isActive("/discounts/product") ? "text-[#785415]" : "text-[#947233]"}`} />
               <span>Product Discounts</span>
             </Link>
           </div>
         );
       case "discounts_customer":
         return (
-          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+          <div className={`flex items-center gap-1 rounded ${dragBorder}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/discounts/customer"
-              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
-                isActive("/discounts/customer")
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2 rounded px-2 py-1.5 cursor-pointer transition-colors ${
+                isActive("/discounts/customer") ? activeSubCls : idleSubCls
               }`}
             >
-              <Users className={`h-3.5 w-3.5 shrink-0 ${isActive("/discounts/customer") ? "text-purple-700" : "text-zinc-400"}`} />
+              <Users className={`h-3.5 w-3.5 shrink-0 ${isActive("/discounts/customer") ? "text-[#4d358a]" : "text-[#6b55a3]"}`} />
               <span>Customer Discounts</span>
             </Link>
           </div>
         );
       case "employees":
         return (
-          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+          <div className={`flex items-center gap-1 rounded ${dragBorder}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/employees"
-              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
-                pathname === "/employees"
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2 rounded px-2 py-1.5 cursor-pointer transition-colors ${
+                pathname === "/employees" ? activeSubCls : idleSubCls
               }`}
             >
-              <Users className={`h-3.5 w-3.5 shrink-0 ${pathname === "/employees" ? "text-zinc-900" : "text-zinc-400"}`} />
+              <Users className={`h-3.5 w-3.5 shrink-0 ${pathname === "/employees" ? "text-[#1e5cb3]" : "text-[#4f77a3]"}`} />
               <span>Employees</span>
               <ShortcutBadge keys="Alt+E" />
             </Link>
@@ -847,68 +823,60 @@ export default function Sidebar() {
         );
       case "employee_id_cards":
         return (
-          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+          <div className={`flex items-center gap-1 rounded ${dragBorder}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/employees/id-cards"
-              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
-                isActive("/employees/id-cards")
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2 rounded px-2 py-1.5 cursor-pointer transition-colors ${
+                isActive("/employees/id-cards") ? activeSubCls : idleSubCls
               }`}
             >
-              <CreditCard className={`h-3.5 w-3.5 shrink-0 ${isActive("/employees/id-cards") ? "text-emerald-700" : "text-zinc-400"}`} />
+              <CreditCard className={`h-3.5 w-3.5 shrink-0 ${isActive("/employees/id-cards") ? "text-[#1e663d]" : "text-[#458560]"}`} />
               <span>ID Cards</span>
             </Link>
           </div>
         );
       case "employee_attendance":
         return (
-          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+          <div className={`flex items-center gap-1 rounded ${dragBorder}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/employees/attendance"
-              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
-                isActive("/employees/attendance")
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2 rounded px-2 py-1.5 cursor-pointer transition-colors ${
+                isActive("/employees/attendance") ? activeSubCls : idleSubCls
               }`}
             >
-              <Calendar className={`h-3.5 w-3.5 shrink-0 ${isActive("/employees/attendance") ? "text-blue-700" : "text-zinc-400"}`} />
+              <Calendar className={`h-3.5 w-3.5 shrink-0 ${isActive("/employees/attendance") ? "text-[#1e5cb3]" : "text-[#4f77a3]"}`} />
               <span>Attendance</span>
             </Link>
           </div>
         );
       case "employee_scan":
         return (
-          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+          <div className={`flex items-center gap-1 rounded ${dragBorder}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/employees/scan"
-              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
-                isActive("/employees/scan")
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2 rounded px-2 py-1.5 cursor-pointer transition-colors ${
+                isActive("/employees/scan") ? activeSubCls : idleSubCls
               }`}
             >
-              <QrCode className={`h-3.5 w-3.5 shrink-0 ${isActive("/employees/scan") ? "text-emerald-700" : "text-zinc-400"}`} />
+              <QrCode className={`h-3.5 w-3.5 shrink-0 ${isActive("/employees/scan") ? "text-[#1e663d]" : "text-[#458560]"}`} />
               <span>Scan Attendance</span>
             </Link>
           </div>
         );
       case "pos":
         return (
-          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+          <div className={`flex items-center gap-1 rounded ${dragBorder}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/pos"
-              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
-                isActive("/pos")
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2 rounded px-2 py-1.5 cursor-pointer transition-colors ${
+                isActive("/pos") ? activeSubCls : idleSubCls
               }`}
             >
-              <ShoppingCart className={`h-3.5 w-3.5 shrink-0 ${isActive("/pos") ? "text-emerald-700" : "text-zinc-400"}`} />
+              <ShoppingCart className={`h-3.5 w-3.5 shrink-0 ${isActive("/pos") ? "text-[#1e663d]" : "text-[#458560]"}`} />
               <span>POS Terminal</span>
               <ShortcutBadge keys="Alt+O" />
             </Link>
@@ -916,17 +884,15 @@ export default function Sidebar() {
         );
       case "sales":
         return (
-          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+          <div className={`flex items-center gap-1 rounded ${dragBorder}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/sales"
-              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
-                pathname === "/sales" || isActive("/orders")
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2 rounded px-2 py-1.5 cursor-pointer transition-colors ${
+                pathname === "/sales" || isActive("/orders") ? activeSubCls : idleSubCls
               }`}
             >
-              <Receipt className={`h-3.5 w-3.5 shrink-0 ${pathname === "/sales" || isActive("/orders") ? "text-emerald-700" : "text-zinc-400"}`} />
+              <Receipt className={`h-3.5 w-3.5 shrink-0 ${pathname === "/sales" || isActive("/orders") ? "text-[#1e5cb3]" : "text-[#4f77a3]"}`} />
               <span>Sales &amp; Invoices</span>
               <ShortcutBadge keys="Alt+S" />
             </Link>
@@ -934,34 +900,30 @@ export default function Sidebar() {
         );
       case "employee_sales":
         return (
-          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+          <div className={`flex items-center gap-1 rounded ${dragBorder}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/sales/employee-sales"
-              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
-                isActive("/sales/employee-sales")
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2 rounded px-2 py-1.5 cursor-pointer transition-colors ${
+                isActive("/sales/employee-sales") ? activeSubCls : idleSubCls
               }`}
             >
-              <Award className={`h-3.5 w-3.5 shrink-0 ${isActive("/sales/employee-sales") ? "text-purple-700" : "text-zinc-400"}`} />
+              <Award className={`h-3.5 w-3.5 shrink-0 ${isActive("/sales/employee-sales") ? "text-[#4d358a]" : "text-[#6b55a3]"}`} />
               <span>Employee Sales</span>
             </Link>
           </div>
         );
       case "returns":
         return (
-          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+          <div className={`flex items-center gap-1 rounded ${dragBorder}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/returns"
-              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
-                pathname === "/returns"
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2 rounded px-2 py-1.5 cursor-pointer transition-colors ${
+                pathname === "/returns" ? activeSubCls : idleSubCls
               }`}
             >
-              <RotateCcw className={`h-3.5 w-3.5 shrink-0 ${pathname === "/returns" ? "text-amber-700" : "text-zinc-400"}`} />
+              <RotateCcw className={`h-3.5 w-3.5 shrink-0 ${pathname === "/returns" ? "text-[#785415]" : "text-[#947233]"}`} />
               <span>Returns</span>
               <ShortcutBadge keys="Alt+R" />
             </Link>
@@ -969,17 +931,15 @@ export default function Sidebar() {
         );
       case "exchanges":
         return (
-          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+          <div className={`flex items-center gap-1 rounded ${dragBorder}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/exchanges"
-              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
-                isActive("/exchanges")
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2 rounded px-2 py-1.5 cursor-pointer transition-colors ${
+                isActive("/exchanges") ? activeSubCls : idleSubCls
               }`}
             >
-              <ArrowLeftRight className={`h-3.5 w-3.5 shrink-0 ${isActive("/exchanges") ? "text-blue-700" : "text-zinc-400"}`} />
+              <ArrowLeftRight className={`h-3.5 w-3.5 shrink-0 ${isActive("/exchanges") ? "text-[#1e5cb3]" : "text-[#4f77a3]"}`} />
               <span>Exchanges</span>
               <ShortcutBadge keys="Alt+X" />
             </Link>
@@ -987,17 +947,15 @@ export default function Sidebar() {
         );
       case "return_exchange_report":
         return (
-          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+          <div className={`flex items-center gap-1 rounded ${dragBorder}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/returns/report"
-              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
-                isActive("/returns/report")
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2 rounded px-2 py-1.5 cursor-pointer transition-colors ${
+                isActive("/returns/report") ? activeSubCls : idleSubCls
               }`}
             >
-              <BarChart3 className={`h-3.5 w-3.5 shrink-0 ${isActive("/returns/report") ? "text-emerald-700" : "text-zinc-400"}`} />
+              <BarChart3 className={`h-3.5 w-3.5 shrink-0 ${isActive("/returns/report") ? "text-[#145561]" : "text-[#3d7b87]"}`} />
               <span>Return &amp; Exchange Report</span>
             </Link>
           </div>
@@ -1006,17 +964,15 @@ export default function Sidebar() {
         const purchasesActive =
           isActive("/purchases") && !isActive("/purchases/analytics");
         return (
-          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+          <div className={`flex items-center gap-1 rounded ${dragBorder}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/purchases"
-              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
-                purchasesActive
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2 rounded px-2 py-1.5 cursor-pointer transition-colors ${
+                purchasesActive ? activeSubCls : idleSubCls
               }`}
             >
-              <ShoppingBag className={`h-3.5 w-3.5 shrink-0 ${purchasesActive ? "text-emerald-700" : "text-zinc-400"}`} />
+              <ShoppingBag className={`h-3.5 w-3.5 shrink-0 ${purchasesActive ? "text-[#785415]" : "text-[#947233]"}`} />
               <span>Purchases</span>
               <ShortcutBadge keys="Alt+P" />
             </Link>
@@ -1025,34 +981,30 @@ export default function Sidebar() {
       }
       case "purchase_analytics":
         return (
-          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+          <div className={`flex items-center gap-1 rounded ${dragBorder}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/purchases/analytics"
-              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
-                isActive("/purchases/analytics")
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2 rounded px-2 py-1.5 cursor-pointer transition-colors ${
+                isActive("/purchases/analytics") ? activeSubCls : idleSubCls
               }`}
             >
-              <TrendingUp className={`h-3.5 w-3.5 shrink-0 ${isActive("/purchases/analytics") ? "text-emerald-700" : "text-zinc-400"}`} />
+              <TrendingUp className={`h-3.5 w-3.5 shrink-0 ${isActive("/purchases/analytics") ? "text-[#1e663d]" : "text-[#458560]"}`} />
               <span>Purchase Analytics</span>
             </Link>
           </div>
         );
       case "suppliers":
         return (
-          <div className={`flex items-center gap-1 rounded-md ${dragBorder}`}>
+          <div className={`flex items-center gap-1 rounded ${dragBorder}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/suppliers"
-              className={`flex-1 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
-                isActive("/suppliers")
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2 rounded px-2 py-1.5 cursor-pointer transition-colors ${
+                isActive("/suppliers") ? activeSubCls : idleSubCls
               }`}
             >
-              <Building2 className={`h-3.5 w-3.5 shrink-0 ${isActive("/suppliers") ? "text-emerald-700" : "text-zinc-400"}`} />
+              <Building2 className={`h-3.5 w-3.5 shrink-0 ${isActive("/suppliers") ? "text-[#4d358a]" : "text-[#6b55a3]"}`} />
               <span>Suppliers</span>
               <ShortcutBadge keys="Alt+U" />
             </Link>
@@ -1295,12 +1247,12 @@ export default function Sidebar() {
     const iconColor = meta.isActive
       ? meta.activeIconClass || "text-zinc-900"
       : meta.inactiveIconClass || "text-zinc-500";
-    const baseClasses = `mx-auto flex h-9 w-10 items-center justify-center rounded-lg transition-all cursor-pointer ${
+    const baseClasses = `mx-auto flex h-9 w-10 items-center justify-center rounded-[3px] transition-all cursor-pointer ${
       meta.isActive
-        ? "bg-emerald-50 text-[#107548] border border-emerald-200/80 shadow-2xs"
+        ? "bg-[#eef7fc] text-[#b85418] border border-[#83c7ed]"
         : isHovered
-        ? "bg-zinc-100 text-zinc-900"
-        : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+        ? "bg-[#f1f5f9] text-[#0f172a]"
+        : "text-[#475569] hover:bg-[#f1f5f9] hover:text-[#0f172a]"
     }`;
 
     if (meta.href) {
@@ -1343,12 +1295,10 @@ export default function Sidebar() {
 
     if (meta.accordionGroupId) {
       return (
-        <div className="min-w-[215px] max-w-[260px] py-1.5">
-          <div className="flex items-center gap-2 border-b border-zinc-100 px-3 py-2 bg-zinc-50/80">
-            <HeaderIcon
-              className={`h-4 w-4 shrink-0 ${meta.isActive ? "text-emerald-600" : "text-zinc-500"}`}
-            />
-            <span className="font-bold text-zinc-900 truncate">{meta.label}</span>
+        <div className="min-w-[215px] max-w-[260px] pb-1.5">
+          <div className="flex items-center gap-2 border-b border-[#96410f] px-3 py-2 bg-[#b85418] text-white">
+            <HeaderIcon className="h-4 w-4 shrink-0 text-white" />
+            <span className="font-medium text-white truncate">{meta.label}</span>
           </div>
           <div className="p-1.5 space-y-0.5">
             {subItems.length === 0 ? (
@@ -1366,15 +1316,15 @@ export default function Sidebar() {
                     key={subId}
                     href={sub.href}
                     onClick={() => setHoveredMenu(null)}
-                    className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 transition-colors ${
+                    className={`flex items-center gap-2 rounded-[3px] px-2.5 py-1.5 transition-colors ${
                       subActive
-                        ? "bg-emerald-50 text-[#107548] font-semibold"
-                        : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                        ? "bg-[#eef7fc] text-[#0f172a] border border-[#83c7ed] font-medium"
+                        : "text-[#334155] hover:bg-[#f1f5f9] hover:text-[#0f172a]"
                     }`}
                   >
                     <SubIcon
                       className={`h-3.5 w-3.5 shrink-0 ${
-                        subActive ? sub.activeIconClass || "text-[#107548]" : "text-zinc-400"
+                        subActive ? "text-[#b85418]" : "text-[#64748b]"
                       }`}
                     />
                     <span className="flex-1 truncate">{sub.label}</span>
@@ -1392,12 +1342,12 @@ export default function Sidebar() {
       <div className="min-w-[170px] px-3 py-2 flex items-center gap-2.5">
         <HeaderIcon
           className={`h-4 w-4 shrink-0 ${
-            meta.isActive ? meta.activeIconClass || "text-[#107548]" : meta.inactiveIconClass || "text-zinc-500"
+            meta.isActive ? "text-[#b85418]" : "text-[#475569]"
           }`}
         />
-        <span className="font-semibold text-zinc-900 whitespace-nowrap">{meta.label}</span>
+        <span className="font-medium text-[#0f172a] whitespace-nowrap">{meta.label}</span>
         {hoveredMenu.id === "settings" && (
-          <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-zinc-600">
+          <span className="rounded-[3px] border border-[#cbd5e1] bg-[#f8fafc] px-1.5 py-0.5 text-[10px] font-medium text-[#991b1b]">
             v2.1.1
           </span>
         )}
@@ -1411,22 +1361,25 @@ export default function Sidebar() {
     dragHandleProps: DragHandleProps | null,
     isDragging: boolean
   ) => {
-    const rowHighlight = isDragging ? "bg-emerald-50/40 rounded-lg" : "";
+    const rowHighlight = isDragging ? "bg-[#eef7fc] rounded-[3px]" : "";
+    const activeParentCls = "bg-[#eef7fc] text-[#0f172a] border border-[#83c7ed] font-medium";
+    const idleParentCls = "text-[#334155] hover:bg-[#f1f5f9] hover:text-[#0f172a] border border-transparent";
+    const activeAccordionCls = "text-[#0f172a] bg-[#f1f5f9] border border-[#cbd5e1]";
+    const idleAccordionCls = "text-[#334155] hover:bg-[#f8fafc] hover:text-[#0f172a] border border-transparent";
+    const subTreeWrapCls = "mt-1 ml-3.5 pl-2 border-l border-[#d1d5db] space-y-0.5";
 
     switch (id) {
       case "dashboard":
         return (
-          <div className={`flex items-center gap-1 rounded-md ${rowHighlight}`}>
+          <div className={`flex items-center gap-1 rounded ${rowHighlight}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/dashboard"
-              className={`flex-1 flex items-center gap-2.5 rounded-md px-2.5 py-1.5 font-medium cursor-pointer transition-all ${
-                isActive("/dashboard")
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2.5 rounded px-2.5 py-1.5 font-medium cursor-pointer transition-all ${
+                isActive("/dashboard") ? activeParentCls : idleParentCls
               }`}
             >
-              <LayoutDashboard className={`h-4 w-4 shrink-0 ${isActive("/dashboard") ? "text-zinc-900" : "text-zinc-500"}`} />
+              <LayoutDashboard className={`h-4 w-4 shrink-0 ${isActive("/dashboard") ? "text-[#1e5cb3]" : "text-[#4472a6]"}`} />
               <span>Dashboard</span>
               <ShortcutBadge keys="Alt+H" />
             </Link>
@@ -1442,20 +1395,18 @@ export default function Sidebar() {
               <button
                 type="button"
                 onClick={() => setProductManagerOpen(!productManagerOpen)}
-                className={`flex-1 flex items-center justify-between rounded-md px-2.5 py-1.5 font-medium cursor-pointer transition-all ${
-                  isProductManagerActive
-                    ? "text-zinc-900 bg-zinc-50/70"
-                    : "text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900"
+                className={`flex-1 flex items-center justify-between rounded px-2.5 py-1.5 font-medium cursor-pointer transition-all ${
+                  isProductManagerActive ? activeAccordionCls : idleAccordionCls
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  <Package className={`h-4 w-4 shrink-0 ${isProductManagerActive ? "text-emerald-600" : "text-zinc-500"}`} />
+                  <Package className={`h-4 w-4 shrink-0 ${isProductManagerActive ? "text-[#785415]" : "text-[#947233]"}`} />
                   <span className="font-medium">Product Manager</span>
                 </div>
                 {productManagerOpen ? (
-                  <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
+                  <ChevronDown className="h-3.5 w-3.5 text-[#5a7696]" />
                 ) : (
-                  <ChevronRight className="h-3.5 w-3.5 text-zinc-400" />
+                  <ChevronRight className="h-3.5 w-3.5 text-[#5a7696]" />
                 )}
               </button>
             </div>
@@ -1465,7 +1416,7 @@ export default function Sidebar() {
                 items={subItems}
                 enabled={isAdmin && isArranging}
                 onReorder={(next) => handleSubItemReorder("product_manager", next)}
-                className="mt-1 ml-4 pl-2 border-l border-zinc-200/80 space-y-0.5"
+                className={subTreeWrapCls}
                 renderItem={(subId, subHandle, subDragging) =>
                   renderSubItem(subId, subHandle, subDragging)
                 }
@@ -1478,17 +1429,15 @@ export default function Sidebar() {
       case "barcode_generator": {
         const bcGenActive = pathname === "/products/barcode";
         return (
-          <div className={`flex items-center gap-1 rounded-md ${rowHighlight}`}>
+          <div className={`flex items-center gap-1 rounded ${rowHighlight}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/products/barcode"
-              className={`flex-1 flex items-center gap-2.5 rounded-md px-2.5 py-1.5 font-medium cursor-pointer transition-all ${
-                bcGenActive
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2.5 rounded px-2.5 py-1.5 font-medium cursor-pointer transition-all ${
+                bcGenActive ? activeParentCls : idleParentCls
               }`}
             >
-              <Barcode className={`h-4 w-4 shrink-0 ${bcGenActive ? "text-[#107548]" : "text-zinc-500"}`} />
+              <Barcode className={`h-4 w-4 shrink-0 ${bcGenActive ? "text-[#1e663d]" : "text-[#458560]"}`} />
               <span className="truncate">Barcode Generator</span>
               <ShortcutBadge keys="Alt+B" />
             </Link>
@@ -1499,17 +1448,15 @@ export default function Sidebar() {
       case "barcode_layouts": {
         const bcLayoutsActive = isActive("/products/barcode/layouts");
         return (
-          <div className={`flex items-center gap-1 rounded-md ${rowHighlight}`}>
+          <div className={`flex items-center gap-1 rounded ${rowHighlight}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/products/barcode/layouts"
-              className={`flex-1 flex items-center gap-2.5 rounded-md px-2.5 py-1.5 font-medium cursor-pointer transition-all ${
-                bcLayoutsActive
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2.5 rounded px-2.5 py-1.5 font-medium cursor-pointer transition-all ${
+                bcLayoutsActive ? activeParentCls : idleParentCls
               }`}
             >
-              <LayoutTemplate className={`h-4 w-4 shrink-0 ${bcLayoutsActive ? "text-[#107548]" : "text-zinc-500"}`} />
+              <LayoutTemplate className={`h-4 w-4 shrink-0 ${bcLayoutsActive ? "text-[#145561]" : "text-[#3d7b87]"}`} />
               <span className="truncate">Barcode Layouts</span>
               <ShortcutBadge keys="Alt+L" />
             </Link>
@@ -1526,20 +1473,18 @@ export default function Sidebar() {
               <button
                 type="button"
                 onClick={() => setStockManagerOpen(!stockManagerOpen)}
-                className={`flex-1 flex items-center justify-between rounded-md px-2.5 py-1.5 font-medium cursor-pointer transition-all ${
-                  isStockManagerActive
-                    ? "text-zinc-900 bg-zinc-50/70"
-                    : "text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900"
+                className={`flex-1 flex items-center justify-between rounded px-2.5 py-1.5 font-medium cursor-pointer transition-all ${
+                  isStockManagerActive ? activeAccordionCls : idleAccordionCls
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  <Boxes className={`h-4 w-4 shrink-0 ${isStockManagerActive ? "text-emerald-600" : "text-zinc-500"}`} />
+                  <Boxes className={`h-4 w-4 shrink-0 ${isStockManagerActive ? "text-[#145561]" : "text-[#3d7b87]"}`} />
                   <span className="font-medium">Stock Manager</span>
                 </div>
                 {stockManagerOpen ? (
-                  <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
+                  <ChevronDown className="h-3.5 w-3.5 text-[#5a7696]" />
                 ) : (
-                  <ChevronRight className="h-3.5 w-3.5 text-zinc-400" />
+                  <ChevronRight className="h-3.5 w-3.5 text-[#5a7696]" />
                 )}
               </button>
             </div>
@@ -1549,7 +1494,7 @@ export default function Sidebar() {
                 items={subItems}
                 enabled={isAdmin && isArranging}
                 onReorder={(next) => handleSubItemReorder("stock_manager", next)}
-                className="mt-1 ml-4 pl-2 border-l border-zinc-200/80 space-y-0.5"
+                className={subTreeWrapCls}
                 renderItem={(subId, subHandle, subDragging) =>
                   renderSubItem(subId, subHandle, subDragging)
                 }
@@ -1568,20 +1513,18 @@ export default function Sidebar() {
               <button
                 type="button"
                 onClick={() => setDiscountManagerOpen(!discountManagerOpen)}
-                className={`flex-1 flex items-center justify-between rounded-md px-2.5 py-1.5 font-medium cursor-pointer transition-all ${
-                  isDiscountManagerActive
-                    ? "text-zinc-900 bg-zinc-50/70"
-                    : "text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900"
+                className={`flex-1 flex items-center justify-between rounded px-2.5 py-1.5 font-medium cursor-pointer transition-all ${
+                  isDiscountManagerActive ? activeAccordionCls : idleAccordionCls
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  <Tag className={`h-4 w-4 shrink-0 ${isDiscountManagerActive ? "text-emerald-600" : "text-zinc-500"}`} />
+                  <Tag className={`h-4 w-4 shrink-0 ${isDiscountManagerActive ? "text-[#4d358a]" : "text-[#6b55a3]"}`} />
                   <span className="font-medium">Discount Manager</span>
                 </div>
                 {discountManagerOpen ? (
-                  <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
+                  <ChevronDown className="h-3.5 w-3.5 text-[#5a7696]" />
                 ) : (
-                  <ChevronRight className="h-3.5 w-3.5 text-zinc-400" />
+                  <ChevronRight className="h-3.5 w-3.5 text-[#5a7696]" />
                 )}
               </button>
             </div>
@@ -1591,7 +1534,7 @@ export default function Sidebar() {
                 items={subItems}
                 enabled={isAdmin && isArranging}
                 onReorder={(next) => handleSubItemReorder("discount_manager", next)}
-                className="mt-1 ml-4 pl-2 border-l border-zinc-200/80 space-y-0.5"
+                className={subTreeWrapCls}
                 renderItem={(subId, subHandle, subDragging) =>
                   renderSubItem(subId, subHandle, subDragging)
                 }
@@ -1610,20 +1553,18 @@ export default function Sidebar() {
               <button
                 type="button"
                 onClick={() => setEmployeeManagerOpen(!employeeManagerOpen)}
-                className={`flex-1 flex items-center justify-between rounded-md px-2.5 py-1.5 font-medium cursor-pointer transition-all ${
-                  isEmployeeManagerActive
-                    ? "text-zinc-900 bg-zinc-50/70"
-                    : "text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900"
+                className={`flex-1 flex items-center justify-between rounded px-2.5 py-1.5 font-medium cursor-pointer transition-all ${
+                  isEmployeeManagerActive ? activeAccordionCls : idleAccordionCls
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  <UserCheck className={`h-4 w-4 shrink-0 ${isEmployeeManagerActive ? "text-emerald-600" : "text-zinc-500"}`} />
+                  <UserCheck className={`h-4 w-4 shrink-0 ${isEmployeeManagerActive ? "text-[#1e5cb3]" : "text-[#4f77a3]"}`} />
                   <span className="font-medium">Employee Manager</span>
                 </div>
                 {employeeManagerOpen ? (
-                  <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
+                  <ChevronDown className="h-3.5 w-3.5 text-[#5a7696]" />
                 ) : (
-                  <ChevronRight className="h-3.5 w-3.5 text-zinc-400" />
+                  <ChevronRight className="h-3.5 w-3.5 text-[#5a7696]" />
                 )}
               </button>
             </div>
@@ -1633,7 +1574,7 @@ export default function Sidebar() {
                 items={subItems}
                 enabled={isAdmin && isArranging}
                 onReorder={(next) => handleSubItemReorder("employee_manager", next)}
-                className="mt-1 ml-4 pl-2 border-l border-zinc-200/80 space-y-0.5"
+                className={subTreeWrapCls}
                 renderItem={(subId, subHandle, subDragging) =>
                   renderSubItem(subId, subHandle, subDragging)
                 }
@@ -1652,20 +1593,18 @@ export default function Sidebar() {
               <button
                 type="button"
                 onClick={() => setSalesManagerOpen(!salesManagerOpen)}
-                className={`flex-1 flex items-center justify-between rounded-md px-2.5 py-1.5 font-medium cursor-pointer transition-all ${
-                  isSalesManagerActive
-                    ? "text-zinc-900 bg-zinc-50/70"
-                    : "text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900"
+                className={`flex-1 flex items-center justify-between rounded px-2.5 py-1.5 font-medium cursor-pointer transition-all ${
+                  isSalesManagerActive ? activeAccordionCls : idleAccordionCls
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  <Receipt className={`h-4 w-4 shrink-0 ${isSalesManagerActive ? "text-emerald-600" : "text-zinc-500"}`} />
+                  <Receipt className={`h-4 w-4 shrink-0 ${isSalesManagerActive ? "text-[#1e663d]" : "text-[#458560]"}`} />
                   <span className="font-medium">Sales Manager</span>
                 </div>
                 {salesManagerOpen ? (
-                  <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
+                  <ChevronDown className="h-3.5 w-3.5 text-[#5a7696]" />
                 ) : (
-                  <ChevronRight className="h-3.5 w-3.5 text-zinc-400" />
+                  <ChevronRight className="h-3.5 w-3.5 text-[#5a7696]" />
                 )}
               </button>
             </div>
@@ -1675,7 +1614,7 @@ export default function Sidebar() {
                 items={subItems}
                 enabled={isAdmin && isArranging}
                 onReorder={(next) => handleSubItemReorder("sales_manager", next)}
-                className="mt-1 pl-4 pr-1 space-y-0.5 border-l-2 border-zinc-100 ml-4"
+                className={subTreeWrapCls}
                 renderItem={(subId, subHandle, subDragging) =>
                   renderSubItem(subId, subHandle, subDragging)
                 }
@@ -1694,22 +1633,20 @@ export default function Sidebar() {
               <button
                 type="button"
                 onClick={() => setPurchaseManagerOpen(!purchaseManagerOpen)}
-                className={`flex-1 flex items-center justify-between rounded-md px-2.5 py-1.5 font-medium cursor-pointer transition-all ${
-                  isPurchaseManagerActive
-                    ? "text-zinc-900 bg-zinc-50/70"
-                    : "text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900"
+                className={`flex-1 flex items-center justify-between rounded px-2.5 py-1.5 font-medium cursor-pointer transition-all ${
+                  isPurchaseManagerActive ? activeAccordionCls : idleAccordionCls
                 }`}
               >
                 <div className="flex items-center gap-2.5">
                   <ShoppingBag
-                    className={`h-4 w-4 shrink-0 ${isPurchaseManagerActive ? "text-emerald-600" : "text-zinc-500"}`}
+                    className={`h-4 w-4 shrink-0 ${isPurchaseManagerActive ? "text-[#785415]" : "text-[#947233]"}`}
                   />
                   <span className="font-medium truncate">Purchase Manager</span>
                 </div>
                 {purchaseManagerOpen ? (
-                  <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
+                  <ChevronDown className="h-3.5 w-3.5 text-[#5a7696]" />
                 ) : (
-                  <ChevronRight className="h-3.5 w-3.5 text-zinc-400" />
+                  <ChevronRight className="h-3.5 w-3.5 text-[#5a7696]" />
                 )}
               </button>
             </div>
@@ -1719,7 +1656,7 @@ export default function Sidebar() {
                 items={subItems}
                 enabled={isAdmin && isArranging}
                 onReorder={(next) => handleSubItemReorder("purchase_manager", next)}
-                className="mt-1 ml-4 pl-2 border-l border-zinc-200/80 space-y-0.5"
+                className={subTreeWrapCls}
                 renderItem={(subId, subHandle, subDragging) =>
                   renderSubItem(subId, subHandle, subDragging)
                 }
@@ -1738,22 +1675,20 @@ export default function Sidebar() {
               <button
                 type="button"
                 onClick={() => setReturnExchangeOpen(!returnExchangeOpen)}
-                className={`flex-1 flex items-center justify-between rounded-md px-2.5 py-1.5 font-medium cursor-pointer transition-all ${
-                  isReturnExchangeActive
-                    ? "text-zinc-900 bg-zinc-50/70"
-                    : "text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900"
+                className={`flex-1 flex items-center justify-between rounded px-2.5 py-1.5 font-medium cursor-pointer transition-all ${
+                  isReturnExchangeActive ? activeAccordionCls : idleAccordionCls
                 }`}
               >
                 <div className="flex items-center gap-2.5">
                   <ArrowLeftRight
-                    className={`h-4 w-4 shrink-0 ${isReturnExchangeActive ? "text-emerald-600" : "text-zinc-500"}`}
+                    className={`h-4 w-4 shrink-0 ${isReturnExchangeActive ? "text-[#4d358a]" : "text-[#6b55a3]"}`}
                   />
                   <span className="font-medium truncate">Return &amp; Exchange</span>
                 </div>
                 {returnExchangeOpen ? (
-                  <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
+                  <ChevronDown className="h-3.5 w-3.5 text-[#5a7696]" />
                 ) : (
-                  <ChevronRight className="h-3.5 w-3.5 text-zinc-400" />
+                  <ChevronRight className="h-3.5 w-3.5 text-[#5a7696]" />
                 )}
               </button>
             </div>
@@ -1763,7 +1698,7 @@ export default function Sidebar() {
                 items={subItems}
                 enabled={isAdmin && isArranging}
                 onReorder={(next) => handleSubItemReorder("return_exchange_manager", next)}
-                className="mt-1 ml-4 pl-2 border-l border-zinc-200/80 space-y-0.5"
+                className={subTreeWrapCls}
                 renderItem={(subId, subHandle, subDragging) =>
                   renderSubItem(subId, subHandle, subDragging)
                 }
@@ -1775,17 +1710,15 @@ export default function Sidebar() {
 
       case "stores":
         return (
-          <div className={`flex items-center gap-1 rounded-md ${rowHighlight}`}>
+          <div className={`flex items-center gap-1 rounded ${rowHighlight}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/stores"
-              className={`flex-1 flex items-center gap-2.5 rounded-md px-2.5 py-1.5 font-medium cursor-pointer transition-colors ${
-                isActive("/stores")
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2.5 rounded px-2.5 py-1.5 font-medium cursor-pointer transition-colors ${
+                isActive("/stores") ? activeParentCls : idleParentCls
               }`}
             >
-              <Store className="h-4 w-4 text-emerald-600" />
+              <Store className="h-4 w-4 text-[#458560]" />
               <span>Stores</span>
               <ShortcutBadge keys="Alt+T" />
             </Link>
@@ -1794,17 +1727,15 @@ export default function Sidebar() {
 
       case "warehouses":
         return (
-          <div className={`flex items-center gap-1 rounded-md ${rowHighlight}`}>
+          <div className={`flex items-center gap-1 rounded ${rowHighlight}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/warehouses"
-              className={`flex-1 flex items-center gap-2.5 rounded-md px-2.5 py-1.5 font-medium cursor-pointer transition-colors ${
-                isActive("/warehouses")
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2.5 rounded px-2.5 py-1.5 font-medium cursor-pointer transition-colors ${
+                isActive("/warehouses") ? activeParentCls : idleParentCls
               }`}
             >
-              <Warehouse className="h-4 w-4 text-zinc-600" />
+              <Warehouse className="h-4 w-4 text-[#3d7b87]" />
               <span>Warehouses</span>
               <ShortcutBadge keys="Alt+W" />
             </Link>
@@ -1813,17 +1744,15 @@ export default function Sidebar() {
 
       case "customers":
         return (
-          <div className={`flex items-center gap-1 rounded-md ${rowHighlight}`}>
+          <div className={`flex items-center gap-1 rounded ${rowHighlight}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/customers"
-              className={`flex-1 flex items-center gap-2.5 rounded-md px-2.5 py-1.5 font-medium cursor-pointer transition-colors ${
-                isActive("/customers")
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2.5 rounded px-2.5 py-1.5 font-medium cursor-pointer transition-colors ${
+                isActive("/customers") ? activeParentCls : idleParentCls
               }`}
             >
-              <Users className="h-4 w-4 text-zinc-500" />
+              <Users className="h-4 w-4 text-[#4f77a3]" />
               <span>Customers</span>
               <ShortcutBadge keys="Alt+C" />
             </Link>
@@ -1832,17 +1761,15 @@ export default function Sidebar() {
 
       case "analytics":
         return (
-          <div className={`flex items-center gap-1 rounded-md ${rowHighlight}`}>
+          <div className={`flex items-center gap-1 rounded ${rowHighlight}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/analytics"
-              className={`flex-1 flex items-center gap-2.5 rounded-md px-2.5 py-1.5 font-medium cursor-pointer transition-colors ${
-                isActive("/analytics")
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2.5 rounded px-2.5 py-1.5 font-medium cursor-pointer transition-colors ${
+                isActive("/analytics") ? activeParentCls : idleParentCls
               }`}
             >
-              <BarChart3 className="h-4 w-4 text-zinc-500" />
+              <BarChart3 className="h-4 w-4 text-[#6b55a3]" />
               <span>Analytics</span>
               <ShortcutBadge keys="Alt+A" />
             </Link>
@@ -1851,17 +1778,15 @@ export default function Sidebar() {
 
       case "logs":
         return (
-          <div className={`flex items-center gap-1 rounded-md ${rowHighlight}`}>
+          <div className={`flex items-center gap-1 rounded ${rowHighlight}`}>
             <DragHandle handleProps={dragHandleProps} />
             <Link
               href="/logs"
-              className={`flex-1 flex items-center gap-2.5 rounded-md px-2.5 py-1.5 font-medium cursor-pointer transition-colors ${
-                isActive("/logs")
-                  ? "bg-zinc-100 text-zinc-900 font-semibold"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              className={`flex-1 flex items-center gap-2.5 rounded px-2.5 py-1.5 font-medium cursor-pointer transition-colors ${
+                isActive("/logs") ? activeParentCls : idleParentCls
               }`}
             >
-              <FileText className="h-4 w-4 text-zinc-500" />
+              <FileText className="h-4 w-4 text-[#5a7391]" />
               <span>Audit Logs</span>
             </Link>
           </div>
@@ -1877,16 +1802,16 @@ export default function Sidebar() {
       <aside
         className={`hidden md:flex ${
           isCollapsed ? "w-16" : "w-56"
-        } shrink-0 border-r border-zinc-200 bg-white flex-col justify-between h-full text-xs select-none transition-[width] duration-200 ease-in-out`}
+        } shrink-0 border-r border-[#cbd5e1] bg-[#f8fafc] flex-col justify-between h-full text-xs select-none transition-[width] duration-200 ease-in-out`}
       >
         {/* Top Collapse / Expand Strip */}
         <div
-          className={`flex items-center border-b border-zinc-100 shrink-0 ${
+          className={`flex items-center border-b border-[#cbd5e1] bg-[#f1f5f9] shrink-0 ${
             isCollapsed ? "justify-center px-2 py-2" : "justify-between px-3 py-2"
           }`}
         >
           {!isCollapsed && (
-            <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+            <span className="text-[10px] font-medium uppercase tracking-wider text-[#991b1b]">
               Navigation
             </span>
           )}
@@ -1895,7 +1820,7 @@ export default function Sidebar() {
             onClick={handleToggleCollapse}
             title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
             aria-label={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
-            className="flex h-7 w-7 items-center justify-center rounded-md border border-zinc-200/80 bg-zinc-50 text-zinc-500 hover:bg-emerald-50 hover:border-emerald-200 hover:text-[#107548] transition-colors cursor-pointer"
+            className="flex h-7 w-7 items-center justify-center rounded-[3px] border border-[#cbd5e1] bg-white text-[#475569] hover:bg-[#eef7fc] hover:text-[#0f172a] transition-colors cursor-pointer"
           >
             {isCollapsed ? (
               <PanelLeftOpen className="h-3.5 w-3.5" />
@@ -1907,13 +1832,13 @@ export default function Sidebar() {
 
         {/* Admin-only Arrange Menu Top Bar */}
         {!isCollapsed && isAdmin && isArranging && (
-          <div className="border-b border-emerald-200 bg-emerald-50/70 px-2.5 py-2 space-y-1.5 shrink-0">
+          <div className="border-b border-[#99d8b5] bg-[#eefcf3] px-2.5 py-2 space-y-1.5 shrink-0">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="font-semibold text-emerald-900">Drag items to reorder</span>
+              <span className="font-medium text-[#157444]">Drag items to reorder</span>
               <button
                 type="button"
                 onClick={handleResetDefault}
-                className="inline-flex items-center gap-1 text-[10px] font-medium text-zinc-600 hover:text-zinc-900 cursor-pointer"
+                className="inline-flex items-center gap-1 text-[10px] font-medium text-[#475569] hover:text-[#0f172a] cursor-pointer"
                 title="Reset to default menu order"
               >
                 <RotateCcw className="h-3 w-3" />
@@ -1925,7 +1850,7 @@ export default function Sidebar() {
                 type="button"
                 onClick={() => void handleSaveOrder()}
                 disabled={savingOrder || !hasUnsavedChanges}
-                className="flex-1 flex items-center justify-center gap-1 rounded-md bg-[#107548] hover:bg-[#0d603a] py-1 text-[11px] font-semibold text-white disabled:opacity-50 cursor-pointer transition-colors"
+                className="flex-1 flex items-center justify-center gap-1 rounded-[3px] border border-[#14532d] bg-[#15803d] hover:bg-[#166534] py-1 text-[11px] font-medium text-white disabled:opacity-50 cursor-pointer transition-colors"
               >
                 {savingOrder ? (
                   <RefreshCw className="h-3 w-3 animate-spin" />
@@ -1937,7 +1862,7 @@ export default function Sidebar() {
               <button
                 type="button"
                 onClick={handleCancelArrange}
-                className="rounded-md border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+                className="rounded-[3px] border border-[#cbd5e1] bg-white px-2 py-1 text-[11px] font-medium text-[#334155] hover:bg-[#f1f5f9] cursor-pointer"
                 title="Cancel reordering"
               >
                 <X className="h-3.5 w-3.5" />
@@ -1947,9 +1872,9 @@ export default function Sidebar() {
         )}
 
         {!isCollapsed && orderNotice && !isArranging && (
-          <div className="border-b border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-medium text-emerald-800 flex items-center justify-between shrink-0">
+          <div className="border-b border-[#99d8b5] bg-[#ddf7ec] px-3 py-1.5 text-[11px] font-medium text-[#157444] flex items-center justify-between shrink-0">
             <span>Menu order {orderNotice}</span>
-            <Check className="h-3.5 w-3.5 text-emerald-600" />
+            <Check className="h-3.5 w-3.5 text-[#15803d]" />
           </div>
         )}
 
@@ -1977,7 +1902,7 @@ export default function Sidebar() {
 
         {/* Pinned Bottom Navigation: Arrange Menu (Admin-only), Staff (Admin-only), Settings */}
         {(isAdmin || showSettings) && (
-          <div className={`border-t border-zinc-200 ${isCollapsed ? "p-1.5 space-y-1.5" : "p-2 space-y-1"} bg-zinc-50/50`}>
+          <div className={`border-t border-[#cbd5e1] ${isCollapsed ? "p-1.5 space-y-1.5" : "p-2 space-y-1"} bg-[#f1f5f9]`}>
             {isAdmin && (
               <button
                 type="button"
@@ -2006,28 +1931,28 @@ export default function Sidebar() {
                 }}
                 className={
                   isCollapsed
-                    ? `mx-auto flex h-9 w-10 items-center justify-center rounded-lg transition-colors cursor-pointer ${
+                    ? `mx-auto flex h-9 w-10 items-center justify-center rounded-[3px] transition-colors cursor-pointer ${
                         hoveredMenu?.id === "arrange_menu"
-                          ? "bg-zinc-200/70 text-zinc-900"
-                          : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                          ? "bg-[#eef7fc] text-[#0f172a]"
+                          : "text-[#475569] hover:bg-[#e2e8f0] hover:text-[#0f172a]"
                       }`
-                    : `flex w-full items-center justify-between rounded-md px-2.5 py-2 font-medium cursor-pointer transition-colors ${
+                    : `flex w-full items-center justify-between rounded-[3px] px-2.5 py-2 font-medium cursor-pointer transition-colors ${
                         isArranging
-                          ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                          : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                          ? "bg-[#ddf7ec] text-[#157444] border border-[#99d8b5]"
+                          : "text-[#334155] hover:bg-white hover:text-[#0f172a]"
                       }`
                 }
               >
                 {isCollapsed ? (
-                  <ArrowUpDown className="h-4 w-4 text-zinc-500" />
+                  <ArrowUpDown className="h-4 w-4 text-[#475569]" />
                 ) : (
                   <>
                     <div className="flex items-center gap-2.5">
-                      <ArrowUpDown className={`h-4 w-4 ${isArranging ? "text-emerald-600" : "text-zinc-500"}`} />
+                      <ArrowUpDown className={`h-4 w-4 ${isArranging ? "text-[#15803d]" : "text-[#64748b]"}`} />
                       <span>{isArranging ? "Done Arranging" : "Arrange Menu"}</span>
                     </div>
                     {hasUnsavedChanges && (
-                      <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                      <span className="h-2 w-2 rounded-full bg-[#15803d] animate-pulse" />
                     )}
                   </>
                 )}
@@ -2043,21 +1968,21 @@ export default function Sidebar() {
                 onClick={() => setHoveredMenu(null)}
                 className={
                   isCollapsed
-                    ? `mx-auto flex h-9 w-10 items-center justify-center rounded-lg transition-colors cursor-pointer ${
+                    ? `mx-auto flex h-9 w-10 items-center justify-center rounded-[3px] transition-colors cursor-pointer ${
                         isActive("/staff")
-                          ? "bg-emerald-50 text-[#107548] border border-emerald-200/80"
+                          ? "bg-[#eef7fc] text-[#b85418] border border-[#83c7ed]"
                           : hoveredMenu?.id === "staff"
-                          ? "bg-zinc-100 text-zinc-900"
-                          : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                          ? "bg-[#e2e8f0] text-[#0f172a]"
+                          : "text-[#475569] hover:bg-[#e2e8f0] hover:text-[#0f172a]"
                       }`
-                    : `flex items-center gap-2.5 rounded-md px-2.5 py-2 font-medium cursor-pointer transition-colors ${
+                    : `flex items-center gap-2.5 rounded-[3px] px-2.5 py-2 font-medium cursor-pointer transition-colors ${
                         isActive("/staff")
-                          ? "bg-zinc-100 text-zinc-900 font-semibold"
-                          : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                          ? "bg-[#eef7fc] text-[#0f172a] border border-[#83c7ed] font-medium"
+                          : "text-[#334155] hover:bg-white hover:text-[#0f172a]"
                       }`
                 }
               >
-                <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                <ShieldCheck className="h-4 w-4 text-[#15803d]" />
                 {!isCollapsed && <span>Staff</span>}
               </Link>
             )}
@@ -2071,25 +1996,25 @@ export default function Sidebar() {
                 onClick={() => setHoveredMenu(null)}
                 className={
                   isCollapsed
-                    ? `mx-auto flex h-9 w-10 items-center justify-center rounded-lg transition-colors cursor-pointer ${
+                    ? `mx-auto flex h-9 w-10 items-center justify-center rounded-[3px] transition-colors cursor-pointer ${
                         isActive("/settings")
-                          ? "bg-emerald-50 text-[#107548] border border-emerald-200/80"
+                          ? "bg-[#eef7fc] text-[#b85418] border border-[#83c7ed]"
                           : hoveredMenu?.id === "settings"
-                          ? "bg-zinc-100 text-zinc-900"
-                          : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                          ? "bg-[#e2e8f0] text-[#0f172a]"
+                          : "text-[#475569] hover:bg-[#e2e8f0] hover:text-[#0f172a]"
                       }`
-                    : `flex items-center gap-2.5 rounded-md px-2.5 py-2 font-medium cursor-pointer transition-colors ${
+                    : `flex items-center gap-2.5 rounded-[3px] px-2.5 py-2 font-medium cursor-pointer transition-colors ${
                         isActive("/settings")
-                          ? "bg-zinc-100 text-zinc-900 font-semibold"
-                          : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                          ? "bg-[#eef7fc] text-[#0f172a] border border-[#83c7ed] font-medium"
+                          : "text-[#334155] hover:bg-white hover:text-[#0f172a]"
                       }`
                 }
               >
-                <Settings className={`h-4 w-4 ${isActive("/settings") ? "text-[#107548]" : "text-zinc-500"}`} />
+                <Settings className={`h-4 w-4 ${isActive("/settings") ? "text-[#b85418]" : "text-[#64748b]"}`} />
                 {!isCollapsed && (
                   <>
                     <span>Settings</span>
-                    <span className="rounded bg-zinc-200/70 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-zinc-600">
+                    <span className="rounded-[3px] border border-[#cbd5e1] bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#991b1b]">
                       v2.1.1
                     </span>
                     <ShortcutBadge keys="Alt+," />

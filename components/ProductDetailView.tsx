@@ -333,8 +333,8 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
 
   if (loading) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center h-[calc(100vh-3rem)] bg-white gap-3 text-zinc-500">
-        <RefreshCw className="h-6 w-6 animate-spin text-[#107548]" />
+      <div className="flex-1 flex flex-col items-center justify-center h-[calc(100vh-3rem)] bg-[#f3f5f8] gap-3 text-[#475569]">
+        <RefreshCw className="h-6 w-6 animate-spin text-[#2e6f52]" />
         <span className="text-xs font-mono">Loading product details...</span>
       </div>
     );
@@ -342,17 +342,17 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
 
   if (notFound || !product) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center h-[calc(100vh-3rem)] bg-white p-6 text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-400 border border-zinc-200 mb-3">
+      <div className="flex-1 flex flex-col items-center justify-center h-[calc(100vh-3rem)] bg-[#f3f5f8] p-6 text-center">
+        <div className="flex h-12 w-12 items-center justify-center rounded-[3px] bg-[#eef7fc] text-[#b85418] border border-[#cbd5e1] mb-3">
           <Package className="h-6 w-6" />
         </div>
-        <h2 className="text-sm font-bold text-zinc-900">Product Not Found</h2>
-        <p className="text-xs text-zinc-500 mt-1 max-w-xs">
+        <h2 className="text-sm font-medium text-[#0f172a]">Product Not Found</h2>
+        <p className="text-xs text-[#4c6988] mt-1 max-w-xs">
           This product may have been deleted or the link is invalid.
         </p>
         <Link
           href="/products"
-          className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#107548] px-4 py-2 text-xs font-medium text-white hover:bg-[#0d603a]"
+          className="mt-4 inline-flex items-center gap-1.5 rounded-[3px] border border-[#14532d] bg-[#15803d] px-4 py-2 text-xs font-medium text-white hover:bg-[#166534]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>Back to Products</span>
@@ -509,39 +509,39 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
   ];
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 md:h-[calc(100vh-3rem)] md:overflow-y-auto bg-zinc-50/40 font-sans select-none">
+    <div className="flex-1 flex flex-col min-h-0 md:h-[calc(100vh-3rem)] md:overflow-y-auto bg-[#f3f5f8] text-[#0f172a] font-sans select-none">
       {/* Top Header */}
-      <div className="sticky top-0 z-20 border-b border-zinc-200 bg-white px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div className="sticky top-0 z-20 border-b border-[#96410f] bg-[#b85418] text-white px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <Link
             href="/products"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 transition-colors cursor-pointer"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[3px] border border-[#cbd5e1] bg-white text-[#b85418] hover:bg-white hover:text-[#b85418] transition-colors cursor-pointer"
             title="Back to Products"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <div className="min-w-0">
-            <div className="flex items-center gap-2 text-xs text-zinc-500">
+            <div className="flex items-center gap-2 text-xs text-white/85">
               <Link href="/products" className="hover:underline">
                 Product Manager
               </Link>
-              <span className="text-zinc-300">/</span>
+              <span className="text-[#88a7cb]">/</span>
               <Link href="/products" className="hover:underline">
                 Products
               </Link>
-              <span className="text-zinc-300">/</span>
-              <span className="font-semibold text-zinc-800 truncate">{displayName}</span>
+              <span className="text-[#88a7cb]">/</span>
+              <span className="font-medium text-white truncate">{displayName}</span>
             </div>
             <div className="flex items-center gap-2.5 mt-0.5 flex-wrap">
-              <h1 className="text-base font-bold text-zinc-900 tracking-tight truncate">
+              <h1 className="text-base font-medium text-white tracking-tight truncate">
                 {displayName}
               </h1>
               {product.sku && (
-                <span className="rounded border border-emerald-500/30 bg-emerald-50 px-2 py-0.5 text-[11px] font-mono font-semibold text-emerald-700">
+                <span className="rounded border border-[#cbd5e1] bg-white/85 px-2 py-0.5 text-[11px] font-mono font-medium text-[#b85418]">
                   {product.sku}
                 </span>
               )}
-              <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-mono font-bold text-[#107548]">
+              <span className="rounded bg-[#ddf7ec] border border-[#99d8b5] px-2.5 py-0.5 text-[11px] font-mono font-medium text-[#0e6b4c]">
                 Stock: {stockCountFromBarcodes}
               </span>
             </div>
@@ -552,16 +552,16 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
           <button
             type="button"
             onClick={() => void loadProduct()}
-            className="flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-medium text-[#0f172a] hover:bg-[#f1f5f9] transition-colors cursor-pointer"
           >
-            <RefreshCw className="h-3.5 w-3.5 text-zinc-500" />
+            <RefreshCw className="h-3.5 w-3.5 text-[#456891]" />
             <span>Refresh</span>
           </button>
           {isEditable && (
             <button
               type="button"
               onClick={() => setEditing(true)}
-              className="flex items-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0d603a] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 rounded-[3px] border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-3.5 py-1.5 text-xs font-medium text-white shadow-xs transition-colors cursor-pointer"
             >
               <Edit3 className="h-3.5 w-3.5" />
               <span>Edit Product</span>
@@ -571,7 +571,7 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
       </div>
 
       {/* Tab Bar */}
-      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6">
+      <div className="border-b border-[#cbd5e1] bg-[#f4f5f7] px-4 sm:px-6">
         <div className="flex items-center gap-1 overflow-x-auto whitespace-nowrap no-scrollbar">
           {tabs.map((tab) => {
             const Icon = tab.icon;
@@ -581,27 +581,24 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`relative flex items-center gap-2 px-4 py-3 text-xs font-semibold transition-colors cursor-pointer ${
+                className={`relative flex items-center gap-2 px-4 py-2.5 text-xs font-medium transition-colors cursor-pointer ${
                   isActive
-                    ? "text-[#107548]"
-                    : "text-zinc-500 hover:text-zinc-800"
+                    ? "text-[#0f172a] bg-white border-x border-t border-[#cbd5e1] rounded-t-md -mb-px"
+                    : "text-[#475569] hover:text-[#0f172a]"
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
                 <span>{tab.label}</span>
                 {tab.count !== undefined && (
                   <span
-                    className={`rounded-full px-1.5 py-0.2 text-[10px] font-mono ${
+                    className={`rounded px-1.5 py-0.2 text-[10px] font-mono ${
                       isActive
-                        ? "bg-emerald-50 text-[#107548] border border-emerald-200"
-                        : "bg-zinc-100 text-zinc-600"
+                        ? "bg-[#eef7fc] text-[#b85418] border border-[#cbd5e1]"
+                        : "bg-[#eef7fc] text-[#355170]"
                     }`}
                   >
                     {tab.count}
                   </span>
-                )}
-                {isActive && (
-                  <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[#107548] rounded-full" />
                 )}
               </button>
             );
@@ -615,134 +612,134 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
           <div className="space-y-5">
             {/* Stock Count Summary Strip (Count of Barcodes) */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 shadow-2xs">
-                <div className="text-[10px] font-semibold uppercase text-emerald-700">
+              <div className="rounded-[3px] border border-[#99d8b5] bg-[#ddf7ec] p-4 shadow-2xs">
+                <div className="text-[10px] font-medium uppercase text-[#0e6b4c]">
                   Stock Count (Available Barcodes)
                 </div>
-                <div className="mt-1 text-2xl font-extrabold font-mono text-[#107548]">
+                <div className="mt-1 text-2xl font-medium font-mono text-[#0e6b4c]">
                   {stockCountFromBarcodes}
                 </div>
               </div>
-              <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-2xs">
-                <div className="text-[10px] font-semibold uppercase text-zinc-400">
+              <div className="rounded-[3px] border border-[#cbd5e1] bg-[#eef7fc] p-4 shadow-2xs">
+                <div className="text-[10px] font-medium uppercase text-[#b85418]">
                   Total Barcodes Generated
                 </div>
-                <div className="mt-1 text-2xl font-bold font-mono text-zinc-900">
+                <div className="mt-1 text-2xl font-medium font-mono text-[#0f172a]">
                   {sortedBarcodes.length}
                 </div>
               </div>
-              <div className="rounded-xl border border-orange-200 bg-orange-50/60 p-4 shadow-2xs">
-                <div className="text-[10px] font-semibold uppercase text-orange-700">
+              <div className="rounded-[3px] border border-[#e7ce7e] bg-[#fcf3cf] p-4 shadow-2xs">
+                <div className="text-[10px] font-medium uppercase text-[#78350f]">
                   Sold / Reserved in POS
                 </div>
-                <div className="mt-1 text-2xl font-bold font-mono text-orange-800">
-                  {usedBarcodesCount} <span className="text-xs font-semibold text-amber-700">({reservedBarcodesCount} POS)</span>
+                <div className="mt-1 text-2xl font-medium font-mono text-[#78350f]">
+                  {usedBarcodesCount} <span className="text-xs font-medium text-[#78350f]">({reservedBarcodesCount} POS)</span>
                 </div>
               </div>
-              <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-2xs">
-                <div className="text-[10px] font-semibold uppercase text-zinc-400">
+              <div className="rounded-[3px] border border-[#c7cbe8] bg-[#e6e8fa] p-4 shadow-2xs">
+                <div className="text-[10px] font-medium uppercase text-[#312e81]">
                   Linked Purchases
                 </div>
-                <div className="mt-1 text-2xl font-bold font-mono text-zinc-900">
+                <div className="mt-1 text-2xl font-medium font-mono text-[#312e81]">
                   {purchases.length}
                 </div>
               </div>
             </div>
 
             {/* Primary Product Info Card */}
-            <div className="rounded-xl border border-zinc-200 bg-white shadow-2xs overflow-hidden">
-              <div className="border-b border-zinc-100 bg-zinc-50/70 px-5 py-3.5 flex items-center justify-between">
+            <div className="rounded-[3px] border border-[#cbd5e1] bg-white shadow-xs overflow-hidden">
+              <div className="border-b border-[#cbd5e1] bg-[#83c7ed] text-[#0f172a] px-5 py-3 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Package className="h-4 w-4 text-[#107548]" />
-                  <h2 className="text-xs font-bold text-zinc-900 uppercase tracking-wider">
+                  <Package className="h-4 w-4 text-[#0f172a]" />
+                  <h2 className="text-xs font-medium text-[#0f172a] uppercase tracking-wider">
                     Product Information
                   </h2>
                 </div>
-                <span className="text-[11px] font-mono text-zinc-400">
+                <span className="text-[11px] font-mono text-[#475569]">
                   ID: {product.id}
                 </span>
               </div>
 
               <div className="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
-                <div className="rounded-xl border border-zinc-200 bg-zinc-50/60 p-4">
-                  <div className="text-[10px] font-semibold uppercase text-zinc-400 flex items-center gap-1">
+                <div className="rounded-[3px] border border-[#99d8b5] bg-[#ddf7ec] p-4">
+                  <div className="text-[10px] font-medium uppercase text-[#0e6b4c] flex items-center gap-1">
                     <Hash className="h-3 w-3" />
                     <span>SKU</span>
                   </div>
-                  <div className="mt-1.5 font-mono text-sm font-bold text-emerald-700">
+                  <div className="mt-1.5 font-mono text-sm font-medium text-[#0e6b4c]">
                     {product.sku || "—"}
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-zinc-200 bg-zinc-50/60 p-4 sm:col-span-2 lg:col-span-2">
-                  <div className="text-[10px] font-semibold uppercase text-zinc-400 flex items-center gap-1">
+                <div className="rounded-[3px] border border-[#cbd5e1] bg-[#eef7fc] p-4 sm:col-span-2 lg:col-span-2">
+                  <div className="text-[10px] font-medium uppercase text-[#b85418] flex items-center gap-1">
                     <Boxes className="h-3 w-3" />
                     <span>Name</span>
                   </div>
-                  <div className="mt-1.5 text-sm font-bold text-zinc-900">
+                  <div className="mt-1.5 text-sm font-medium text-[#0f172a]">
                     {displayName}
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-zinc-200 bg-zinc-50/60 p-4">
-                  <div className="text-[10px] font-semibold uppercase text-zinc-400 flex items-center gap-1">
+                <div className="rounded-[3px] border border-[#c7cbe8] bg-[#e6e8fa] p-4">
+                  <div className="text-[10px] font-medium uppercase text-[#312e81] flex items-center gap-1">
                     <Tag className="h-3 w-3" />
                     <span>Category</span>
                   </div>
-                  <div className="mt-1.5 font-semibold text-zinc-900">
+                  <div className="mt-1.5 font-medium text-[#0f172a]">
                     {product.categoryName || "General"}
                   </div>
                   {product.categoryId && (
-                    <div className="mt-0.5 text-[10px] font-mono text-zinc-400 truncate">
+                    <div className="mt-0.5 text-[10px] font-mono text-[#5d7999] truncate">
                       Category ID: {product.categoryId}
                     </div>
                   )}
                 </div>
 
-                <div className="rounded-xl border border-zinc-200 bg-zinc-50/60 p-4">
-                  <div className="text-[10px] font-semibold uppercase text-zinc-400 flex items-center gap-1">
+                <div className="rounded-[3px] border border-[#e7ce7e] bg-[#fcf3cf] p-4">
+                  <div className="text-[10px] font-medium uppercase text-[#78350f] flex items-center gap-1">
                     <Barcode className="h-3 w-3" />
                     <span>HSN Code</span>
                   </div>
-                  <div className="mt-1.5 font-mono text-sm font-semibold text-zinc-900">
+                  <div className="mt-1.5 font-mono text-sm font-medium text-[#0f172a]">
                     {product.hsnCode || "—"}
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-zinc-200 bg-zinc-50/60 p-4">
-                  <div className="text-[10px] font-semibold uppercase text-zinc-400 flex items-center gap-1">
+                <div className="rounded-[3px] border border-[#cbd5e1] bg-[#f4f5f7] p-4">
+                  <div className="text-[10px] font-medium uppercase text-[#475569] flex items-center gap-1">
                     <Percent className="h-3 w-3" />
                     <span>Discountable or Not</span>
                   </div>
                   <div className="mt-1.5">
                     {product.discountable ? (
-                      <span className="inline-flex items-center rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-semibold">
+                      <span className="inline-flex items-center rounded bg-[#ddf7ec] text-[#0e6b4c] border border-[#99d8b5] px-2.5 py-0.5 text-[11px] font-medium">
                         Yes (Discountable)
                       </span>
                     ) : (
-                      <span className="inline-flex items-center rounded-full bg-zinc-100 text-zinc-600 border border-zinc-200 px-2.5 py-0.5 text-[11px] font-semibold">
+                      <span className="inline-flex items-center rounded bg-[#eef3f8] text-[#355170] border border-[#c4d4e4] px-2.5 py-0.5 text-[11px] font-medium">
                         No (Not Discountable)
                       </span>
                     )}
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-zinc-200 bg-zinc-50/60 p-4">
-                  <div className="text-[10px] font-semibold uppercase text-zinc-400 flex items-center gap-1">
+                <div className="rounded-[3px] border border-[#cbd5e1] bg-[#f4f5f7] p-4">
+                  <div className="text-[10px] font-medium uppercase text-[#475569] flex items-center gap-1">
                     <Calendar className="h-3 w-3" />
                     <span>Created At</span>
                   </div>
-                  <div className="mt-1.5 font-mono text-zinc-800">
+                  <div className="mt-1.5 font-mono text-[#334155]">
                     {formatDateTime(product.createdAt)}
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-zinc-200 bg-zinc-50/60 p-4">
-                  <div className="text-[10px] font-semibold uppercase text-zinc-400 flex items-center gap-1">
+                <div className="rounded-[3px] border border-[#cbd5e1] bg-[#f4f5f7] p-4">
+                  <div className="text-[10px] font-medium uppercase text-[#475569] flex items-center gap-1">
                     <Calendar className="h-3 w-3" />
                     <span>Last Updated</span>
                   </div>
-                  <div className="mt-1.5 font-mono text-zinc-800">
+                  <div className="mt-1.5 font-mono text-[#334155]">
                     {formatDateTime(product.updatedAt)}
                   </div>
                 </div>
@@ -750,59 +747,59 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
             </div>
 
             {hasAdditionalFields && (
-              <div className="rounded-xl border border-zinc-200 bg-white shadow-2xs overflow-hidden">
-                <div className="border-b border-zinc-100 bg-zinc-50/70 px-5 py-3">
-                  <h3 className="text-xs font-bold text-zinc-800 uppercase tracking-wider">
+              <div className="rounded-[3px] border border-[#cbd5e1] bg-white shadow-xs overflow-hidden">
+                <div className="border-b border-[#cbd5e1] bg-[#83c7ed] text-[#0f172a] px-5 py-3">
+                  <h3 className="text-xs font-medium text-[#0f172a] uppercase tracking-wider">
                     Additional Product Data
                   </h3>
                 </div>
                 <div className="p-5 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                   {product.brandName && (
-                    <div className="rounded-lg border border-zinc-200 p-3">
-                      <div className="text-[10px] uppercase text-zinc-400 font-semibold">Brand</div>
-                      <div className="mt-1 font-semibold text-zinc-900">{product.brandName}</div>
+                    <div className="rounded border border-[#cbd5e1] bg-[#f4f5f7] p-3">
+                      <div className="text-[10px] uppercase text-[#475569] font-medium">Brand</div>
+                      <div className="mt-1 font-medium text-[#0f172a]">{product.brandName}</div>
                     </div>
                   )}
                   {product.barcode && (
-                    <div className="rounded-lg border border-zinc-200 p-3">
-                      <div className="text-[10px] uppercase text-zinc-400 font-semibold">Catalog Barcode</div>
-                      <div className="mt-1 font-mono font-semibold text-zinc-900">{product.barcode}</div>
+                    <div className="rounded border border-[#cbd5e1] bg-[#f4f5f7] p-3">
+                      <div className="text-[10px] uppercase text-[#475569] font-medium">Catalog Barcode</div>
+                      <div className="mt-1 font-mono font-medium text-[#0f172a]">{product.barcode}</div>
                     </div>
                   )}
                   {product.status && (
-                    <div className="rounded-lg border border-zinc-200 p-3">
-                      <div className="text-[10px] uppercase text-zinc-400 font-semibold">Status</div>
-                      <div className="mt-1 font-semibold text-zinc-900">{product.status}</div>
+                    <div className="rounded border border-[#cbd5e1] bg-[#f4f5f7] p-3">
+                      <div className="text-[10px] uppercase text-[#475569] font-medium">Status</div>
+                      <div className="mt-1 font-medium text-[#0f172a]">{product.status}</div>
                     </div>
                   )}
                   {product.salePrice !== undefined && (
-                    <div className="rounded-lg border border-zinc-200 p-3">
-                      <div className="text-[10px] uppercase text-zinc-400 font-semibold">Sale Price</div>
-                      <div className="mt-1 font-mono font-semibold text-emerald-700">
+                    <div className="rounded border border-[#99d8b5] bg-[#ddf7ec] p-3">
+                      <div className="text-[10px] uppercase text-[#0e6b4c] font-medium">Sale Price</div>
+                      <div className="mt-1 font-mono font-medium text-[#0e6b4c]">
                         ₹{Number(product.salePrice).toFixed(2)}
                       </div>
                     </div>
                   )}
                   {product.listPrice !== undefined && (
-                    <div className="rounded-lg border border-zinc-200 p-3">
-                      <div className="text-[10px] uppercase text-zinc-400 font-semibold">MRP / List Price</div>
-                      <div className="mt-1 font-mono font-semibold text-zinc-700">
+                    <div className="rounded border border-[#cbd5e1] bg-[#f4f5f7] p-3">
+                      <div className="text-[10px] uppercase text-[#475569] font-medium">MRP / List Price</div>
+                      <div className="mt-1 font-mono font-medium text-[#334155]">
                         ₹{Number(product.listPrice).toFixed(2)}
                       </div>
                     </div>
                   )}
                   {product.gstRate !== undefined && (
-                    <div className="rounded-lg border border-zinc-200 p-3">
-                      <div className="text-[10px] uppercase text-zinc-400 font-semibold">GST</div>
-                      <div className="mt-1 font-mono text-zinc-800">
+                    <div className="rounded border border-[#cbd5e1] bg-[#f4f5f7] p-3">
+                      <div className="text-[10px] uppercase text-[#475569] font-medium">GST</div>
+                      <div className="mt-1 font-mono text-[#334155]">
                         {product.gstRate}% {product.taxType || ""}
                       </div>
                     </div>
                   )}
                   {product.description && (
-                    <div className="col-span-2 sm:col-span-4 rounded-lg border border-zinc-200 p-3">
-                      <div className="text-[10px] uppercase text-zinc-400 font-semibold">Description</div>
-                      <p className="mt-1 text-zinc-700 leading-relaxed">{product.description}</p>
+                    <div className="col-span-2 sm:col-span-4 rounded border border-[#cbd5e1] bg-[#f4f5f7] p-3">
+                      <div className="text-[10px] uppercase text-[#475569] font-medium">Description</div>
+                      <p className="mt-1 text-[#334155] leading-relaxed">{product.description}</p>
                     </div>
                   )}
                 </div>
@@ -814,34 +811,34 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
         {activeTab === "purchases" && (
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-2xs">
-                <div className="text-[10px] font-semibold uppercase text-zinc-400">
+              <div className="rounded-[3px] border border-[#cbd5e1] bg-[#eef7fc] p-4 shadow-2xs">
+                <div className="text-[10px] font-medium uppercase text-[#b85418]">
                   Linked Purchases
                 </div>
-                <div className="mt-1 text-lg font-bold font-mono text-zinc-900">
+                <div className="mt-1 text-lg font-medium font-mono text-[#0f172a]">
                   {purchases.length}
                 </div>
               </div>
-              <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-2xs">
-                <div className="text-[10px] font-semibold uppercase text-zinc-400">
+              <div className="rounded-[3px] border border-[#c7cbe8] bg-[#e6e8fa] p-4 shadow-2xs">
+                <div className="text-[10px] font-medium uppercase text-[#312e81]">
                   Total Purchased Qty
                 </div>
-                <div className="mt-1 text-lg font-bold font-mono text-zinc-900">
+                <div className="mt-1 text-lg font-medium font-mono text-[#312e81]">
                   {purchases.reduce((sum, p) => sum + (p.stockCount || p.barcodes.length || 0), 0)} units
                 </div>
               </div>
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 shadow-2xs flex items-center justify-between">
+              <div className="rounded-[3px] border border-[#99d8b5] bg-[#ddf7ec] p-4 shadow-2xs flex items-center justify-between">
                 <div>
-                  <div className="text-[10px] font-semibold uppercase text-emerald-700">
+                  <div className="text-[10px] font-medium uppercase text-[#0e6b4c]">
                     Available Stock (Barcodes)
                   </div>
-                  <div className="mt-1 text-lg font-bold font-mono text-[#107548]">
+                  <div className="mt-1 text-lg font-medium font-mono text-[#0e6b4c]">
                     {stockCountFromBarcodes} units
                   </div>
                 </div>
                 <Link
                   href="/purchases"
-                  className="rounded-lg bg-[#107548] hover:bg-[#0d603a] px-3 py-1.5 text-xs font-semibold text-white"
+                  className="rounded-[3px] border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-3 py-1.5 text-xs font-medium text-white"
                 >
                   + Add Purchase
                 </Link>
@@ -849,89 +846,89 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
             </div>
 
             {purchases.length === 0 ? (
-              <div className="rounded-xl border border-zinc-200 bg-white p-12 text-center shadow-2xs">
-                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-zinc-100 text-zinc-400 border border-zinc-200 mb-3">
+              <div className="rounded-[3px] border border-[#cbd5e1] bg-white p-12 text-center shadow-xs">
+                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[3px] bg-[#eef7fc] text-[#b85418] border border-[#cbd5e1] mb-3">
                   <ShoppingBag className="h-5 w-5" />
                 </div>
-                <h3 className="text-sm font-semibold text-zinc-800">No Purchases Yet</h3>
-                <p className="text-xs text-zinc-500 mt-1">
+                <h3 className="text-sm font-medium text-[#0f172a]">No Purchases Yet</h3>
+                <p className="text-xs text-[#4c6988] mt-1">
                   Purchases linked to this product will appear here automatically.
                 </p>
               </div>
             ) : (
-              <div className="rounded-xl border border-zinc-200 bg-white shadow-2xs overflow-hidden">
+              <div className="rounded-[3px] border border-[#cbd5e1] bg-white shadow-xs overflow-hidden">
                 {/* Mobile Card-Based Purchase History */}
-                <div className="md:hidden p-3 space-y-3 bg-zinc-50/50">
+                <div className="md:hidden p-3 space-y-3 bg-[#f3f5f8]">
                   {purchases.map((pur) => {
                     const isExpanded = expandedPurchaseId === pur.id;
                     const attrs = [pur.size, pur.color, pur.design].filter(Boolean).join(" · ");
                     return (
                       <div
                         key={pur.id}
-                        className="rounded-2xl border border-zinc-200 bg-white p-3.5 shadow-2xs space-y-2.5"
+                        className="rounded-[3px] border border-[#cbd5e1] bg-white p-3.5 shadow-2xs space-y-2.5"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div>
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="font-mono font-bold text-xs text-emerald-700">
+                              <span className="font-mono font-medium text-xs text-[#0e6b4c]">
                                 #{pur.purchaseNo}
                               </span>
                               <span
-                                className={`rounded border px-1.5 py-0.5 text-[9px] font-semibold ${
+                                className={`rounded border px-1.5 py-0.5 text-[9px] font-medium ${
                                   pur.hasVariant
-                                    ? "bg-blue-50 border-blue-200 text-blue-700"
-                                    : "bg-zinc-100 border-zinc-200 text-zinc-600"
+                                    ? "bg-[#eef7fc] border-[#cbd5e1] text-[#b85418]"
+                                    : "bg-[#eef3f8] border-[#c4d4e4] text-[#355170]"
                                 }`}
                               >
                                 {pur.hasVariant ? "VARIANT" : "NOT VARIANT"}
                               </span>
                               {pur.hasVariant && pur.shortcode && (
-                                <span className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-emerald-800">
+                                <span className="rounded border border-[#99d8b5] bg-[#ddf7ec] px-1.5 py-0.5 font-mono text-[9.5px] font-medium text-[#0e6b4c]">
                                   {pur.shortcode}
                                 </span>
                               )}
                             </div>
-                            <div className="text-[10.5px] font-mono text-zinc-500 mt-0.5">
+                            <div className="text-[10.5px] font-mono text-[#5d7999] mt-0.5">
                               {formatDateTime(pur.createdAt)}
                             </div>
                           </div>
-                          <span className="rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-0.5 font-mono text-xs font-bold text-emerald-800">
+                          <span className="rounded bg-[#ddf7ec] border border-[#99d8b5] px-2 py-0.5 font-mono text-xs font-medium text-[#0e6b4c]">
                             {pur.stockCount} pcs
                           </span>
                         </div>
 
                         {(pur.brand || attrs) && (
-                          <div className="text-xs text-zinc-700">
-                            <span className="font-semibold">{pur.brand || "—"}</span>
-                            {attrs && <span className="text-zinc-500"> · {attrs}</span>}
+                          <div className="text-xs text-[#334155]">
+                            <span className="font-medium">{pur.brand || "—"}</span>
+                            {attrs && <span className="text-[#5d7999]"> · {attrs}</span>}
                           </div>
                         )}
 
-                        <div className="grid grid-cols-3 gap-2 rounded-xl bg-zinc-50 border border-zinc-100 p-2 text-center font-mono text-xs">
+                        <div className="grid grid-cols-3 gap-2 rounded bg-[#f4f5f7] border border-[#cbd5e1] p-2 text-center font-mono text-xs">
                           <div>
-                            <div className="text-[9px] text-zinc-400 uppercase">List</div>
-                            <div className="text-zinc-600">₹{pur.listPrice.toFixed(0)}</div>
+                            <div className="text-[9px] text-[#5d7999] uppercase">List</div>
+                            <div className="text-[#355170]">₹{pur.listPrice.toFixed(0)}</div>
                           </div>
                           <div>
-                            <div className="text-[9px] text-zinc-400 uppercase">Disc</div>
-                            <div className="text-amber-700">-₹{pur.discountRupees.toFixed(0)}</div>
+                            <div className="text-[9px] text-[#5d7999] uppercase">Disc</div>
+                            <div className="text-[#78350f]">-₹{pur.discountRupees.toFixed(0)}</div>
                           </div>
                           <div>
-                            <div className="text-[9px] text-zinc-400 uppercase">Sale</div>
-                            <div className="font-bold text-emerald-700">
+                            <div className="text-[9px] text-[#5d7999] uppercase">Sale</div>
+                            <div className="font-medium text-[#0e6b4c]">
                               ₹{pur.salePrice.toFixed(2)}
                             </div>
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between gap-2 pt-1 border-t border-zinc-100">
-                          <span className="text-[11px] text-zinc-500 truncate">
+                        <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#dbe6f0]">
+                          <span className="text-[11px] text-[#5d7999] truncate">
                             {pur.layoutName}
                           </span>
                           <button
                             type="button"
                             onClick={() => setExpandedPurchaseId(isExpanded ? null : pur.id)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[10.5px] font-semibold text-zinc-700 hover:bg-zinc-50 cursor-pointer shrink-0"
+                            className="inline-flex items-center gap-1 rounded border border-[#cbd5e1] bg-[#f4f5f7] px-2.5 py-1 text-[10.5px] font-medium text-[#334155] hover:bg-[#eef7fc] cursor-pointer shrink-0"
                           >
                             <span>{pur.barcodes.length} Codes</span>
                             {isExpanded ? (
@@ -943,8 +940,8 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                         </div>
 
                         {isExpanded && (
-                          <div className="rounded-xl bg-zinc-50 border border-zinc-200 p-2.5">
-                            <div className="text-[10px] font-semibold uppercase text-zinc-500 mb-1.5">
+                          <div className="rounded bg-[#f4f5f7] border border-[#cbd5e1] p-2.5">
+                            <div className="text-[10px] font-medium uppercase text-[#475569] mb-1.5">
                               Barcodes ({pur.barcodes.length})
                             </div>
                             <div className="flex flex-wrap gap-1.5">
@@ -953,10 +950,10 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                                 return (
                                   <span
                                     key={bc}
-                                    className={`rounded border px-2 py-0.5 font-mono text-[10px] font-semibold ${
+                                    className={`rounded border px-2 py-0.5 font-mono text-[10px] font-medium ${
                                       isUsedBc
-                                        ? "border-orange-300 bg-orange-50 text-orange-800"
-                                        : "border-emerald-200 bg-emerald-50/70 text-emerald-800"
+                                        ? "border-[#e7ce7e] bg-[#fcf3cf] text-[#78350f]"
+                                        : "border-[#99d8b5] bg-[#ddf7ec] text-[#0e6b4c]"
                                     }`}
                                     title={isUsedBc ? "Used in settled POS bill" : "Available"}
                                   >
@@ -974,67 +971,67 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
 
                 <div className="hidden md:block overflow-x-auto">
                   <table className="w-full min-w-[880px] text-left text-xs border-collapse">
-                    <thead className="bg-zinc-50 border-b border-zinc-200 text-zinc-500 font-mono text-[11px] uppercase">
+                    <thead className="bg-[#83c7ed] text-[#0f172a] border-b border-[#60acd6] text-[#113147] font-mono text-[11px] uppercase">
                       <tr>
-                        <th className="px-3.5 py-2.5 border-r border-zinc-200/60">Date</th>
-                        <th className="px-3.5 py-2.5 border-r border-zinc-200/60">Purchase ID</th>
-                        <th className="px-3.5 py-2.5 border-r border-zinc-200/60">Type / Variant</th>
-                        <th className="px-3.5 py-2.5 border-r border-zinc-200/60 text-right">List</th>
-                        <th className="px-3.5 py-2.5 border-r border-zinc-200/60 text-right">Disc</th>
-                        <th className="px-3.5 py-2.5 border-r border-zinc-200/60 text-right">Sale</th>
-                        <th className="px-3.5 py-2.5 border-r border-zinc-200/60 text-center">Qty</th>
-                        <th className="px-3.5 py-2.5 border-r border-zinc-200/60">Sticker Layout</th>
+                        <th className="px-3.5 py-2.5 border-r border-[#6eb8e1]">Date</th>
+                        <th className="px-3.5 py-2.5 border-r border-[#6eb8e1]">Purchase ID</th>
+                        <th className="px-3.5 py-2.5 border-r border-[#6eb8e1]">Type / Variant</th>
+                        <th className="px-3.5 py-2.5 border-r border-[#6eb8e1] text-right">List</th>
+                        <th className="px-3.5 py-2.5 border-r border-[#6eb8e1] text-right">Disc</th>
+                        <th className="px-3.5 py-2.5 border-r border-[#6eb8e1] text-right">Sale</th>
+                        <th className="px-3.5 py-2.5 border-r border-[#6eb8e1] text-center">Qty</th>
+                        <th className="px-3.5 py-2.5 border-r border-[#6eb8e1]">Sticker Layout</th>
                         <th className="px-3.5 py-2.5 text-right">Barcodes</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-zinc-100 text-[11px]">
-                      {purchases.map((pur) => {
+                    <tbody className="divide-y divide-[#dbe6f0] text-[11px]">
+                      {purchases.map((pur, idx) => {
                         const isExpanded = expandedPurchaseId === pur.id;
                         const attrs = [pur.size, pur.color, pur.design].filter(Boolean).join(" · ");
                         return (
                           <Fragment key={pur.id}>
-                            <tr className="hover:bg-zinc-50/70">
-                              <td className="px-3.5 py-2.5 border-r border-zinc-200/60 font-mono text-zinc-600 whitespace-nowrap">
+                            <tr className={`${idx % 2 === 0 ? "bg-white" : "bg-[#f7fbfe]"} hover:bg-[#eef7fc]`}>
+                              <td className="px-3.5 py-2.5 border-r border-[#dbe6f0] font-mono text-[#475569] whitespace-nowrap">
                                 {formatDateTime(pur.createdAt)}
                               </td>
-                              <td className="px-3.5 py-2.5 border-r border-zinc-200/60 font-mono">
-                                <span className="font-bold text-emerald-700">#{pur.purchaseNo}</span>
+                              <td className="px-3.5 py-2.5 border-r border-[#dbe6f0] font-mono">
+                                <span className="font-medium text-[#0e6b4c]">#{pur.purchaseNo}</span>
                               </td>
-                              <td className="px-3.5 py-2.5 border-r border-zinc-200/60">
+                              <td className="px-3.5 py-2.5 border-r border-[#dbe6f0]">
                                 {pur.hasVariant ? (
                                   <>
                                     <div className="flex items-center gap-1.5 flex-wrap">
-                                      <span className="rounded bg-blue-50 border border-blue-200 px-1 py-0.2 text-[9px] font-semibold text-blue-700">
+                                      <span className="rounded bg-[#eef7fc] border border-[#cbd5e1] px-1 py-0.2 text-[9px] font-medium text-[#b85418]">
                                         VARIANT
                                       </span>
                                       {pur.shortcode && (
-                                        <span className="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 font-mono text-[9.5px] font-bold text-emerald-800">
+                                        <span className="rounded bg-[#ddf7ec] border border-[#99d8b5] px-1.5 py-0.2 font-mono text-[9.5px] font-medium text-[#0e6b4c]">
                                           {pur.shortcode}
                                         </span>
                                       )}
-                                      <span className="font-semibold text-zinc-800">{pur.brand || "—"}</span>
+                                      <span className="font-medium text-[#0f172a]">{pur.brand || "—"}</span>
                                     </div>
-                                    {attrs && <div className="text-[10px] text-zinc-500 mt-0.5">{attrs}</div>}
+                                    {attrs && <div className="text-[10px] text-[#5d7999] mt-0.5">{attrs}</div>}
                                   </>
                                 ) : (
-                                  <span className="rounded bg-zinc-100 border border-zinc-200 px-1.5 py-0.5 text-[9.5px] font-semibold text-zinc-600">
+                                  <span className="rounded bg-[#eef3f8] border border-[#c4d4e4] px-1.5 py-0.5 text-[9.5px] font-medium text-[#355170]">
                                     Not Variant
                                   </span>
                                 )}
                               </td>
-                              <td className="px-3.5 py-2.5 border-r border-zinc-200/60 text-right font-mono text-zinc-500">
+                              <td className="px-3.5 py-2.5 border-r border-[#dbe6f0] text-right font-mono text-[#475569]">
                                 ₹{pur.listPrice.toFixed(0)}
                               </td>
-                              <td className="px-3.5 py-2.5 border-r border-zinc-200/60 text-right font-mono text-amber-700">
+                              <td className="px-3.5 py-2.5 border-r border-[#dbe6f0] text-right font-mono text-[#78350f]">
                                 -₹{pur.discountRupees.toFixed(0)}
                               </td>
-                              <td className="px-3.5 py-2.5 border-r border-zinc-200/60 text-right font-mono font-bold text-emerald-700">
+                              <td className="px-3.5 py-2.5 border-r border-[#dbe6f0] text-right font-mono font-medium text-[#0e6b4c]">
                                 ₹{pur.salePrice.toFixed(2)}
                               </td>
-                              <td className="px-3.5 py-2.5 border-r border-zinc-200/60 text-center font-mono font-semibold text-zinc-900">
+                              <td className="px-3.5 py-2.5 border-r border-[#dbe6f0] text-center font-mono font-medium text-[#0f172a]">
                                 {pur.stockCount}
                               </td>
-                              <td className="px-3.5 py-2.5 border-r border-zinc-200/60 text-zinc-600">
+                              <td className="px-3.5 py-2.5 border-r border-[#dbe6f0] text-[#355170]">
                                 {pur.layoutName}
                               </td>
                               <td className="px-3.5 py-2.5 text-right">
@@ -1043,7 +1040,7 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                                   onClick={() =>
                                     setExpandedPurchaseId(isExpanded ? null : pur.id)
                                   }
-                                  className="inline-flex items-center gap-1 rounded border border-zinc-200 bg-white px-2 py-1 text-[10px] font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+                                  className="inline-flex items-center gap-1 rounded border border-[#cbd5e1] bg-[#f4f5f7] px-2 py-1 text-[10px] font-medium text-[#334155] hover:bg-[#eef7fc] cursor-pointer"
                                 >
                                   <span>{pur.barcodes.length} Codes</span>
                                   {isExpanded ? (
@@ -1055,9 +1052,9 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                               </td>
                             </tr>
                             {isExpanded && (
-                              <tr key={`${pur.id}_barcodes`} className="bg-zinc-50/70">
+                              <tr key={`${pur.id}_barcodes`} className="bg-[#f4f5f7]">
                                 <td colSpan={9} className="px-4 py-3">
-                                  <div className="text-[10px] font-semibold uppercase text-zinc-500 mb-1.5">
+                                  <div className="text-[10px] font-medium uppercase text-[#475569] mb-1.5">
                                     Generated Unique Barcodes ({pur.barcodes.length})
                                   </div>
                                   <div className="flex flex-wrap gap-1.5">
@@ -1066,10 +1063,10 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                                       return (
                                         <span
                                           key={bc}
-                                          className={`rounded border px-2 py-0.5 font-mono text-[10px] font-semibold ${
+                                          className={`rounded border px-2 py-0.5 font-mono text-[10px] font-medium ${
                                             isUsedBc
-                                              ? "border-orange-300 bg-orange-50 text-orange-800"
-                                              : "border-emerald-200 bg-emerald-50/70 text-emerald-800"
+                                              ? "border-[#e7ce7e] bg-[#fcf3cf] text-[#78350f]"
+                                              : "border-[#99d8b5] bg-[#ddf7ec] text-[#0e6b4c]"
                                           }`}
                                           title={isUsedBc ? "Used in settled POS bill" : "Available"}
                                         >
@@ -1095,30 +1092,30 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
         {/* TAB 3: SHORT CODES */}
         {activeTab === "shortcodes" && (
           <div className="space-y-4">
-            <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+            <div className="rounded-[3px] border border-[#cbd5e1] bg-white p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-sm font-bold text-zinc-900">
+                <h2 className="text-sm font-medium text-[#0f172a]">
                   Variant Short Codes ({shortCodeSummaries.length})
                 </h2>
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-[#4c6988]">
                   Short codes created on Variant purchases for this product, with live barcode stock.
                 </p>
               </div>
               <Link
                 href="/purchases"
-                className="rounded-lg bg-[#107548] hover:bg-[#0d603a] px-3 py-1.5 text-xs font-semibold text-white"
+                className="rounded-[3px] border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-3 py-1.5 text-xs font-medium text-white"
               >
                 + Add Variant Purchase
               </Link>
             </div>
 
             {shortCodeSummaries.length === 0 ? (
-              <div className="rounded-xl border border-zinc-200 bg-white p-12 text-center shadow-2xs">
-                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-zinc-100 text-zinc-400 border border-zinc-200 mb-3">
+              <div className="rounded-[3px] border border-[#cbd5e1] bg-white p-12 text-center shadow-xs">
+                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[3px] bg-[#e6e8fa] text-[#312e81] border border-[#c7cbe8] mb-3">
                   <Hash className="h-5 w-5" />
                 </div>
-                <h3 className="text-sm font-semibold text-zinc-800">No Short Codes Yet</h3>
-                <p className="text-xs text-zinc-500 mt-1">
+                <h3 className="text-sm font-medium text-[#0f172a]">No Short Codes Yet</h3>
+                <p className="text-xs text-[#4c6988] mt-1">
                   Variant purchases with a Short Code will appear here automatically.
                 </p>
               </div>
@@ -1131,54 +1128,54 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                   return (
                     <div
                       key={sc.shortcode}
-                      className="rounded-xl border border-zinc-200 bg-white p-4 shadow-2xs space-y-3"
+                      className="rounded-[3px] border border-[#cbd5e1] bg-white p-4 shadow-xs space-y-3"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <div className="flex items-center gap-1.5">
-                            <span className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-sm font-extrabold text-[#107548]">
+                            <span className="rounded border border-[#99d8b5] bg-[#ddf7ec] px-2.5 py-0.5 font-mono text-sm font-medium text-[#0e6b4c]">
                               {sc.shortcode}
                             </span>
                             <button
                               type="button"
                               onClick={() => void handleCopyBarcode(sc.shortcode)}
-                              className="rounded p-1 text-zinc-400 hover:text-emerald-700 hover:bg-emerald-50 cursor-pointer"
+                              className="rounded p-1 text-[#456891] hover:text-[#0e6b4c] hover:bg-[#ddf7ec] cursor-pointer"
                               title="Copy short code"
                             >
                               {copiedBarcode === sc.shortcode ? (
-                                <Check className="h-3.5 w-3.5 text-emerald-600" />
+                                <Check className="h-3.5 w-3.5 text-[#0e6b4c]" />
                               ) : (
                                 <Copy className="h-3.5 w-3.5" />
                               )}
                             </button>
                           </div>
-                          <div className="mt-1.5 text-xs font-medium text-zinc-700">
+                          <div className="mt-1.5 text-xs font-medium text-[#334155]">
                             {spec || "Variant item"}
                           </div>
                         </div>
-                        <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-[11px] font-bold text-emerald-800">
+                        <span className="rounded border border-[#99d8b5] bg-[#ddf7ec] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#0e6b4c]">
                           Stock: {sc.availableBarcodes}
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-3 gap-2 rounded-lg bg-zinc-50 border border-zinc-100 p-2 text-center font-mono text-xs">
+                      <div className="grid grid-cols-3 gap-2 rounded bg-[#f4f5f7] border border-[#cbd5e1] p-2 text-center font-mono text-xs">
                         <div>
-                          <div className="text-[9px] text-zinc-400 uppercase">List</div>
-                          <div className="text-zinc-600">₹{sc.listPrice.toFixed(0)}</div>
+                          <div className="text-[9px] text-[#5d7999] uppercase">List</div>
+                          <div className="text-[#355170]">₹{sc.listPrice.toFixed(0)}</div>
                         </div>
                         <div>
-                          <div className="text-[9px] text-zinc-400 uppercase">Disc</div>
-                          <div className="text-amber-700">-₹{sc.discountRupees.toFixed(0)}</div>
+                          <div className="text-[9px] text-[#5d7999] uppercase">Disc</div>
+                          <div className="text-[#78350f]">-₹{sc.discountRupees.toFixed(0)}</div>
                         </div>
                         <div>
-                          <div className="text-[9px] text-zinc-400 uppercase">Sale</div>
-                          <div className="font-bold text-emerald-700">
+                          <div className="text-[9px] text-[#5d7999] uppercase">Sale</div>
+                          <div className="font-medium text-[#0e6b4c]">
                             ₹{sc.salePrice.toFixed(2)}
                           </div>
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between text-[11px] text-zinc-500 pt-1 border-t border-zinc-100">
+                      <div className="flex items-center justify-between text-[11px] text-[#475569] pt-1 border-t border-[#dbe6f0]">
                         <span>
                           {sc.purchaseCount} purchase{sc.purchaseCount === 1 ? "" : "s"}
                         </span>
@@ -1197,23 +1194,23 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
         {/* TAB 4: BARCODES */}
         {activeTab === "barcodes" && (
           <div className="space-y-4">
-            <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
+            <div className="rounded-[3px] border border-[#cbd5e1] bg-white p-4 shadow-xs">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-semibold text-zinc-700">
-                    <Barcode className="h-3.5 w-3.5 text-zinc-500" />
+                  <span className="inline-flex items-center gap-1.5 rounded border border-[#cbd5e1] bg-[#eef7fc] px-2.5 py-1 text-xs font-medium text-[#b85418]">
+                    <Barcode className="h-3.5 w-3.5 text-[#b85418]" />
                     Showing {displayedBarcodes.length} of {filteredBarcodes.length}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                  <span className="inline-flex items-center gap-1.5 rounded border border-[#99d8b5] bg-[#ddf7ec] px-2.5 py-1 text-xs font-medium text-[#0e6b4c]">
+                    <span className="h-2 w-2 rounded-full bg-[#15803d]" />
                     Available (Stock): {availableBarcodesCount}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
-                    <span className="h-2 w-2 rounded-full bg-amber-500" />
+                  <span className="inline-flex items-center gap-1.5 rounded border border-[#e7ce7e] bg-[#fcf3cf] px-2.5 py-1 text-xs font-medium text-[#78350f]">
+                    <span className="h-2 w-2 rounded-full bg-[#b4832c]" />
                     Reserved in POS: {reservedBarcodesCount}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-700">
-                    <span className="h-2 w-2 rounded-full bg-orange-500" />
+                  <span className="inline-flex items-center gap-1.5 rounded border border-[#e2b4b4] bg-[#f6dfe1] px-2.5 py-1 text-xs font-medium text-[#8b1e2b]">
+                    <span className="h-2 w-2 rounded-full bg-[#a64449]" />
                     Sold: {usedBarcodesCount}
                   </span>
                 </div>
@@ -1236,16 +1233,16 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                           setBarcodeFilter(f.id);
                           setBarcodePage(1);
                         }}
-                        className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                        className={`rounded-[3px] px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                           active
                             ? f.id === "available"
-                              ? "bg-emerald-600 text-white"
+                              ? "border border-[#14532d] bg-[#15803d] text-white"
                               : f.id === "reserved"
-                              ? "bg-amber-600 text-white"
+                              ? "border border-[#a87e28] bg-[#b4832c] text-white"
                               : f.id === "used"
-                              ? "bg-orange-600 text-white"
-                              : "bg-zinc-900 text-white"
-                            : "border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
+                              ? "border border-[#8c3439] bg-[#a64449] text-white"
+                              : "border border-[#14532d] bg-[#15803d] text-white"
+                            : "border border-[#cbd5e1] bg-[#f4f5f7] text-[#334155] hover:bg-[#eef7fc]"
                         }`}
                       >
                         {f.label}
@@ -1257,9 +1254,9 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
             </div>
 
             {displayedBarcodes.length === 0 ? (
-              <div className="rounded-xl border border-zinc-200 bg-white px-5 py-12 text-center shadow-sm">
-                <Barcode className="mx-auto h-10 w-10 text-zinc-200" />
-                <p className="mt-3 text-sm font-semibold text-zinc-700">
+              <div className="rounded-[3px] border border-[#cbd5e1] bg-white px-5 py-12 text-center shadow-xs">
+                <Barcode className="mx-auto h-10 w-10 text-[#9cb4d0]" />
+                <p className="mt-3 text-sm font-medium text-[#0f172a]">
                   {sortedBarcodes.length === 0
                     ? "No barcodes generated from purchases for this product yet"
                     : `No ${barcodeFilter === "available" ? "available" : barcodeFilter === "reserved" ? "reserved" : "sold"} barcodes found`}
@@ -1277,24 +1274,24 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                     return (
                       <div
                         key={item.barcode}
-                        className={`rounded-xl border p-4 shadow-sm transition-all ${
+                        className={`rounded-[3px] border p-4 shadow-2xs transition-all ${
                           isSold
-                            ? "border-orange-300 bg-orange-50/85 hover:border-orange-400"
+                            ? "border-[#e2b4b4] bg-[#f6dfe1] hover:border-[#d39c9c]"
                             : isReserved
-                            ? "border-amber-300 bg-amber-50/80 hover:border-amber-400"
-                            : "border-emerald-300 bg-emerald-50/75 hover:border-emerald-400"
+                            ? "border-[#e7ce7e] bg-[#fcf3cf] hover:border-[#d6ba78]"
+                            : "border-[#99d8b5] bg-[#ddf7ec] hover:border-[#8fc7a2]"
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
                               <span
-                                className={`font-mono text-sm font-bold tracking-tight ${
+                                className={`font-mono text-sm font-medium tracking-tight ${
                                   isSold
-                                    ? "text-orange-950"
+                                    ? "text-[#8b1e2b]"
                                     : isReserved
-                                    ? "text-amber-950"
-                                    : "text-emerald-950"
+                                    ? "text-[#78350f]"
+                                    : "text-[#0e6b4c]"
                                 }`}
                               >
                                 {item.barcode}
@@ -1304,10 +1301,10 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                                 onClick={() => void handleCopyBarcode(item.barcode)}
                                 className={`rounded p-1 transition-colors cursor-pointer ${
                                   isSold
-                                    ? "text-orange-700 hover:bg-orange-100"
+                                    ? "text-[#8b1e2b] hover:bg-white/15"
                                     : isReserved
-                                    ? "text-amber-700 hover:bg-amber-100"
-                                    : "text-emerald-700 hover:bg-emerald-100"
+                                    ? "text-[#78350f] hover:bg-white/15"
+                                    : "text-[#0e6b4c] hover:bg-white/15"
                                 }`}
                                 title="Copy barcode"
                               >
@@ -1318,13 +1315,13 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                                 )}
                               </button>
                             </div>
-                            <div className="mt-1 flex items-center gap-1.5 flex-wrap text-[11px] font-medium text-zinc-600">
-                              <ShoppingBag className="h-3 w-3 shrink-0 text-zinc-400" />
-                              <span className="font-mono font-semibold text-zinc-800">
+                            <div className="mt-1 flex items-center gap-1.5 flex-wrap text-[11px] font-medium text-[#355170]">
+                              <ShoppingBag className="h-3 w-3 shrink-0 text-[#5d7999]" />
+                              <span className="font-mono font-medium text-[#0f172a]">
                                 Purchase #{item.purchaseNo}
                               </span>
                               {item.shortcode && (
-                                <span className="rounded border border-emerald-200 bg-white/80 px-1.5 py-0.2 font-mono text-[10px] font-bold text-emerald-800">
+                                <span className="rounded border border-[#99d8b5] bg-white/85 px-1.5 py-0.2 font-mono text-[10px] font-medium text-[#0e6b4c]">
                                   {item.shortcode}
                                 </span>
                               )}
@@ -1332,53 +1329,53 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                           </div>
 
                           <span
-                            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+                            className={`inline-flex shrink-0 items-center gap-1.5 rounded border px-2.5 py-0.5 text-[11px] font-medium ${
                               isSold
-                                ? "border-orange-300 bg-orange-100 text-orange-800"
+                                ? "border-[#e2b4b4] bg-white/85 text-[#8b1e2b]"
                                 : isReserved
-                                ? "border-amber-300 bg-amber-100 text-amber-800"
-                                : "border-emerald-300 bg-emerald-100 text-emerald-800"
+                                ? "border-[#e7ce7e] bg-white/85 text-[#78350f]"
+                                : "border-[#99d8b5] bg-white/85 text-[#0e6b4c]"
                             }`}
                           >
                             <span
                               className={`h-1.5 w-1.5 rounded-full ${
                                 isSold
-                                  ? "bg-orange-600"
+                                  ? "bg-[#a64449]"
                                   : isReserved
-                                  ? "bg-amber-600"
-                                  : "bg-emerald-600"
+                                  ? "bg-[#b4832c]"
+                                  : "bg-[#15803d]"
                               }`}
                             />
                             {isSold ? "Sold" : isReserved ? "Reserved in POS" : "Available"}
                           </span>
                         </div>
 
-                        <p className="mt-2.5 truncate text-xs font-medium text-zinc-700">
+                        <p className="mt-2.5 truncate text-xs font-medium text-[#334155]">
                           {spec || (item.hasVariant ? "Variant" : "Not Variant")}
                         </p>
 
                         <div
                           className={`mt-3 flex items-center justify-between border-t pt-2.5 text-[11px] ${
                             isSold
-                              ? "border-orange-200/80"
+                              ? "border-[#e2b4b4]"
                               : isReserved
-                              ? "border-amber-200/80"
-                              : "border-emerald-200/80"
+                              ? "border-[#e7ce7e]"
+                              : "border-[#99d8b5]"
                           }`}
                         >
                           <div>
-                            <span className="text-zinc-500">Sale: </span>
-                            <span className="font-bold text-zinc-900">
+                            <span className="text-[#475569]">Sale: </span>
+                            <span className="font-medium text-[#0f172a]">
                               ₹{item.salePrice.toLocaleString("en-IN")}
                             </span>
                           </div>
                           {isSold ? (
-                            <div className="text-right text-orange-800 font-medium">
+                            <div className="text-right text-[#8b1e2b] font-medium">
                               {item.usedMeta?.billNo ? `Bill ${item.usedMeta.billNo}` : "Sold in POS"}
                               {item.usedMeta?.usedAt ? ` • ${formatDateTime(item.usedMeta.usedAt)}` : ""}
                             </div>
                           ) : isReserved ? (
-                            <div className="flex items-center gap-2 text-right text-amber-800 font-medium">
+                            <div className="flex items-center gap-2 text-right text-[#78350f] font-medium">
                               <span>In active POS bill</span>
                               {isEditable && (
                                 <button
@@ -1388,7 +1385,7 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                                       void loadProduct()
                                     );
                                   }}
-                                  className="rounded border border-amber-300 bg-white px-1.5 py-0.5 text-[10px] font-bold text-amber-800 hover:bg-amber-100 cursor-pointer"
+                                  className="rounded border border-[#e7ce7e] bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#78350f] hover:bg-[#fcf3cf] cursor-pointer"
                                   title="Release POS reservation"
                                 >
                                   Release
@@ -1396,7 +1393,7 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                               )}
                             </div>
                           ) : (
-                            <div className="text-right text-emerald-800 font-medium">
+                            <div className="text-right text-[#0e6b4c] font-medium">
                               {formatDateTime(item.createdAt)}
                             </div>
                           )}
@@ -1407,8 +1404,8 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                 </div>
 
                 {totalBarcodePages > 1 && (
-                  <div className="flex items-center justify-between rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-xs shadow-sm">
-                    <span className="font-medium text-zinc-600">
+                  <div className="flex items-center justify-between rounded-[3px] border border-[#cbd5e1] bg-[#f4f5f7] px-4 py-2.5 text-xs shadow-2xs">
+                    <span className="font-medium text-[#475569]">
                       Page {safeBarcodePage} of {totalBarcodePages} ({BARCODES_PER_PAGE} per page)
                     </span>
                     <div className="flex items-center gap-2">
@@ -1416,7 +1413,7 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                         type="button"
                         disabled={safeBarcodePage <= 1}
                         onClick={() => setBarcodePage((p) => Math.max(1, p - 1))}
-                        className="rounded-lg border border-zinc-200 bg-white px-3 py-1 font-semibold text-zinc-700 hover:bg-zinc-50 disabled:opacity-40 cursor-pointer"
+                        className="rounded border border-[#cbd5e1] bg-white px-3 py-1 font-medium text-[#334155] hover:bg-[#eef7fc] disabled:opacity-40 cursor-pointer"
                       >
                         Prev {BARCODES_PER_PAGE}
                       </button>
@@ -1424,7 +1421,7 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                         type="button"
                         disabled={safeBarcodePage >= totalBarcodePages}
                         onClick={() => setBarcodePage((p) => Math.min(totalBarcodePages, p + 1))}
-                        className="rounded-lg border border-zinc-200 bg-white px-3 py-1 font-semibold text-zinc-700 hover:bg-zinc-50 disabled:opacity-40 cursor-pointer"
+                        className="rounded border border-[#cbd5e1] bg-white px-3 py-1 font-medium text-[#334155] hover:bg-[#eef7fc] disabled:opacity-40 cursor-pointer"
                       >
                         Next {BARCODES_PER_PAGE}
                       </button>

@@ -631,14 +631,14 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
   const totalExchangeUnits = exchangesList.reduce((s, e) => s + (e.totalQuantity || 0), 0);
 
   return (
-    <div className="flex flex-col min-h-0 md:h-full bg-zinc-50/40 font-sans">
+    <div className="flex flex-col min-h-0 md:h-full bg-[#f3f5f8] text-[#0f172a] font-sans">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       {/* Header */}
-      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-4">
+      <div className="border-b border-[#96410f] bg-[#b85418] text-white px-4 sm:px-6 py-2.5 shrink-0">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 border border-emerald-200 text-[#107548]">
+            <div className="flex h-9 w-9 items-center justify-center rounded bg-[#ddf7ec] border border-[#9fd4b0] text-[#0e6b4c]">
               {isExchange ? (
                 <ArrowLeftRight className="h-5 w-5" />
               ) : (
@@ -647,10 +647,10 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-base font-bold text-zinc-900 tracking-tight">
+                <h1 className="text-base font-medium text-white tracking-tight">
                   {isExchange ? "Exchanges Manager" : "Returns Manager"}
                 </h1>
-                <span className="rounded-full bg-zinc-100 border border-zinc-200 px-2 py-0.5 text-[10px] font-mono font-semibold text-zinc-700">
+                <span className="rounded bg-white/85 border border-[#cbd5e1] px-2 py-0.5 text-[10px] font-mono font-medium text-[#b85418]">
                   {activeRows.length} {isExchange ? "exchanges" : "returns"}
                 </span>
               </div>
@@ -660,21 +660,21 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/returns/report"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded border border-[#c4b5eb] bg-[#e6e8fa] hover:bg-[#e1d7fa] px-3 py-1.5 text-xs font-medium text-[#422b7d] transition-colors cursor-pointer"
             >
-              <BarChart3 className="h-3.5 w-3.5 text-[#107548]" />
+              <BarChart3 className="h-3.5 w-3.5 text-[#422b7d]" />
               <span>Report</span>
             </Link>
             <Link
               href={isExchange ? "/returns" : "/exchanges"}
-              className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 transition-colors cursor-pointer"
+              className="rounded border border-[#cbd5e1] bg-[#eef7fc] hover:bg-[#f1f5f9] px-3 py-1.5 text-xs font-medium text-[#b85418] transition-colors cursor-pointer"
             >
               {isExchange ? "View Returns" : "View Exchanges"}
             </Link>
             {isExchange && (
               <Link
                 href="/pos"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-[#107548] hover:bg-emerald-100 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded border border-[#9fd4b0] bg-[#ddf7ec] hover:bg-[#cdebd5] px-3 py-1.5 text-xs font-medium text-[#0e6b4c] transition-colors cursor-pointer"
               >
                 <ShoppingCart className="h-3.5 w-3.5" />
                 <span>Open POS Billing</span>
@@ -683,7 +683,7 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
             <button
               type="button"
               onClick={() => void handleRefresh()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-medium text-[#0f172a] hover:bg-[#f1f5f9] cursor-pointer"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
               <span>Refresh</span>
@@ -692,7 +692,7 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
               <button
                 type="button"
                 onClick={() => openAddModal()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0d603a] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-3.5 py-1.5 text-xs font-medium text-white shadow-xs transition-colors cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>{isExchange ? "Add Exchange" : "Add Return"}</span>
@@ -703,22 +703,22 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
       </div>
 
       {/* Filter & Search Bar */}
-      <div className="border-b border-zinc-200 bg-white px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div className="border-b border-[#cbd5e1] bg-[#f4f5f7] px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative w-72 sm:w-80">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#5c7490]" />
             <input
               type="text"
               value={listSearch}
               onChange={(e) => setListSearch(e.target.value)}
               placeholder={`Search ${isExchange ? "Exchange" : "Return"} No, Bill No, Customer, Mobile...`}
-              className="w-full rounded-lg border border-zinc-200 bg-zinc-50/70 pl-8 pr-8 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-[#107548] focus:bg-white focus:outline-hidden"
+              className="w-full rounded border border-[#cbd5e1] bg-white pl-8 pr-8 py-1.5 text-xs text-[#0f172a] placeholder:text-[#7188a3] focus:border-[#0284c7] focus:outline-hidden"
             />
             {listSearch && (
               <button
                 type="button"
                 onClick={() => setListSearch("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#7188a3] hover:text-[#0f172a] cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -742,74 +742,74 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
           )}
         </div>
 
-        <span className="text-xs font-mono text-zinc-500">
-          Showing <strong className="text-zinc-800">{activeRows.length}</strong> record
+        <span className="text-xs font-mono text-[#475569]">
+          Showing <strong className="text-[#0f172a]">{activeRows.length}</strong> record
           {activeRows.length === 1 ? "" : "s"}
         </span>
       </div>
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 md:grid-cols-4 border-b border-zinc-200 bg-zinc-50/50 text-xs font-mono">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 px-4 sm:px-6 pt-4 shrink-0 text-xs font-mono">
         {isExchange ? (
           <>
-            <div className="px-6 py-3 border-r border-zinc-200">
-              <span className="text-[10px] uppercase text-zinc-400 font-sans block">
+            <div className="rounded-[3px] border border-[#cbd5e1] bg-[#eef7fc] px-4 py-3 shadow-xs">
+              <span className="text-[10px] uppercase text-[#285385] font-sans font-medium block">
                 Total Exchanges
               </span>
-              <span className="text-sm font-bold text-zinc-900">{exchangesList.length}</span>
+              <span className="text-sm font-medium text-[#0f172a]">{exchangesList.length}</span>
             </div>
-            <div className="px-6 py-3 border-r border-zinc-200">
-              <span className="text-[10px] uppercase text-zinc-400 font-sans block">
+            <div className="rounded-[3px] border border-[#99d8b5] bg-[#ddf7ec] px-4 py-3 shadow-xs">
+              <span className="text-[10px] uppercase text-[#265f3e] font-sans font-medium block">
                 Available POS Credit
               </span>
-              <span className="text-sm font-bold text-[#107548]">
+              <span className="text-sm font-medium text-[#0e6b4c]">
                 {availableExchanges.length} active
               </span>
             </div>
-            <div className="px-6 py-3 border-r border-zinc-200">
-              <span className="text-[10px] uppercase text-zinc-400 font-sans block">
+            <div className="rounded-[3px] border border-[#c7cbe8] bg-[#e6e8fa] px-4 py-3 shadow-xs">
+              <span className="text-[10px] uppercase text-[#312e81] font-sans font-medium block">
                 Redeemed / Units Restocked
               </span>
-              <span className="text-sm font-bold text-blue-700">
+              <span className="text-sm font-medium text-[#3c2673]">
                 {redeemedExchanges.length} bills • +{totalExchangeUnits} pcs
               </span>
             </div>
-            <div className="px-6 py-3">
-              <span className="text-[10px] uppercase text-zinc-400 font-sans block">
+            <div className="rounded-[3px] border border-[#e7ce7e] bg-[#fcf3cf] px-4 py-3 shadow-xs">
+              <span className="text-[10px] uppercase text-[#78350f] font-sans font-medium block">
                 Total Exchange Value
               </span>
-              <span className="text-sm font-bold text-zinc-900">
+              <span className="text-sm font-medium text-[#66440d]">
                 {formatCurrency(totalExchangeValue)}
               </span>
             </div>
           </>
         ) : (
           <>
-            <div className="px-6 py-3 border-r border-zinc-200">
-              <span className="text-[10px] uppercase text-zinc-400 font-sans block">
+            <div className="rounded-[3px] border border-[#cbd5e1] bg-[#eef7fc] px-4 py-3 shadow-xs">
+              <span className="text-[10px] uppercase text-[#285385] font-sans font-medium block">
                 Total Returns
               </span>
-              <span className="text-sm font-bold text-zinc-900">{returnsList.length}</span>
+              <span className="text-sm font-medium text-[#0f172a]">{returnsList.length}</span>
             </div>
-            <div className="px-6 py-3 border-r border-zinc-200">
-              <span className="text-[10px] uppercase text-zinc-400 font-sans block">
+            <div className="rounded-[3px] border border-[#99d8b5] bg-[#ddf7ec] px-4 py-3 shadow-xs">
+              <span className="text-[10px] uppercase text-[#265f3e] font-sans font-medium block">
                 Units Added Back to Stock
               </span>
-              <span className="text-sm font-bold text-[#107548]">+{totalReturnUnits} pcs</span>
+              <span className="text-sm font-medium text-[#0e6b4c]">+{totalReturnUnits} pcs</span>
             </div>
-            <div className="px-6 py-3 border-r border-zinc-200">
-              <span className="text-[10px] uppercase text-zinc-400 font-sans block">
+            <div className="rounded-[3px] border border-[#e7ce7e] bg-[#fcf3cf] px-4 py-3 shadow-xs">
+              <span className="text-[10px] uppercase text-[#78350f] font-sans font-medium block">
                 Total Return Value
               </span>
-              <span className="text-sm font-bold text-amber-700">
+              <span className="text-sm font-medium text-[#66440d]">
                 {formatCurrency(totalReturnValue)}
               </span>
             </div>
-            <div className="px-6 py-3">
-              <span className="text-[10px] uppercase text-zinc-400 font-sans block">
+            <div className="rounded-[3px] border border-[#c7cbe8] bg-[#e6e8fa] px-4 py-3 shadow-xs">
+              <span className="text-[10px] uppercase text-[#312e81] font-sans font-medium block">
                 Active POS Exchanges
               </span>
-              <span className="text-sm font-bold text-blue-700">
+              <span className="text-sm font-medium text-[#3c2673]">
                 {availableExchanges.length} pending
               </span>
             </div>
@@ -818,89 +818,89 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
       </div>
 
       {/* Main List Table */}
-      <div className="flex-1 md:overflow-auto p-3 sm:p-6">
-        <div className="rounded-xl border border-zinc-200 bg-white shadow-2xs overflow-hidden">
+      <div className="flex-1 md:overflow-auto p-3 sm:p-6 pt-4">
+        <div className="rounded-[3px] border border-[#cbd5e1] bg-white shadow-xs overflow-hidden">
           {loading ? (
-            <div className="py-16 flex flex-col items-center justify-center gap-2 text-xs text-zinc-500">
-              <RefreshCw className="h-5 w-5 animate-spin text-[#107548]" />
+            <div className="py-16 flex flex-col items-center justify-center gap-2 text-xs text-[#475569]">
+              <RefreshCw className="h-5 w-5 animate-spin text-[#2e6f52]" />
               <span>Loading {isExchange ? "exchanges" : "returns"}...</span>
             </div>
           ) : activeRows.length === 0 ? (
             <div className="py-16 flex flex-col items-center justify-center text-center px-4">
-              <div className="h-11 w-11 rounded-xl bg-zinc-100 border border-zinc-200 flex items-center justify-center text-zinc-400 mb-3">
+              <div className="h-11 w-11 rounded-[3px] bg-[#eef7fc] border border-[#cbd5e1] flex items-center justify-center text-[#b85418] mb-3">
                 {isExchange ? (
                   <ArrowLeftRight className="h-5 w-5" />
                 ) : (
                   <RotateCcw className="h-5 w-5" />
                 )}
               </div>
-              <div className="text-sm font-semibold text-zinc-800">
+              <div className="text-sm font-medium text-[#0f172a]">
                 No {isExchange ? "exchanges" : "returns"} recorded yet
               </div>
-              <p className="text-xs text-zinc-500 mt-1 max-w-sm">
+              <p className="text-xs text-[#475569] mt-1 max-w-sm">
                 Click <strong>{isExchange ? "Add Exchange" : "Add Return"}</strong> to search a customer bill, select items, and automatically restock inventory.
               </p>
             </div>
           ) : (
             <>
             {/* Mobile Card View */}
-            <div className="md:hidden p-3 space-y-2.5 bg-zinc-50/40">
+            <div className="md:hidden p-3 space-y-2.5 bg-[#f4f5f7]">
               {activeRows.map((row) => {
                 const isExcRow = "exchangeNo" in row;
                 const refNo = isExcRow ? row.exchangeNo : row.returnNo;
                 const amount = isExcRow ? row.exchangeValue : row.totalAmount;
                 return (
-                  <div key={row.id} className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-2xs space-y-2.5">
+                  <div key={row.id} className="rounded-[3px] border border-[#cbd5e1] bg-white p-3.5 shadow-xs space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <p className="font-mono text-xs font-bold text-zinc-900">{refNo}</p>
-                        <p className="text-[11px] font-mono text-zinc-500 mt-0.5">
+                        <p className="font-mono text-xs font-medium text-[#0f172a]">{refNo}</p>
+                        <p className="text-[11px] font-mono text-[#475569] mt-0.5">
                           Bill {row.billNo} • {new Date(row.timestamp || row.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
                         </p>
                       </div>
-                      <p className="font-mono text-sm font-bold text-zinc-900 shrink-0">{formatCurrency(amount)}</p>
+                      <p className="font-mono text-sm font-medium text-[#0f172a] shrink-0">{formatCurrency(amount)}</p>
                     </div>
 
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <div className="min-w-0">
-                        <p className="font-semibold text-zinc-900 truncate">{row.customerName}</p>
-                        <p className="text-[11px] font-mono text-zinc-500">{row.customerMobile || "Walk-in"}</p>
+                        <p className="font-medium text-[#0f172a] truncate">{row.customerName}</p>
+                        <p className="text-[11px] font-mono text-[#475569]">{row.customerMobile || "Walk-in"}</p>
                       </div>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-semibold text-[#107548] shrink-0">
+                      <span className="inline-flex items-center gap-1 rounded bg-[#ddf7ec] border border-[#99d8b5] px-2 py-0.5 text-[10px] font-medium text-[#0e6b4c] shrink-0">
                         <PackageCheck className="h-3 w-3" />
                         +{row.totalQuantity} Restocked
                       </span>
                     </div>
 
-                    <div className="rounded-lg bg-zinc-50 border border-zinc-100 px-2.5 py-2 space-y-0.5 text-[11px]">
+                    <div className="rounded bg-[#f4f5f7] border border-[#dce6f2] px-2.5 py-2 space-y-0.5 text-[11px]">
                       {(row.items || []).map((item, idx) => (
-                        <div key={idx} className="truncate text-zinc-700">
-                          <span className="font-semibold">{item.title}</span>{" "}
-                          <span className="font-mono text-zinc-500">× {item.quantity}</span>
+                        <div key={idx} className="truncate text-[#475569]">
+                          <span className="font-medium text-[#0f172a]">{item.title}</span>{" "}
+                          <span className="font-mono text-[#475569]">× {item.quantity}</span>
                         </div>
                       ))}
-                      <p className="text-[10px] text-zinc-500 pt-0.5">Reason: {row.reason}</p>
+                      <p className="text-[10px] text-[#475569] pt-0.5">Reason: {row.reason}</p>
                     </div>
 
                     {isExchange && isExcRow && (
                       <div>
                         {row.status === "available" ? (
-                          <span className="inline-flex items-center rounded-full bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+                          <span className="inline-flex items-center rounded bg-[#eef7fc] border border-[#cbd5e1] px-2 py-0.5 text-[10px] font-medium text-[#b85418]">
                             Available for POS
                           </span>
                         ) : (
-                          <span className="inline-flex items-center rounded-full bg-zinc-100 border border-zinc-200 px-2 py-0.5 text-[10px] font-semibold text-zinc-600">
+                          <span className="inline-flex items-center rounded bg-[#eef3f8] border border-[#c5d4e4] px-2 py-0.5 text-[10px] font-medium text-[#334b66]">
                             Redeemed {row.redeemedBillNo ? `(${row.redeemedBillNo})` : ""}
                           </span>
                         )}
                       </div>
                     )}
 
-                    <div className="flex items-center justify-end gap-1.5 pt-2 border-t border-zinc-100">
+                    <div className="flex items-center justify-end gap-1.5 pt-2 border-t border-[#dbe6f0]">
                       <button
                         type="button"
                         onClick={() => setViewingRecord(row)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded border border-[#cbd5e1] bg-[#f4f5f7] px-2.5 py-1 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] cursor-pointer"
                       >
                         <Eye className="h-3 w-3" />
                         <span>View</span>
@@ -910,7 +910,7 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
                           <button
                             type="button"
                             onClick={() => void openEditModal(row)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded border border-[#cbd5e1] bg-[#eef7fc] px-2.5 py-1 text-xs font-medium text-[#b85418] hover:bg-[#eef7fc] cursor-pointer"
                           >
                             <Edit3 className="h-3 w-3" />
                             <span>Edit</span>
@@ -918,7 +918,7 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
                           <button
                             type="button"
                             onClick={() => setDeletingRecord(row)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded border border-[#e2b4b4] bg-[#f6dfe1] px-2.5 py-1 text-xs font-medium text-[#8b1e2b] hover:bg-[#f6dfe1] cursor-pointer"
                           >
                             <Trash2 className="h-3 w-3" />
                             <span>Delete</span>
@@ -934,35 +934,38 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-zinc-200 bg-zinc-50/80 text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">
-                    <th className="py-3 px-4">{isExchange ? "Exchange No" : "Return No"}</th>
-                    <th className="py-3 px-4">Bill &amp; Date</th>
-                    <th className="py-3 px-4">Customer</th>
-                    <th className="py-3 px-4">Items ({isExchange ? "Exchanged" : "Returned"})</th>
-                    <th className="py-3 px-4">Reason</th>
-                    <th className="py-3 px-4">Stock</th>
-                    {isExchange && <th className="py-3 px-4">POS Credit Status</th>}
-                    <th className="py-3 px-4 text-right">
+                  <tr className="bg-[#83c7ed] text-[#0f172a] border-b border-[#60acd6] text-[10px] uppercase tracking-wider text-[#113147] font-medium">
+                    <th className="py-2.5 px-4 border-r border-[#6eb8e1]">{isExchange ? "Exchange No" : "Return No"}</th>
+                    <th className="py-2.5 px-4 border-r border-[#6eb8e1]">Bill &amp; Date</th>
+                    <th className="py-2.5 px-4 border-r border-[#6eb8e1]">Customer</th>
+                    <th className="py-2.5 px-4 border-r border-[#6eb8e1]">Items ({isExchange ? "Exchanged" : "Returned"})</th>
+                    <th className="py-2.5 px-4 border-r border-[#6eb8e1]">Reason</th>
+                    <th className="py-2.5 px-4 border-r border-[#6eb8e1]">Stock</th>
+                    {isExchange && <th className="py-2.5 px-4 border-r border-[#6eb8e1]">POS Credit Status</th>}
+                    <th className="py-2.5 px-4 border-r border-[#6eb8e1] text-right">
                       {isExchange ? "Exchange Value" : "Return Amount"}
                     </th>
-                    <th className="py-3 px-4 text-right">Actions</th>
+                    <th className="py-2.5 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-200/80">
-                  {activeRows.map((row) => {
+                <tbody className="divide-y divide-[#dbe6f0]">
+                  {activeRows.map((row, idx) => {
                     const isExcRow = "exchangeNo" in row;
                     const refNo = isExcRow ? row.exchangeNo : row.returnNo;
                     const amount = isExcRow ? row.exchangeValue : row.totalAmount;
                     return (
-                      <tr key={row.id} className="hover:bg-zinc-50/80 transition-colors">
-                        <td className="py-3 px-4 font-mono font-bold text-zinc-900">
+                      <tr
+                        key={row.id}
+                        className={`${idx % 2 === 0 ? "bg-white" : "bg-[#f7fbfe]"} hover:bg-[#eef7fc] transition-colors`}
+                      >
+                        <td className="py-2.5 px-4 border-r border-[#dbe6f0] font-mono font-medium text-[#0f172a]">
                           {refNo}
                         </td>
-                        <td className="py-3 px-4">
-                          <div className="font-mono font-semibold text-zinc-800">
+                        <td className="py-2.5 px-4 border-r border-[#dbe6f0]">
+                          <div className="font-mono font-medium text-[#0f172a]">
                             {row.billNo}
                           </div>
-                          <div className="text-[11px] text-zinc-500">
+                          <div className="text-[11px] text-[#475569]">
                             {new Date(row.timestamp || row.createdAt).toLocaleDateString("en-IN", {
                               day: "2-digit",
                               month: "short",
@@ -970,44 +973,44 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
                             })}
                           </div>
                         </td>
-                        <td className="py-3 px-4">
-                          <div className="font-semibold text-zinc-900">{row.customerName}</div>
-                          <div className="text-[11px] font-mono text-zinc-500">
+                        <td className="py-2.5 px-4 border-r border-[#dbe6f0]">
+                          <div className="font-medium text-[#0f172a]">{row.customerName}</div>
+                          <div className="text-[11px] font-mono text-[#475569]">
                             {row.customerMobile || "Walk-in"}
                           </div>
                         </td>
-                        <td className="py-3 px-4 max-w-[260px]">
+                        <td className="py-2.5 px-4 border-r border-[#dbe6f0] max-w-[260px]">
                           <div className="space-y-0.5">
-                            {(row.items || []).map((item, idx) => (
-                              <div key={idx} className="truncate text-zinc-700">
-                                <span className="font-semibold">{item.title}</span>{" "}
-                                <span className="font-mono text-[11px] text-zinc-500">
+                            {(row.items || []).map((item, itemIdx) => (
+                              <div key={itemIdx} className="truncate text-[#475569]">
+                                <span className="font-medium text-[#0f172a]">{item.title}</span>{" "}
+                                <span className="font-mono text-[11px] text-[#475569]">
                                   × {item.quantity}
                                 </span>
                               </div>
                             ))}
                           </div>
                         </td>
-                        <td className="py-3 px-4 text-zinc-600">{row.reason}</td>
-                        <td className="py-3 px-4">
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-semibold text-[#107548]">
+                        <td className="py-2.5 px-4 border-r border-[#dbe6f0] text-[#475569]">{row.reason}</td>
+                        <td className="py-2.5 px-4 border-r border-[#dbe6f0]">
+                          <span className="inline-flex items-center gap-1 rounded bg-[#ddf7ec] border border-[#99d8b5] px-2 py-0.5 text-[10px] font-medium text-[#0e6b4c]">
                             <PackageCheck className="h-3 w-3" />
                             +{row.totalQuantity} Added
                           </span>
                         </td>
                         {isExchange && isExcRow && (
-                          <td className="py-3 px-4">
+                          <td className="py-2.5 px-4 border-r border-[#dbe6f0]">
                             {row.status === "available" ? (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+                              <span className="inline-flex items-center gap-1 rounded bg-[#eef7fc] border border-[#cbd5e1] px-2 py-0.5 text-[10px] font-medium text-[#b85418]">
                                 Available for POS
                               </span>
                             ) : (
                               <div>
-                                <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 border border-zinc-200 px-2 py-0.5 text-[10px] font-semibold text-zinc-600">
+                                <span className="inline-flex items-center gap-1 rounded bg-[#eef3f8] border border-[#c5d4e4] px-2 py-0.5 text-[10px] font-medium text-[#334b66]">
                                   Redeemed
                                 </span>
                                 {row.redeemedBillNo && (
-                                  <div className="text-[10px] font-mono text-zinc-500 mt-0.5">
+                                  <div className="text-[10px] font-mono text-[#475569] mt-0.5">
                                     Bill: {row.redeemedBillNo}
                                   </div>
                                 )}
@@ -1015,17 +1018,17 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
                             )}
                           </td>
                         )}
-                        <td className="py-3 px-4 text-right font-mono font-bold text-zinc-900">
+                        <td className="py-2.5 px-4 border-r border-[#dbe6f0] text-right font-mono font-medium text-[#0f172a]">
                           {formatCurrency(amount)}
                         </td>
-                        <td className="py-3 px-4 text-right">
+                        <td className="py-2.5 px-4 text-right">
                           <div className="inline-flex items-center justify-end gap-1">
                             <button
                               type="button"
                               onClick={() => setViewingRecord(row)}
                               title="View details"
                               aria-label="View details"
-                              className="h-7 w-7 rounded-md flex items-center justify-center text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 transition-colors cursor-pointer"
+                              className="h-7 w-7 rounded border border-transparent flex items-center justify-center text-[#475569] hover:text-[#0f172a] hover:bg-[#eef7fc] hover:border-[#cbd5e1] transition-colors cursor-pointer"
                             >
                               <Eye className="h-3.5 w-3.5" />
                             </button>
@@ -1036,7 +1039,7 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
                                   onClick={() => void openEditModal(row)}
                                   title={`Edit ${isExchange ? "exchange" : "return"}`}
                                   aria-label={`Edit ${isExchange ? "exchange" : "return"}`}
-                                  className="h-7 w-7 rounded-md flex items-center justify-center text-zinc-500 hover:text-[#107548] hover:bg-emerald-50 transition-colors cursor-pointer"
+                                  className="h-7 w-7 rounded border border-transparent flex items-center justify-center text-[#475569] hover:text-[#b85418] hover:bg-[#eef7fc] hover:border-[#cbd5e1] transition-colors cursor-pointer"
                                 >
                                   <Edit3 className="h-3.5 w-3.5" />
                                 </button>
@@ -1045,7 +1048,7 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
                                   onClick={() => setDeletingRecord(row)}
                                   title={`Delete ${isExchange ? "exchange" : "return"}`}
                                   aria-label={`Delete ${isExchange ? "exchange" : "return"}`}
-                                  className="h-7 w-7 rounded-md flex items-center justify-center text-zinc-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                                  className="h-7 w-7 rounded border border-transparent flex items-center justify-center text-[#7188a3] hover:text-[#8b1e2b] hover:bg-[#f6dfe1] hover:border-[#e2b4b4] transition-colors cursor-pointer"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
                                 </button>
@@ -1066,11 +1069,11 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
 
       {/* ================= MODAL: ADD RETURN / ADD EXCHANGE ================= */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <div className="w-full max-w-3xl rounded-2xl bg-white shadow-2xl border border-zinc-200 overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="px-5 py-4 border-b border-zinc-200 bg-zinc-50 flex items-center justify-between shrink-0">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4">
+          <div className="w-full max-w-3xl rounded-[3px] bg-white shadow-xl border border-[#cbd5e1] overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="px-5 py-3.5 border-b border-[#96410f] bg-[#b85418] text-white flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2.5">
-                <div className="h-8 w-8 rounded-lg bg-emerald-100 text-[#107548] flex items-center justify-center">
+                <div className="h-8 w-8 rounded border border-[#9fd4b0] bg-[#ddf7ec] text-[#0e6b4c] flex items-center justify-center">
                   {isExchange ? (
                     <ArrowLeftRight className="h-4 w-4" />
                   ) : (
@@ -1078,7 +1081,7 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
                   )}
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-zinc-900">
+                  <h3 className="text-sm font-medium text-white">
                     {editingRecord
                       ? `Edit ${isExchange ? "Exchange" : "Return"} (${
                           "exchangeNo" in editingRecord
@@ -1089,7 +1092,7 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
                         ? "Add New Exchange"
                         : "Add New Return"}
                   </h3>
-                  <p className="text-[11px] text-zinc-500">
+                  <p className="text-[11px] text-[#456890]">
                     {editingRecord
                       ? "Modify quantities, reason, or notes — inventory stock updates automatically"
                       : "Search bill by Bill No, customer mobile, or name → select items → save & restore stock"}
@@ -1102,7 +1105,7 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
                   setModalOpen(false);
                   setEditingRecord(null);
                 }}
-                className="h-7 w-7 rounded-lg hover:bg-zinc-200 flex items-center justify-center text-zinc-500 cursor-pointer"
+                className="h-7 w-7 rounded border border-[#cbd5e1] bg-white hover:bg-white flex items-center justify-center text-[#b85418] cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1111,40 +1114,40 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
             <form onSubmit={handleSaveRecord} className="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
               {/* Step 1: Search & Select Bill (or locked summary banner when editing) */}
               {editingRecord && selectedBill ? (
-                <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="rounded-[3px] border border-[#cbd5e1] bg-[#f4f5f7] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">
+                    <div className="text-[10px] uppercase tracking-wider text-[#475569] font-medium">
                       Linked Bill
                     </div>
-                    <div className="font-mono font-bold text-zinc-900 mt-0.5">
+                    <div className="font-mono font-medium text-[#0f172a] mt-0.5">
                       {selectedBill.billNo} • {selectedBill.customer?.customerName || "Walk-in Retail Buyer"}
                       {selectedBill.customer?.mobile ? ` (${selectedBill.customer.mobile})` : ""}
                     </div>
                   </div>
-                  <span className="text-[11px] font-mono text-zinc-500">
+                  <span className="text-[11px] font-mono text-[#475569]">
                     {new Date(editingRecord.timestamp || editingRecord.createdAt).toLocaleDateString("en-IN")}
                   </span>
                 </div>
               ) : (
                 <div className="space-y-2.5">
-                <label className="block font-bold text-zinc-800">
+                <label className="block font-medium text-[#991b1b]">
                   1. Search Bill (Bill ID / Customer Mobile / Customer Name)
                 </label>
                 <div className="flex gap-2">
                   <div className="relative flex-1">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
+                    <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#5c7490]" />
                     <input
                       type="text"
                       value={billSearch}
                       onChange={(e) => setBillSearch(e.target.value)}
                       placeholder="e.g. MC-2612-1234, 9876543210, or Customer Name..."
-                      className="w-full rounded-lg border border-zinc-200 bg-zinc-50/50 pl-8 pr-8 py-2 text-xs text-zinc-900 focus:border-[#107548] focus:bg-white focus:outline-hidden"
+                      className="w-full rounded border border-[#cbd5e1] bg-white pl-8 pr-8 py-2 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                     />
                     {billSearch && (
                       <button
                         type="button"
                         onClick={() => setBillSearch("")}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 cursor-pointer"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#7188a3] hover:text-[#0f172a] cursor-pointer"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
@@ -1154,18 +1157,18 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
                     type="button"
                     onClick={() => void handleSearchBillsClick()}
                     disabled={billsLoading}
-                    className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer shrink-0"
+                    className="rounded border border-[#cbd5e1] bg-[#f4f5f7] px-3 py-2 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] cursor-pointer shrink-0"
                   >
                     {billsLoading ? "Searching..." : "Reload Bills"}
                   </button>
                 </div>
 
                 {/* Matching Bills List */}
-                <div className="max-h-44 overflow-y-auto rounded-xl border border-zinc-200 divide-y divide-zinc-100 bg-white">
+                <div className="max-h-44 overflow-y-auto rounded-[3px] border border-[#cbd5e1] divide-y divide-[#dbe6f0] bg-white">
                   {billsLoading ? (
-                    <div className="py-6 text-center text-zinc-400">Loading bills...</div>
+                    <div className="py-6 text-center text-[#475569]">Loading bills...</div>
                   ) : filteredBills.length === 0 ? (
-                    <div className="py-6 text-center text-zinc-400">
+                    <div className="py-6 text-center text-[#475569]">
                       No matching bills found.
                     </div>
                   ) : (
@@ -1177,44 +1180,44 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
                           type="button"
                           onClick={() => handleSelectBill(bill)}
                           className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
-                            active ? "bg-emerald-50/80" : "hover:bg-zinc-50"
+                            active ? "bg-[#ddf7ec]" : "hover:bg-[#eef7fc]"
                           }`}
                         >
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
                               <Receipt
                                 className={`h-3.5 w-3.5 ${
-                                  active ? "text-[#107548]" : "text-zinc-400"
+                                  active ? "text-[#0e6b4c]" : "text-[#5c7490]"
                                 }`}
                               />
-                              <span className="font-mono font-bold text-zinc-900">
+                              <span className="font-mono font-medium text-[#0f172a]">
                                 {bill.billNo}
                               </span>
-                              <span className="text-[10px] text-zinc-500">
+                              <span className="text-[10px] text-[#475569]">
                                 {new Date(bill.timestamp || bill.date).toLocaleDateString("en-IN")}
                               </span>
                             </div>
-                            <div className="mt-0.5 flex items-center gap-2 text-[11px] text-zinc-600 truncate">
-                              <User className="h-3 w-3 text-zinc-400 shrink-0" />
+                            <div className="mt-0.5 flex items-center gap-2 text-[11px] text-[#475569] truncate">
+                              <User className="h-3 w-3 text-[#7188a3] shrink-0" />
                               <span>
                                 {bill.customer?.customerName || "Walk-in Retail Buyer"}
                               </span>
                               {bill.customer?.mobile && (
-                                <span className="font-mono text-zinc-500">
+                                <span className="font-mono text-[#475569]">
                                   • {bill.customer.mobile}
                                 </span>
                               )}
-                              <span className="text-zinc-400">
+                              <span className="text-[#7188a3]">
                                 • {bill.items?.length || 0} item(s)
                               </span>
                             </div>
                           </div>
                           <div className="text-right shrink-0">
-                            <div className="font-mono font-bold text-zinc-900">
+                            <div className="font-mono font-medium text-[#0f172a]">
                               {formatCurrency(bill.totalAmount)}
                             </div>
                             {active && (
-                              <span className="text-[10px] font-semibold text-[#107548]">
+                              <span className="text-[10px] font-medium text-[#0e6b4c]">
                                 Selected
                               </span>
                             )}
@@ -1231,17 +1234,17 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
               {selectedBill && (
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <label className="font-bold text-zinc-800">
+                    <label className="font-medium text-[#991b1b]">
                       2. Select Items from Bill{" "}
-                      <span className="font-mono text-[#107548]">{selectedBill.billNo}</span> to{" "}
+                      <span className="font-mono text-[#0e6b4c]">{selectedBill.billNo}</span> to{" "}
                       {isExchange ? "Exchange" : "Return"}
                     </label>
-                    <span className="text-[11px] text-zinc-500">
+                    <span className="text-[11px] text-[#475569]">
                       Selected quantities will be added back to stock
                     </span>
                   </div>
 
-                  <div className="rounded-xl border border-zinc-200 overflow-hidden divide-y divide-zinc-100">
+                  <div className="rounded-[3px] border border-[#cbd5e1] overflow-hidden divide-y divide-[#dbe6f0]">
                     {(selectedBill.items || []).map((item) => {
                       const alreadyUsed =
                         usedQtyByBillLine.get(`${selectedBill.id}__${item.id}`) || 0;
@@ -1256,7 +1259,7 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
                         <div
                           key={item.id}
                           className={`p-3 flex flex-wrap items-center justify-between gap-3 ${
-                            sel.checked ? "bg-emerald-50/40" : "bg-white"
+                            sel.checked ? "bg-[#ddf7ec]" : "bg-white"
                           }`}
                         >
                           <label className="flex items-start gap-2.5 flex-1 min-w-[200px] cursor-pointer">
@@ -1265,15 +1268,15 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
                               disabled={maxAvail <= 0}
                               checked={sel.checked}
                               onChange={() => toggleBillItem(item.id, maxAvail)}
-                              className="mt-0.5 h-4 w-4 rounded border-zinc-300 text-[#107548] focus:ring-emerald-500 cursor-pointer disabled:opacity-40"
+                              className="mt-0.5 h-4 w-4 rounded border-[#cbd5e1] text-[#2e6f52] focus:ring-[#2e6f52] cursor-pointer disabled:opacity-40"
                             />
                             <div>
-                              <div className="font-semibold text-zinc-900">{item.title}</div>
-                              <div className="text-[11px] font-mono text-zinc-500 mt-0.5">
+                              <div className="font-medium text-[#0f172a]">{item.title}</div>
+                              <div className="text-[11px] font-mono text-[#475569] mt-0.5">
                                 {item.barcode ? `BC: ${item.barcode} • ` : ""}
                                 Unit: ₹{unitPrice.toFixed(2)} • Billed: {item.quantity}
                                 {alreadyUsed > 0 && (
-                                  <span className="text-amber-700 font-semibold">
+                                  <span className="text-[#78350f] font-medium">
                                     {" "}
                                     • Previously Returned/Exchanged: {alreadyUsed}
                                   </span>
@@ -1283,19 +1286,19 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
                           </label>
 
                           {maxAvail <= 0 ? (
-                            <span className="rounded-md bg-zinc-100 border border-zinc-200 px-2 py-1 text-[10px] font-semibold text-zinc-500">
+                            <span className="rounded bg-[#eef3f8] border border-[#c5d4e4] px-2 py-1 text-[10px] font-medium text-[#334b66]">
                               Fully Returned / Exchanged
                             </span>
                           ) : (
                             <div className="flex items-center gap-3">
-                              <div className="flex items-center rounded-lg border border-zinc-200 bg-white p-0.5">
+                              <div className="flex items-center rounded border border-[#cbd5e1] bg-white p-0.5">
                                 <button
                                   type="button"
                                   disabled={!sel.checked || sel.quantity <= 1}
                                   onClick={() =>
                                     updateBillItemQty(item.id, sel.quantity - 1, maxAvail)
                                   }
-                                  className="h-6 w-6 flex items-center justify-center rounded hover:bg-zinc-100 disabled:opacity-35 cursor-pointer"
+                                  className="h-6 w-6 flex items-center justify-center rounded-sm hover:bg-[#eef7fc] disabled:opacity-35 cursor-pointer"
                                 >
                                   <Minus className="h-3 w-3" />
                                 </button>
@@ -1311,7 +1314,7 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
                                       maxAvail
                                     )
                                   }
-                                  className="w-10 text-center font-mono font-bold text-xs bg-transparent focus:outline-hidden"
+                                  className="w-10 text-center font-mono font-medium text-xs bg-transparent focus:outline-hidden"
                                 />
                                 <button
                                   type="button"
@@ -1319,13 +1322,13 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
                                   onClick={() =>
                                     updateBillItemQty(item.id, sel.quantity + 1, maxAvail)
                                   }
-                                  className="h-6 w-6 flex items-center justify-center rounded hover:bg-zinc-100 disabled:opacity-35 cursor-pointer"
+                                  className="h-6 w-6 flex items-center justify-center rounded-sm hover:bg-[#eef7fc] disabled:opacity-35 cursor-pointer"
                                 >
                                   <Plus className="h-3 w-3" />
                                 </button>
                               </div>
 
-                              <div className="w-24 text-right font-mono font-bold text-zinc-900">
+                              <div className="w-24 text-right font-mono font-medium text-[#0f172a]">
                                 ₹{(unitPrice * (sel.checked ? sel.quantity : 0)).toFixed(2)}
                               </div>
                             </div>
@@ -1341,7 +1344,7 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
               {selectedBill && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
                   <div>
-                    <label className="block font-bold text-zinc-800 mb-1">
+                    <label className="block font-medium text-[#991b1b] mb-1">
                       3. {isExchange ? "Exchange" : "Return"} Reason *
                     </label>
                     <SearchableDropdown
@@ -1358,7 +1361,7 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
                   </div>
 
                   <div>
-                    <label className="block font-bold text-zinc-800 mb-1">
+                    <label className="block font-medium text-[#991b1b] mb-1">
                       Notes / Remarks (Optional)
                     </label>
                     <input
@@ -1366,16 +1369,16 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
                       placeholder="Condition check, staff note, etc."
-                      className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-[#107548] focus:outline-hidden"
+                      className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                     />
                   </div>
                 </div>
               )}
 
               {selectedBill && selectedTotalQty > 0 && (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 text-emerald-900">
-                    <CheckCircle2 className="h-4 w-4 text-[#107548] shrink-0" />
+                <div className="rounded-[3px] border border-[#99d8b5] bg-[#ddf7ec] p-3.5 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-[#0e6b4c]">
+                    <CheckCircle2 className="h-4 w-4 text-[#0e6b4c] shrink-0" />
                     <span>
                       <strong>+{selectedTotalQty} unit(s)</strong> will be added back to inventory
                       stock
@@ -1384,28 +1387,28 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
                         : "."}
                     </span>
                   </div>
-                  <div className="font-mono font-extrabold text-sm text-[#107548]">
+                  <div className="font-mono font-medium text-sm text-[#0e6b4c]">
                     {isExchange ? "Exchange Credit: " : "Return Value: "}
                     {formatCurrency(selectedTotalValue)}
                   </div>
                 </div>
               )}
 
-              <div className="pt-2 border-t border-zinc-100 flex items-center justify-end gap-2">
+              <div className="pt-3 border-t border-[#dbe6f0] flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => {
                     setModalOpen(false);
                     setEditingRecord(null);
                   }}
-                  className="rounded-lg border border-zinc-200 bg-white px-4 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+                  className="rounded border border-[#cbd5e1] bg-[#f4f5f7] px-4 py-2 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving || !selectedBill || selectedTotalQty === 0}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0d603a] px-5 py-2 text-xs font-semibold text-white shadow-xs transition-colors disabled:opacity-45 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-5 py-2 text-xs font-medium text-white shadow-xs transition-colors disabled:opacity-45 cursor-pointer"
                 >
                   {saving && <RefreshCw className="h-3.5 w-3.5 animate-spin" />}
                   <span>
@@ -1428,68 +1431,71 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
 
       {/* ================= MODAL: VIEW RECORD DETAILS ================= */}
       {viewingRecord && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-white shadow-2xl border border-zinc-200 overflow-hidden text-xs">
-            <div className="px-5 py-3.5 border-b border-zinc-200 bg-zinc-50 flex items-center justify-between">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4">
+          <div className="w-full max-w-lg rounded-[3px] bg-white shadow-xl border border-[#cbd5e1] overflow-hidden text-xs">
+            <div className="px-5 py-3.5 border-b border-[#96410f] bg-[#b85418] text-white flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold text-zinc-900 font-mono">
+                <h3 className="text-sm font-medium text-white font-mono">
                   {"exchangeNo" in viewingRecord
                     ? viewingRecord.exchangeNo
                     : viewingRecord.returnNo}
                 </h3>
-                <p className="text-[11px] text-zinc-500">
+                <p className="text-[11px] text-[#456890]">
                   Original Bill: <strong className="font-mono">{viewingRecord.billNo}</strong>
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setViewingRecord(null)}
-                className="h-7 w-7 rounded-lg hover:bg-zinc-200 flex items-center justify-center text-zinc-500 cursor-pointer"
+                className="h-7 w-7 rounded border border-[#cbd5e1] bg-white hover:bg-white flex items-center justify-center text-[#b85418] cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             <div className="p-5 space-y-4">
-              <div className="grid grid-cols-2 gap-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3">
+              <div className="grid grid-cols-2 gap-3 rounded-[3px] border border-[#cbd5e1] bg-[#f4f5f7] p-3">
                 <div>
-                  <div className="text-[10px] uppercase text-zinc-400">Customer</div>
-                  <div className="font-semibold text-zinc-900">{viewingRecord.customerName}</div>
-                  <div className="font-mono text-zinc-500">
+                  <div className="text-[10px] uppercase text-[#5c7490] font-medium">Customer</div>
+                  <div className="font-medium text-[#0f172a]">{viewingRecord.customerName}</div>
+                  <div className="font-mono text-[#475569]">
                     {viewingRecord.customerMobile || "Walk-in"}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] uppercase text-zinc-400">Reason</div>
-                  <div className="font-semibold text-zinc-900">{viewingRecord.reason}</div>
+                  <div className="text-[10px] uppercase text-[#5c7490] font-medium">Reason</div>
+                  <div className="font-medium text-[#0f172a]">{viewingRecord.reason}</div>
                   {viewingRecord.notes && (
-                    <div className="text-zinc-500">{viewingRecord.notes}</div>
+                    <div className="text-[#475569]">{viewingRecord.notes}</div>
                   )}
                 </div>
               </div>
 
-              <div className="rounded-xl border border-zinc-200 overflow-hidden">
+              <div className="rounded-[3px] border border-[#cbd5e1] overflow-hidden">
                 <table className="w-full text-left border-collapse">
-                  <thead className="bg-zinc-50 border-b border-zinc-200 text-[10px] uppercase text-zinc-500">
+                  <thead className="bg-[#83c7ed] text-[#0f172a] border-b border-[#60acd6] text-[10px] uppercase text-[#113147] font-medium">
                     <tr>
-                      <th className="py-2 px-3">Item</th>
-                      <th className="py-2 px-3 text-center">Qty</th>
+                      <th className="py-2 px-3 border-r border-[#6eb8e1]">Item</th>
+                      <th className="py-2 px-3 border-r border-[#6eb8e1] text-center">Qty</th>
                       <th className="py-2 px-3 text-right">Amount</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-100">
+                  <tbody className="divide-y divide-[#dbe6f0]">
                     {viewingRecord.items.map((item, idx) => (
-                      <tr key={idx}>
-                        <td className="py-2 px-3">
-                          <div className="font-semibold text-zinc-900">{item.title}</div>
+                      <tr
+                        key={idx}
+                        className={`${idx % 2 === 0 ? "bg-white" : "bg-[#f7fbfe]"} hover:bg-[#eef7fc]`}
+                      >
+                        <td className="py-2 px-3 border-r border-[#dbe6f0]">
+                          <div className="font-medium text-[#0f172a]">{item.title}</div>
                           {item.barcode && (
-                            <div className="text-[10px] font-mono text-zinc-400">
+                            <div className="text-[10px] font-mono text-[#475569]">
                               {item.barcode}
                             </div>
                           )}
                         </td>
-                        <td className="py-2 px-3 text-center font-mono">{item.quantity}</td>
-                        <td className="py-2 px-3 text-right font-mono font-semibold">
+                        <td className="py-2 px-3 border-r border-[#dbe6f0] text-center font-mono">{item.quantity}</td>
+                        <td className="py-2 px-3 text-right font-mono font-medium text-[#0f172a]">
                           {formatCurrency(item.lineTotal)}
                         </td>
                       </tr>
@@ -1498,12 +1504,12 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
                 </table>
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-zinc-100">
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-semibold text-[#107548]">
+              <div className="flex items-center justify-between pt-2 border-t border-[#dbe6f0]">
+                <span className="inline-flex items-center gap-1 rounded bg-[#ddf7ec] border border-[#99d8b5] px-2.5 py-1 text-[11px] font-medium text-[#0e6b4c]">
                   <PackageCheck className="h-3.5 w-3.5" />
                   Stock Restored (+{viewingRecord.totalQuantity} pcs)
                 </span>
-                <div className="font-mono font-extrabold text-sm text-zinc-900">
+                <div className="font-mono font-medium text-sm text-[#0f172a]">
                   Total:{" "}
                   {formatCurrency(
                     "exchangeNo" in viewingRecord
@@ -1514,7 +1520,7 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
               </div>
 
               {isEditable && (
-                <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-100">
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#dbe6f0]">
                   <button
                     type="button"
                     onClick={() => {
@@ -1522,7 +1528,7 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
                       setViewingRecord(null);
                       setDeletingRecord(rec);
                     }}
-                    className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded border border-[#e2b4b4] bg-[#f6dfe1] px-3 py-1.5 text-xs font-medium text-[#8b1e2b] hover:bg-[#f6dfe1] cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     <span>Delete</span>
@@ -1534,7 +1540,7 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
                       setViewingRecord(null);
                       void openEditModal(rec);
                     }}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#107548] hover:bg-[#0d603a] px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-3.5 py-1.5 text-xs font-medium text-white cursor-pointer"
                   >
                     <Edit3 className="h-3.5 w-3.5" />
                     <span>Edit</span>
@@ -1548,18 +1554,18 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
 
       {/* ================= MODAL: CONFIRM DELETE ================= */}
       {deletingRecord && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-zinc-200 overflow-hidden text-xs">
-            <div className="px-5 py-4 border-b border-zinc-200 bg-rose-50/70 flex items-center justify-between">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4">
+          <div className="w-full max-w-md rounded-[3px] bg-white shadow-xl border border-[#cbd5e1] overflow-hidden text-xs">
+            <div className="px-5 py-3.5 border-b border-[#96410f] bg-[#b85418] text-white flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="h-8 w-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center">
+                <div className="h-8 w-8 rounded border border-[#e2b4b4] bg-[#f6dfe1] text-[#8b1e2b] flex items-center justify-center">
                   <AlertTriangle className="h-4 w-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-zinc-900">
+                  <h3 className="text-sm font-medium text-white">
                     Delete {isExchange ? "Exchange" : "Return"}?
                   </h3>
-                  <p className="text-[11px] font-mono text-zinc-500">
+                  <p className="text-[11px] font-mono text-[#456890]">
                     {"exchangeNo" in deletingRecord
                       ? deletingRecord.exchangeNo
                       : deletingRecord.returnNo}{" "}
@@ -1570,40 +1576,40 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
               <button
                 type="button"
                 onClick={() => setDeletingRecord(null)}
-                className="h-7 w-7 rounded-lg hover:bg-zinc-200 flex items-center justify-center text-zinc-500 cursor-pointer"
+                className="h-7 w-7 rounded border border-[#cbd5e1] bg-white hover:bg-white flex items-center justify-center text-[#b85418] cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             <div className="p-5 space-y-3">
-              <p className="text-zinc-600 leading-relaxed">
+              <p className="text-[#475569] leading-relaxed">
                 This will permanently remove{" "}
-                <strong className="font-mono text-zinc-900">
+                <strong className="font-mono text-[#0f172a]">
                   {"exchangeNo" in deletingRecord
                     ? deletingRecord.exchangeNo
                     : deletingRecord.returnNo}
                 </strong>{" "}
                 for <strong>{deletingRecord.customerName}</strong> and reverse{" "}
-                <strong className="font-mono text-rose-600">
+                <strong className="font-mono text-[#8b1e2b]">
                   -{deletingRecord.totalQuantity} unit(s)
                 </strong>{" "}
                 that were added back to inventory stock.
               </p>
 
               {"status" in deletingRecord && deletingRecord.status === "redeemed" && (
-                <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
+                <div className="rounded border border-[#e7ce7e] bg-[#fcf3cf] px-3 py-2 text-[11px] text-[#78350f]">
                   Note: This exchange was already redeemed on Bill{" "}
                   <strong className="font-mono">{deletingRecord.redeemedBillNo}</strong>. Deleting it only removes the exchange record and reverses stock.
                 </div>
               )}
 
-              <div className="pt-2 flex items-center justify-end gap-2 border-t border-zinc-100">
+              <div className="pt-2 flex items-center justify-end gap-2 border-t border-[#dbe6f0]">
                 <button
                   type="button"
                   disabled={deleting}
                   onClick={() => setDeletingRecord(null)}
-                  className="rounded-lg border border-zinc-200 bg-white px-4 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+                  className="rounded border border-[#cbd5e1] bg-[#f4f5f7] px-4 py-2 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -1611,7 +1617,7 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
                   type="button"
                   disabled={deleting}
                   onClick={() => void handleConfirmDelete()}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 px-4 py-2 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded border border-[#8a3136] bg-[#a64449] hover:bg-[#8f383d] px-4 py-2 text-xs font-medium text-white cursor-pointer disabled:opacity-50"
                 >
                   {deleting ? (
                     <RefreshCw className="h-3.5 w-3.5 animate-spin" />

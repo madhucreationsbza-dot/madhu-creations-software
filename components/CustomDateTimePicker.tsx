@@ -431,16 +431,16 @@ export default function CustomDateTimePicker({
           <div
             ref={popoverRef}
             style={popoverStyle}
-            className="rounded-xl border border-zinc-200 bg-white shadow-2xl ring-1 ring-black/5 p-3.5 font-sans"
+            className="rounded-[3px] border border-[#cbd5e1] bg-white shadow-lg ring-1 ring-black/10 p-3 font-sans text-[#0f172a]"
           >
             {showCalendar && (
               <>
                 {/* Calendar Header with Quick Month & Year Switcher */}
-                <div className="flex items-center justify-between mb-2.5 pb-2 border-b border-zinc-100">
+                <div className="flex items-center justify-between mb-2.5 pb-2 border-b border-[#96410f] bg-[#b85418] text-white -mx-3 -mt-3 px-3 pt-2 rounded-t-[3px]">
                   <button
                     type="button"
                     onClick={handlePrevMonth}
-                    className="p-1.5 rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors cursor-pointer"
+                    className="p-1.5 rounded-[3px] text-white/90 hover:bg-[#9e4510] hover:text-white transition-colors cursor-pointer"
                     title={calendarPanel === "monthYear" ? "Previous 12 years" : "Previous month"}
                   >
                     <ChevronLeft className="h-4 w-4" />
@@ -451,7 +451,7 @@ export default function CustomDateTimePicker({
                     onClick={() =>
                       setCalendarPanel((prev) => (prev === "days" ? "monthYear" : "days"))
                     }
-                    className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold text-zinc-900 hover:bg-emerald-50 hover:text-[#107548] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-[3px] px-2.5 py-1 text-xs font-medium text-white hover:bg-[#9e4510] transition-colors cursor-pointer"
                     title="Click to jump to Month / Year"
                   >
                     <span>
@@ -461,7 +461,7 @@ export default function CustomDateTimePicker({
                     </span>
                     <ChevronDown
                       className={`h-3.5 w-3.5 transition-transform ${
-                        calendarPanel === "monthYear" ? "rotate-180 text-[#107548]" : "text-zinc-400"
+                        calendarPanel === "monthYear" ? "rotate-180 text-white" : "text-white/85"
                       }`}
                     />
                   </button>
@@ -469,7 +469,7 @@ export default function CustomDateTimePicker({
                   <button
                     type="button"
                     onClick={handleNextMonth}
-                    className="p-1.5 rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors cursor-pointer"
+                    className="p-1.5 rounded-[3px] text-white/90 hover:bg-[#9e4510] hover:text-white transition-colors cursor-pointer"
                     title={calendarPanel === "monthYear" ? "Next 12 years" : "Next month"}
                   >
                     <ChevronRight className="h-4 w-4" />
@@ -480,7 +480,7 @@ export default function CustomDateTimePicker({
                   <div className="space-y-3 py-1">
                     {/* Month Grid */}
                     <div>
-                      <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
+                      <div className="text-[10px] font-medium uppercase tracking-wider text-[#991b1b] mb-1.5">
                         Month
                       </div>
                       <div className="grid grid-cols-4 gap-1">
@@ -492,10 +492,10 @@ export default function CustomDateTimePicker({
                               setViewMonth(idx);
                               setCalendarPanel("days");
                             }}
-                            className={`rounded-lg py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                            className={`rounded-[3px] py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                               viewMonth === idx
-                                ? "bg-[#107548] text-white font-semibold"
-                                : "bg-zinc-50 text-zinc-700 hover:bg-emerald-50 hover:text-[#107548]"
+                                ? "bg-[#b85418] text-white"
+                                : "bg-[#f8fafc] border border-[#e2e8f0] text-[#0f172a] hover:bg-[#eef7fc] hover:border-[#83c7ed]"
                             }`}
                           >
                             {mName}
@@ -506,7 +506,7 @@ export default function CustomDateTimePicker({
 
                     {/* Year Grid */}
                     <div>
-                      <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
+                      <div className="text-[10px] font-medium uppercase tracking-wider text-[#991b1b] mb-1.5">
                         Year
                       </div>
                       <div className="grid grid-cols-4 gap-1">
@@ -520,10 +520,10 @@ export default function CustomDateTimePicker({
                                 setViewYear(y);
                                 setCalendarPanel("days");
                               }}
-                              className={`rounded-lg py-1.5 text-xs font-mono font-medium transition-colors cursor-pointer ${
+                              className={`rounded-[3px] py-1.5 text-xs font-mono font-medium transition-colors cursor-pointer ${
                                 viewYear === y
-                                  ? "bg-[#107548] text-white font-bold"
-                                  : "bg-zinc-50 text-zinc-700 hover:bg-emerald-50 hover:text-[#107548]"
+                                  ? "bg-[#b85418] text-white"
+                                  : "bg-[#f8fafc] border border-[#e2e8f0] text-[#0f172a] hover:bg-[#eef7fc] hover:border-[#83c7ed]"
                               }`}
                             >
                               {y}
@@ -536,9 +536,9 @@ export default function CustomDateTimePicker({
                 ) : (
                   <>
                     {/* Days of Week Header */}
-                    <div className="grid grid-cols-7 gap-1 text-center mb-1">
+                    <div className="grid grid-cols-7 gap-1 text-center mb-1 bg-[#83c7ed] border border-[#60acd6] rounded-[3px] py-1">
                       {DAY_NAMES.map((d) => (
-                        <span key={d} className="text-[10px] font-mono font-semibold text-zinc-400 py-0.5">
+                        <span key={d} className="text-[10px] font-mono font-medium text-[#0f172a]">
                           {d}
                         </span>
                       ))}
@@ -549,7 +549,7 @@ export default function CustomDateTimePicker({
                       {Array.from({ length: firstDayIndex }).map((_, i) => (
                         <span
                           key={`prev_${i}`}
-                          className="h-7 flex items-center justify-center text-[11px] text-zinc-300 font-mono"
+                          className="h-7 flex items-center justify-center text-[11px] text-[#94a3b8] font-mono"
                         >
                           {prevMonthDays - firstDayIndex + i + 1}
                         </span>
@@ -565,12 +565,12 @@ export default function CustomDateTimePicker({
                             key={day}
                             type="button"
                             onClick={() => handleSelectDay(day)}
-                            className={`h-7 w-7 mx-auto rounded-lg flex items-center justify-center text-xs font-mono transition-all cursor-pointer ${
+                            className={`h-7 w-7 mx-auto rounded-[3px] flex items-center justify-center text-xs font-mono font-medium transition-all cursor-pointer ${
                               selected
-                                ? "bg-[#107548] text-white font-bold shadow-xs"
+                                ? "bg-[#b85418] text-white shadow-2xs"
                                 : today
-                                  ? "border border-[#107548]/60 bg-emerald-50/70 text-[#107548] font-bold hover:bg-emerald-100"
-                                  : "text-zinc-700 hover:bg-zinc-100"
+                                  ? "border border-[#60acd6] bg-[#eef7fc] text-[#0f172a] hover:bg-[#dff1fb]"
+                                  : "text-[#0f172a] hover:bg-[#eef7fc]"
                             }`}
                           >
                             {day}
@@ -585,10 +585,10 @@ export default function CustomDateTimePicker({
 
             {/* Custom Interactive Time Selector */}
             {showTime && (
-              <div className={showCalendar ? "mt-3 pt-3 border-t border-zinc-100 space-y-2.5" : "space-y-2.5"}>
+              <div className={showCalendar ? "mt-3 pt-3 border-t border-[#cbd5e1] space-y-2.5" : "space-y-2.5"}>
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-zinc-600 text-[11px] font-semibold">
-                    <Clock className="h-3.5 w-3.5 text-[#107548]" />
+                  <div className="flex items-center gap-1.5 text-[#991b1b] text-[11px] font-medium">
+                    <Clock className="h-3.5 w-3.5 text-[#b85418]" />
                     <span>Time</span>
                   </div>
 
@@ -610,10 +610,10 @@ export default function CustomDateTimePicker({
                           setHours(String(Math.min(12, Math.max(1, num))).padStart(val.length > 1 ? 2 : 1, "0"));
                         }
                       }}
-                      className="w-10 rounded-lg border border-zinc-200 bg-white py-1 text-center text-xs font-mono font-semibold text-zinc-800 focus:border-[#107548] focus:outline-hidden"
+                      className="w-10 rounded-[3px] border border-[#cbd5e1] bg-white py-1 text-center text-xs font-mono font-medium text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                     />
 
-                    <span className="font-bold text-zinc-400">:</span>
+                    <span className="font-medium text-[#64748b]">:</span>
 
                     <input
                       type="text"
@@ -632,19 +632,19 @@ export default function CustomDateTimePicker({
                           setMinutes(String(Math.min(59, Math.max(0, num))).padStart(val.length > 1 ? 2 : 1, "0"));
                         }
                       }}
-                      className="w-10 rounded-lg border border-zinc-200 bg-white py-1 text-center text-xs font-mono font-semibold text-zinc-800 focus:border-[#107548] focus:outline-hidden"
+                      className="w-10 rounded-[3px] border border-[#cbd5e1] bg-white py-1 text-center text-xs font-mono font-medium text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                     />
 
-                    <div className="inline-flex rounded-lg border border-zinc-200 bg-zinc-50 p-0.5">
+                    <div className="inline-flex rounded-[3px] border border-[#cbd5e1] bg-[#f8fafc] p-0.5">
                       {(["AM", "PM"] as const).map((period) => (
                         <button
                           key={period}
                           type="button"
                           onClick={() => setAmpm(period)}
-                          className={`rounded-md px-2 py-0.5 text-[11px] font-bold transition-colors cursor-pointer ${
+                          className={`rounded-[3px] px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
                             ampm === period
-                              ? "bg-[#107548] text-white shadow-2xs"
-                              : "text-zinc-500 hover:text-zinc-900"
+                              ? "bg-[#b85418] text-white"
+                              : "text-[#475569] hover:text-[#0f172a]"
                           }`}
                         >
                           {period}
@@ -655,19 +655,19 @@ export default function CustomDateTimePicker({
                 </div>
 
                 {/* Quick Clickable Hour & Minute Selector */}
-                <div className="grid grid-cols-2 gap-2 rounded-lg border border-zinc-100 bg-zinc-50/70 p-2">
+                <div className="grid grid-cols-2 gap-2 rounded-[3px] border border-[#cbd5e1] bg-[#f8fafc] p-2">
                   <div>
-                    <div className="text-[10px] font-semibold text-zinc-400 mb-1">Hour</div>
+                    <div className="text-[10px] font-medium text-[#991b1b] mb-1">Hour</div>
                     <div className="grid grid-cols-4 gap-1">
                       {QUICK_HOURS.map((h) => (
                         <button
                           key={h}
                           type="button"
                           onClick={() => setHours(h)}
-                          className={`rounded py-1 text-[11px] font-mono transition-colors cursor-pointer ${
+                          className={`rounded-[3px] py-1 text-[11px] font-mono font-medium transition-colors cursor-pointer ${
                             pad2(parseInt(hours || "0", 10)) === h
-                              ? "bg-[#107548] text-white font-bold"
-                              : "bg-white text-zinc-700 hover:bg-emerald-50 hover:text-[#107548]"
+                              ? "bg-[#b85418] text-white"
+                              : "bg-white border border-[#e2e8f0] text-[#0f172a] hover:bg-[#eef7fc]"
                           }`}
                         >
                           {h}
@@ -676,17 +676,17 @@ export default function CustomDateTimePicker({
                     </div>
                   </div>
                   <div>
-                    <div className="text-[10px] font-semibold text-zinc-400 mb-1">Minute</div>
+                    <div className="text-[10px] font-medium text-[#991b1b] mb-1">Minute</div>
                     <div className="grid grid-cols-4 gap-1">
                       {QUICK_MINUTES.map((m) => (
                         <button
                           key={m}
                           type="button"
                           onClick={() => setMinutes(m)}
-                          className={`rounded py-1 text-[11px] font-mono transition-colors cursor-pointer ${
+                          className={`rounded-[3px] py-1 text-[11px] font-mono font-medium transition-colors cursor-pointer ${
                             pad2(parseInt(minutes || "-1", 10)) === m
-                              ? "bg-[#107548] text-white font-bold"
-                              : "bg-white text-zinc-700 hover:bg-emerald-50 hover:text-[#107548]"
+                              ? "bg-[#b85418] text-white"
+                              : "bg-white border border-[#e2e8f0] text-[#0f172a] hover:bg-[#eef7fc]"
                           }`}
                         >
                           {m}
@@ -699,11 +699,11 @@ export default function CustomDateTimePicker({
             )}
 
             {/* Footer Actions */}
-            <div className="mt-3 pt-2.5 border-t border-zinc-100 flex items-center justify-between text-xs">
+            <div className="mt-3 pt-2.5 border-t border-[#cbd5e1] flex items-center justify-between text-xs">
               <button
                 type="button"
                 onClick={handleSetNowOrToday}
-                className="text-[#107548] hover:underline font-semibold cursor-pointer"
+                className="text-[#b85418] hover:underline font-medium cursor-pointer"
               >
                 {showTime ? "Now" : "Today"}
               </button>
@@ -713,7 +713,7 @@ export default function CustomDateTimePicker({
                   <button
                     type="button"
                     onClick={handleClear}
-                    className="rounded-md px-2 py-1 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 cursor-pointer"
+                    className="rounded-[3px] border border-[#cbd5e1] bg-white px-2.5 py-1 text-[#1e293b] hover:bg-[#f1f5f9] font-medium cursor-pointer"
                   >
                     Clear
                   </button>
@@ -722,7 +722,7 @@ export default function CustomDateTimePicker({
                   <button
                     type="button"
                     onClick={handleApply}
-                    className="rounded-lg bg-[#107548] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0d603a] cursor-pointer flex items-center gap-1 shadow-xs"
+                    className="rounded-[3px] border border-[#14532d] bg-[#15803d] px-3 py-1 text-xs font-medium text-white hover:bg-[#166534] cursor-pointer flex items-center gap-1"
                   >
                     <Check className="h-3 w-3" />
                     <span>Apply</span>
@@ -742,21 +742,21 @@ export default function CustomDateTimePicker({
         type="button"
         disabled={disabled}
         onClick={handleToggleOpen}
-        className={`flex w-full items-center justify-between rounded-lg border border-zinc-200 bg-white ${sizeClasses} text-left transition-all ${
+        className={`flex w-full items-center justify-between rounded-[3px] border border-[#cbd5e1] bg-white ${sizeClasses} text-left transition-all ${
           disabled
-            ? "opacity-45 cursor-not-allowed bg-zinc-100"
-            : "hover:border-zinc-300 cursor-pointer"
-        } ${isOpen ? "border-[#107548] ring-2 ring-emerald-500/15" : ""} ${triggerClassName}`}
+            ? "opacity-45 cursor-not-allowed bg-[#f1f5f9]"
+            : "hover:border-[#94a3b8] cursor-pointer"
+        } ${isOpen ? "border-[#0284c7] ring-2 ring-[#0284c7]/15" : ""} ${triggerClassName}`}
       >
         <div className="flex items-center gap-2 truncate pr-1">
           {effectiveMode === "time" ? (
-            <Clock className="h-3.5 w-3.5 text-[#107548] shrink-0" />
+            <Clock className="h-3.5 w-3.5 text-[#b85418] shrink-0" />
           ) : (
-            <CalendarIcon className="h-3.5 w-3.5 text-[#107548] shrink-0" />
+            <CalendarIcon className="h-3.5 w-3.5 text-[#b85418] shrink-0" />
           )}
           <span
             className={`truncate ${
-              displayStr ? "text-zinc-900 font-medium font-mono" : "text-zinc-400"
+              displayStr ? "text-[#0f172a] font-medium font-mono" : "text-[#64748b]"
             }`}
           >
             {displayStr || resolvedPlaceholder}
@@ -771,7 +771,7 @@ export default function CustomDateTimePicker({
               e.stopPropagation();
               handleClear();
             }}
-            className="p-0.5 text-zinc-400 hover:text-zinc-700 cursor-pointer rounded shrink-0"
+            className="p-0.5 text-[#64748b] hover:text-[#0f172a] cursor-pointer rounded-[3px] shrink-0"
             title="Clear"
           >
             <X className="h-3 w-3" />

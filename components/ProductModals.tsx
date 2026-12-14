@@ -36,22 +36,22 @@ export function ViewProductModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#10243d]/45 backdrop-blur-xs p-4 animate-in fade-in duration-150"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl rounded-2xl border border-zinc-200 bg-white shadow-2xl overflow-hidden flex flex-col text-zinc-900"
+        className="w-full max-w-xl rounded-[3px] border border-[#cbd5e1] bg-white shadow-2xl overflow-hidden flex flex-col text-[#0f172a]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-zinc-200 bg-zinc-50 px-6 py-4 shrink-0">
+        <div className="flex items-center justify-between border-b border-[#96410f] bg-[#b85418] text-white px-5 py-3.5 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[3px] bg-white text-[#b85418] border border-[#cbd5e1]">
               <Eye className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm font-bold text-zinc-900 truncate">{displayName}</h3>
-              <p className="text-[11px] text-zinc-500 mt-0.5 font-mono">
+              <h3 className="text-sm font-medium text-white truncate">{displayName}</h3>
+              <p className="text-[11px] text-white/85 mt-0.5 font-mono">
                 SKU: {product.sku || "—"}
               </p>
             </div>
@@ -59,7 +59,7 @@ export function ViewProductModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-200 hover:text-zinc-700 cursor-pointer"
+            className="rounded p-1.5 text-white/85 hover:bg-white/15 hover:text-white cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -67,51 +67,51 @@ export function ViewProductModal({
 
         {/* Body */}
         <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-          <div className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-3.5">
-            <div className="text-[10px] font-semibold uppercase text-zinc-400 flex items-center gap-1">
+          <div className="rounded-[3px] border border-[#99d8b5] bg-[#ddf7ec] p-3.5">
+            <div className="text-[10px] font-medium uppercase text-[#0e6b4c] flex items-center gap-1">
               <Hash className="h-3 w-3" />
               <span>SKU</span>
             </div>
-            <div className="mt-1 font-mono font-semibold text-emerald-700">
+            <div className="mt-1 font-mono font-medium text-[#0e6b4c]">
               {product.sku || "—"}
             </div>
           </div>
 
-          <div className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-3.5">
-            <div className="text-[10px] font-semibold uppercase text-zinc-400">Name</div>
-            <div className="mt-1 font-semibold text-zinc-900">{displayName}</div>
+          <div className="rounded-[3px] border border-[#cbd5e1] bg-[#eef7fc] p-3.5">
+            <div className="text-[10px] font-medium uppercase text-[#b85418]">Name</div>
+            <div className="mt-1 font-medium text-[#0f172a]">{displayName}</div>
           </div>
 
-          <div className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-3.5">
-            <div className="text-[10px] font-semibold uppercase text-zinc-400 flex items-center gap-1">
+          <div className="rounded-[3px] border border-[#c7cbe8] bg-[#e6e8fa] p-3.5">
+            <div className="text-[10px] font-medium uppercase text-[#312e81] flex items-center gap-1">
               <Tag className="h-3 w-3" />
               <span>Category</span>
             </div>
-            <div className="mt-1 font-semibold text-zinc-900">
+            <div className="mt-1 font-medium text-[#0f172a]">
               {product.categoryName || "General"}
             </div>
           </div>
 
-          <div className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-3.5">
-            <div className="text-[10px] font-semibold uppercase text-zinc-400 flex items-center gap-1">
+          <div className="rounded-[3px] border border-[#e7ce7e] bg-[#fcf3cf] p-3.5">
+            <div className="text-[10px] font-medium uppercase text-[#78350f] flex items-center gap-1">
               <Barcode className="h-3 w-3" />
               <span>HSN Code</span>
             </div>
-            <div className="mt-1 font-mono font-semibold text-zinc-900">
+            <div className="mt-1 font-mono font-medium text-[#0f172a]">
               {product.hsnCode || "—"}
             </div>
           </div>
 
-          <div className="sm:col-span-2 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3.5 flex items-center justify-between">
-            <div className="text-[10px] font-semibold uppercase text-zinc-400 flex items-center gap-1">
+          <div className="sm:col-span-2 rounded-[3px] border border-[#cbd5e1] bg-[#f4f5f7] p-3.5 flex items-center justify-between">
+            <div className="text-[10px] font-medium uppercase text-[#475569] flex items-center gap-1">
               <Percent className="h-3 w-3" />
               <span>Discountable or Not</span>
             </div>
             <span
-              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+              className={`inline-flex items-center rounded px-2.5 py-0.5 text-[11px] font-medium ${
                 product.discountable
-                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                  : "bg-zinc-100 text-zinc-600 border border-zinc-200"
+                  ? "bg-[#ddf7ec] text-[#0e6b4c] border border-[#99d8b5]"
+                  : "bg-[#eef3f8] text-[#355170] border border-[#c4d4e4]"
               }`}
             >
               {product.discountable ? "Yes (Discountable)" : "No (Not Discountable)"}
@@ -120,11 +120,11 @@ export function ViewProductModal({
         </div>
 
         {/* Footer */}
-        <div className="border-t border-zinc-200 bg-zinc-50 px-6 py-3.5 flex items-center justify-end gap-2 shrink-0">
+        <div className="border-t border-[#cbd5e1] bg-[#f4f5f7] px-6 py-3.5 flex items-center justify-end gap-2 shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-zinc-200 bg-white px-4 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100 cursor-pointer"
+            className="rounded-[3px] border border-[#cbd5e1] bg-white px-4 py-1.5 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] cursor-pointer"
           >
             Close
           </button>
@@ -135,7 +135,7 @@ export function ViewProductModal({
                 onClose();
                 onEdit(product);
               }}
-              className="flex items-center gap-1.5 rounded-lg bg-[#107548] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#0d603a] cursor-pointer shadow-xs"
+              className="flex items-center gap-1.5 rounded-[3px] border border-[#14532d] bg-[#15803d] px-4 py-1.5 text-xs font-medium text-white hover:bg-[#166534] cursor-pointer shadow-xs"
             >
               <Edit3 className="h-3.5 w-3.5" />
               <span>Edit Product</span>
@@ -295,23 +295,23 @@ function EditProductModalInner({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#10243d]/45 backdrop-blur-xs p-4 animate-in fade-in duration-150"
       onClick={onClose}
     >
       <form
         onSubmit={handleSave}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl rounded-2xl border border-zinc-200 bg-white shadow-2xl overflow-hidden flex flex-col text-zinc-900"
+        className="w-full max-w-xl rounded-[3px] border border-[#cbd5e1] bg-white shadow-2xl overflow-hidden flex flex-col text-[#0f172a]"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-zinc-200 bg-zinc-50 px-6 py-4 shrink-0">
+        <div className="flex items-center justify-between border-b border-[#96410f] bg-[#b85418] text-white px-5 py-3.5 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+            <div className="flex h-9 w-9 items-center justify-center rounded-[3px] bg-white/85 text-[#0e6b4c] border border-[#99d8b5]">
               <Edit3 className="h-4 w-4" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-zinc-900">Edit Product</h3>
-              <p className="text-xs text-zinc-500">
+              <h3 className="text-sm font-medium text-white">Edit Product</h3>
+              <p className="text-xs text-white/85">
                 Update SKU, Name, Category, HSN Code, and Discountable status
               </p>
             </div>
@@ -319,7 +319,7 @@ function EditProductModalInner({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-200 hover:text-zinc-700 cursor-pointer"
+            className="rounded p-1.5 text-white/85 hover:bg-white/15 hover:text-white cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -329,34 +329,34 @@ function EditProductModalInner({
         <div className="p-6 space-y-4 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block font-semibold text-zinc-700 mb-1">
-                SKU <span className="text-rose-500">*</span>
+              <label className="block font-medium text-[#991b1b] mb-1">
+                SKU <span className="text-[#8b1e2b]">*</span>
               </label>
               <input
                 type="text"
                 required
                 value={sku}
                 onChange={(e) => setSku(e.target.value)}
-                className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-2 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-zinc-700 mb-1">
-                Name <span className="text-rose-500">*</span>
+              <label className="block font-medium text-[#991b1b] mb-1">
+                Name <span className="text-[#8b1e2b]">*</span>
               </label>
               <input
                 type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-2 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-zinc-700 mb-1">
-                Category <span className="text-rose-500">*</span>
+              <label className="block font-medium text-[#991b1b] mb-1">
+                Category <span className="text-[#8b1e2b]">*</span>
               </label>
               <SearchableDropdown
                 allowCustom
@@ -369,31 +369,31 @@ function EditProductModalInner({
             </div>
 
             <div>
-              <label className="block font-semibold text-zinc-700 mb-1">
-                HSN Code <span className="text-rose-500">*</span>
+              <label className="block font-medium text-[#991b1b] mb-1">
+                HSN Code <span className="text-[#8b1e2b]">*</span>
               </label>
               <input
                 type="text"
                 required
                 value={hsnCode}
                 onChange={(e) => setHsnCode(e.target.value)}
-                className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-2 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
               />
             </div>
           </div>
 
           <div>
-            <label className="block font-semibold text-zinc-700 mb-1.5">
-              Discountable or Not <span className="text-rose-500">*</span>
+            <label className="block font-medium text-[#991b1b] mb-1.5">
+              Discountable or Not <span className="text-[#8b1e2b]">*</span>
             </label>
-            <div className="inline-flex rounded-lg border border-zinc-200 bg-zinc-50 p-1 gap-1">
+            <div className="inline-flex rounded-[3px] border border-[#cbd5e1] bg-[#f4f5f7] p-1 gap-1">
               <button
                 type="button"
                 onClick={() => setDiscountable(true)}
-                className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                className={`rounded px-3.5 py-1.5 text-xs font-medium transition-all cursor-pointer ${
                   discountable
-                    ? "bg-[#107548] text-white shadow-2xs"
-                    : "text-zinc-600 hover:text-zinc-900 hover:bg-white"
+                    ? "border border-[#14532d] bg-[#15803d] text-white shadow-2xs"
+                    : "text-[#355170] hover:text-[#0f172a] hover:bg-white"
                 }`}
               >
                 Yes (Discountable)
@@ -401,10 +401,10 @@ function EditProductModalInner({
               <button
                 type="button"
                 onClick={() => setDiscountable(false)}
-                className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                className={`rounded px-3.5 py-1.5 text-xs font-medium transition-all cursor-pointer ${
                   !discountable
-                    ? "bg-zinc-800 text-white shadow-2xs"
-                    : "text-zinc-600 hover:text-zinc-900 hover:bg-white"
+                    ? "border border-[#14532d] bg-[#15803d] text-white shadow-2xs"
+                    : "text-[#355170] hover:text-[#0f172a] hover:bg-white"
                 }`}
               >
                 No (Not Discountable)
@@ -414,18 +414,18 @@ function EditProductModalInner({
         </div>
 
         {/* Footer */}
-        <div className="border-t border-zinc-200 bg-zinc-50 px-6 py-3.5 flex items-center justify-end gap-2 shrink-0">
+        <div className="border-t border-[#cbd5e1] bg-[#f4f5f7] px-6 py-3.5 flex items-center justify-end gap-2 shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-zinc-200 bg-white px-4 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100 cursor-pointer"
+            className="rounded-[3px] border border-[#cbd5e1] bg-white px-4 py-1.5 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="flex items-center gap-1.5 rounded-lg bg-[#107548] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#0d603a] disabled:opacity-50 cursor-pointer shadow-xs"
+            className="flex items-center gap-1.5 rounded-[3px] border border-[#14532d] bg-[#15803d] px-4 py-1.5 text-xs font-medium text-white hover:bg-[#166534] disabled:opacity-50 cursor-pointer shadow-xs"
           >
             {saving ? (
               <RefreshCw className="h-3.5 w-3.5 animate-spin" />

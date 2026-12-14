@@ -169,33 +169,33 @@ export default function AddProductView() {
   };
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 md:h-[calc(100vh-3rem)] md:overflow-y-auto bg-white font-sans select-none">
+    <div className="flex-1 flex flex-col min-h-0 md:h-[calc(100vh-3rem)] md:overflow-y-auto bg-[#f3f5f8] text-[#0f172a] font-sans select-none">
       {/* Top Sticky Header Bar */}
-      <div className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 bg-white px-4 sm:px-6 py-3.5 shadow-2xs">
+      <div className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-[#96410f] bg-[#b85418] text-white px-4 sm:px-6 py-2.5 shadow-2xs">
         <div className="flex items-center gap-3">
           <Link
             href="/products"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 transition-colors cursor-pointer"
+            className="flex h-8 w-8 items-center justify-center rounded-[3px] border border-[#cbd5e1] bg-white text-[#b85418] hover:bg-white hover:text-[#b85418] transition-colors cursor-pointer"
             title="Back to products list"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <div>
-            <div className="flex items-center gap-2 text-xs text-zinc-500">
+            <div className="flex items-center gap-2 text-xs text-white/85">
               <Link href="/products" className="hover:underline">Product Manager</Link>
-              <span>/</span>
+              <span className="text-[#88a7cb]">/</span>
               <Link href="/products" className="hover:underline">Products</Link>
-              <span>/</span>
-              <span className="font-semibold text-zinc-800">Add Product</span>
+              <span className="text-[#88a7cb]">/</span>
+              <span className="font-medium text-white">Add Product</span>
             </div>
-            <h1 className="text-base font-bold text-zinc-900 tracking-tight">Add New Product</h1>
+            <h1 className="text-base font-medium text-white tracking-tight">Add New Product</h1>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <Link
             href="/products"
-            className="rounded-lg border border-zinc-200 bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-50 transition-colors cursor-pointer"
+            className="rounded-[3px] border border-[#cbd5e1] bg-white px-3.5 py-1.5 text-xs font-medium text-[#0f172a] hover:bg-[#f1f5f9] transition-colors cursor-pointer"
           >
             Cancel
           </Link>
@@ -203,7 +203,7 @@ export default function AddProductView() {
             type="submit"
             form="add-product-form"
             disabled={savingProduct}
-            className="flex items-center gap-1.5 rounded-lg bg-[#107548] px-4 py-1.5 text-xs font-medium text-white shadow-xs hover:bg-[#0d603a] disabled:opacity-50 transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 rounded-[3px] border border-[#14532d] bg-[#15803d] px-4 py-1.5 text-xs font-medium text-white shadow-xs hover:bg-[#166534] disabled:opacity-50 transition-colors cursor-pointer"
           >
             {savingProduct ? (
               <RefreshCw className="h-3.5 w-3.5 animate-spin" />
@@ -220,148 +220,150 @@ export default function AddProductView() {
         <form
           id="add-product-form"
           onSubmit={handleSubmitProduct}
-          className="rounded-xl border border-zinc-200 bg-white p-6 shadow-2xs space-y-6"
+          className="rounded-[3px] border border-[#cbd5e1] bg-white shadow-xs overflow-hidden"
         >
-          <div className="flex items-center justify-between border-b border-zinc-100 pb-4">
+          <div className="flex items-center justify-between border-b border-[#cbd5e1] bg-[#83c7ed] text-[#0f172a] px-5 py-3.5">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+              <div className="flex h-9 w-9 items-center justify-center rounded-[3px] bg-white/85 text-[#0e6b4c] border border-[#99d8b5]">
                 <Package className="h-4 w-4" />
               </div>
               <div>
-                <h2 className="text-sm font-semibold text-zinc-900">Product Details</h2>
-                <p className="text-xs text-zinc-500">
+                <h2 className="text-sm font-medium text-[#0f172a]">Product Details</h2>
+                <p className="text-xs text-[#475569]">
                   Enter SKU, Name, Category, HSN Code, and Discount eligibility
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {/* 1. SKU */}
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-zinc-700 flex items-center gap-1.5">
-                <Hash className="h-3.5 w-3.5 text-zinc-400" />
-                <span>
-                  SKU <span className="text-rose-500">*</span>
-                </span>
-              </label>
-              <input
-                type="text"
-                placeholder="e.g. SKU-1001"
-                value={sku}
-                onChange={(e) => setSku(e.target.value)}
-                className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 font-mono focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
-                autoFocus
-                required
-              />
-            </div>
+          <div className="p-6 space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {/* 1. SKU */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-[#991b1b] flex items-center gap-1.5">
+                  <Hash className="h-3.5 w-3.5 text-[#5b7798]" />
+                  <span>
+                    SKU <span className="text-[#8b1e2b]">*</span>
+                  </span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. SKU-1001"
+                  value={sku}
+                  onChange={(e) => setSku(e.target.value)}
+                  className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-2 text-xs text-[#0f172a] font-mono focus:border-[#0284c7] focus:outline-hidden focus:ring-1 focus:ring-[#0284c7]"
+                  autoFocus
+                  required
+                />
+              </div>
 
-            {/* 2. Name */}
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-zinc-700 flex items-center gap-1.5">
-                <Tag className="h-3.5 w-3.5 text-zinc-400" />
-                <span>
-                  Name <span className="text-rose-500">*</span>
-                </span>
-              </label>
-              <input
-                type="text"
-                placeholder="e.g. Cotton Kurta Set, Basmati Rice 5kg"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
-                required
-              />
-            </div>
+              {/* 2. Name */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-[#991b1b] flex items-center gap-1.5">
+                  <Tag className="h-3.5 w-3.5 text-[#5b7798]" />
+                  <span>
+                    Name <span className="text-[#8b1e2b]">*</span>
+                  </span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Cotton Kurta Set, Basmati Rice 5kg"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-2 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden focus:ring-1 focus:ring-[#0284c7]"
+                  required
+                />
+              </div>
 
-            {/* 3. Category */}
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-zinc-700">
-                Category <span className="text-rose-500">*</span>
-              </label>
-              <SearchableDropdown
-                allowCustom
-                allowClear
-                options={categoryOptions}
-                value={categoryValue}
-                onChange={(val) => setCategoryValue(val)}
-                placeholder={loadingCategories ? "Loading categories..." : "Select or type category..."}
-                searchPlaceholder="Search or type new category..."
-              />
-            </div>
+              {/* 3. Category */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-[#991b1b]">
+                  Category <span className="text-[#8b1e2b]">*</span>
+                </label>
+                <SearchableDropdown
+                  allowCustom
+                  allowClear
+                  options={categoryOptions}
+                  value={categoryValue}
+                  onChange={(val) => setCategoryValue(val)}
+                  placeholder={loadingCategories ? "Loading categories..." : "Select or type category..."}
+                  searchPlaceholder="Search or type new category..."
+                />
+              </div>
 
-            {/* 4. HSN Code */}
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-zinc-700 flex items-center gap-1.5">
-                <Barcode className="h-3.5 w-3.5 text-zinc-400" />
-                <span>
-                  HSN Code <span className="text-rose-500">*</span>
-                </span>
-              </label>
-              <input
-                type="text"
-                placeholder="e.g. 6205, 1006, 3304"
-                value={hsnCode}
-                onChange={(e) => setHsnCode(e.target.value)}
-                className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 font-mono focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
-                required
-              />
-            </div>
+              {/* 4. HSN Code */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-[#991b1b] flex items-center gap-1.5">
+                  <Barcode className="h-3.5 w-3.5 text-[#5b7798]" />
+                  <span>
+                    HSN Code <span className="text-[#8b1e2b]">*</span>
+                  </span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. 6205, 1006, 3304"
+                  value={hsnCode}
+                  onChange={(e) => setHsnCode(e.target.value)}
+                  className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-2 text-xs text-[#0f172a] font-mono focus:border-[#0284c7] focus:outline-hidden focus:ring-1 focus:ring-[#0284c7]"
+                  required
+                />
+              </div>
 
-            {/* 5. Discountable or Not */}
-            <div className="md:col-span-2 space-y-2 pt-1">
-              <label className="block text-xs font-medium text-zinc-700 flex items-center gap-1.5">
-                <Percent className="h-3.5 w-3.5 text-zinc-400" />
-                <span>
-                  Discountable or Not <span className="text-rose-500">*</span>
-                </span>
-              </label>
-              <div className="inline-flex rounded-lg border border-zinc-200 bg-zinc-50 p-1 gap-1">
-                <button
-                  type="button"
-                  onClick={() => setDiscountable(true)}
-                  className={`rounded-md px-4 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
-                    discountable
-                      ? "bg-[#107548] text-white shadow-2xs"
-                      : "text-zinc-600 hover:text-zinc-900 hover:bg-white"
-                  }`}
-                >
-                  Yes (Discountable)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDiscountable(false)}
-                  className={`rounded-md px-4 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
-                    !discountable
-                      ? "bg-zinc-800 text-white shadow-2xs"
-                      : "text-zinc-600 hover:text-zinc-900 hover:bg-white"
-                  }`}
-                >
-                  No (Not Discountable)
-                </button>
+              {/* 5. Discountable or Not */}
+              <div className="md:col-span-2 space-y-2 pt-1">
+                <label className="block text-xs font-medium text-[#991b1b] flex items-center gap-1.5">
+                  <Percent className="h-3.5 w-3.5 text-[#5b7798]" />
+                  <span>
+                    Discountable or Not <span className="text-[#8b1e2b]">*</span>
+                  </span>
+                </label>
+                <div className="inline-flex rounded-[3px] border border-[#cbd5e1] bg-[#f4f5f7] p-1 gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setDiscountable(true)}
+                    className={`rounded px-4 py-1.5 text-xs font-medium transition-all cursor-pointer ${
+                      discountable
+                        ? "border border-[#14532d] bg-[#15803d] text-white shadow-2xs"
+                        : "text-[#355170] hover:text-[#0f172a] hover:bg-white"
+                    }`}
+                  >
+                    Yes (Discountable)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDiscountable(false)}
+                    className={`rounded px-4 py-1.5 text-xs font-medium transition-all cursor-pointer ${
+                      !discountable
+                        ? "border border-[#14532d] bg-[#15803d] text-white shadow-2xs"
+                        : "text-[#355170] hover:text-[#0f172a] hover:bg-white"
+                    }`}
+                  >
+                    No (Not Discountable)
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div className="border-t border-zinc-100 pt-4 flex items-center justify-end gap-3">
-            <Link
-              href="/products"
-              className="rounded-lg border border-zinc-200 bg-white px-4 py-2 text-xs font-medium text-zinc-600 hover:bg-zinc-50 transition-colors cursor-pointer"
-            >
-              Back to Products
-            </Link>
-            <button
-              type="submit"
-              disabled={savingProduct}
-              className="flex items-center gap-1.5 rounded-lg bg-[#107548] px-5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#0d603a] disabled:opacity-50 transition-colors cursor-pointer"
-            >
-              {savingProduct ? (
-                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Check className="h-3.5 w-3.5" />
-              )}
-              <span>{savingProduct ? "Saving..." : "Save Product"}</span>
-            </button>
+            <div className="border-t border-[#dbe6f0] pt-4 flex items-center justify-end gap-3">
+              <Link
+                href="/products"
+                className="rounded-[3px] border border-[#cbd5e1] bg-[#f4f5f7] px-4 py-2 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] transition-colors cursor-pointer"
+              >
+                Back to Products
+              </Link>
+              <button
+                type="submit"
+                disabled={savingProduct}
+                className="flex items-center gap-1.5 rounded-[3px] border border-[#14532d] bg-[#15803d] px-5 py-2 text-xs font-medium text-white shadow-xs hover:bg-[#166534] disabled:opacity-50 transition-colors cursor-pointer"
+              >
+                {savingProduct ? (
+                  <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Check className="h-3.5 w-3.5" />
+                )}
+                <span>{savingProduct ? "Saving..." : "Save Product"}</span>
+              </button>
+            </div>
           </div>
         </form>
       </div>
