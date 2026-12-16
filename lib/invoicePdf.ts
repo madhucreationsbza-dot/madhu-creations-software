@@ -261,7 +261,10 @@ export function downloadA4InvoicePdf(bill: SettledBill, settings: StoreSettings)
     const qty = Math.max(1, Number(item.quantity) || 1);
     const listUnit =
       typeof item.listPrice === "number" && item.listPrice > 0 ? item.listPrice : item.price;
-    const lineDisc = Math.max(0, listUnit - item.price) * qty + (Number(item.discount) || 0);
+    const lineDisc =
+      Math.max(0, listUnit - item.price) * qty +
+      (Number(item.discount) || 0) +
+      (Number(item.additionalDiscount) || 0);
     const staffPrefix = item.employeeId ? `[${item.employeeId}] ` : "";
 
     doc.setFont("helvetica", "bold");
@@ -347,7 +350,7 @@ export function downloadA4InvoicePdf(bill: SettledBill, settings: StoreSettings)
 
   y += 6;
   const hasExchange = (bill.exchangeAmount || 0) > 0;
-  const summaryH = hasExchange ? 56 : 50;
+  const summaryH = hasExchange ? 62 : 56;
   ensureSpace(summaryH + 10);
 
   // Totals Summary Box
@@ -371,6 +374,12 @@ export function downloadA4InvoicePdf(bill: SettledBill, settings: StoreSettings)
   drawSumRow(
     "Item Discount:",
     summary.itemDiscountTotal > 0 ? `-${fmtRs(summary.itemDiscountTotal)}` : "Rs.0",
+    false,
+    [21, 128, 61]
+  );
+  drawSumRow(
+    "Additional Discount:",
+    summary.additionalDiscount > 0 ? `-${fmtRs(summary.additionalDiscount)}` : "Rs.0",
     false,
     [21, 128, 61]
   );
@@ -627,6 +636,7 @@ export async function downloadThermalReceiptPdf(
     const listUnit =
       typeof item.listPrice === "number" && item.listPrice > 0 ? item.listPrice : item.price;
     const lineDisc = Math.max(0, listUnit - item.price) * qty + (Number(item.discount) || 0);
+    const lineAddDisc = Math.max(0, Number(item.additionalDiscount) || 0);
     const staffPrefix = item.employeeId ? `[${item.employeeId}] ` : "";
     const titleStr = doc.splitTextToSize(`${staffPrefix}${item.title}`, innerW - 30) as string[];
 
@@ -642,6 +652,7 @@ export async function downloadThermalReceiptPdf(
     y += 3.3;
 
     const meta: string[] = [`MRP:${fmtRs(listUnit)}`, `Disc:-${fmtRs(lineDisc)}`];
+    if (lineAddDisc > 0) meta.push(`AddDis:-${fmtRs(lineAddDisc)}`);
     if (thermal.showItemBarcode && item.barcode) meta.push(`BC:${item.barcode}`);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(6.5);
@@ -666,6 +677,10 @@ export async function downloadThermalReceiptPdf(
   drawTRow(
     "Item Discount:",
     summary.itemDiscountTotal > 0 ? `-${fmtRs(summary.itemDiscountTotal)}` : "Rs.0"
+  );
+  drawTRow(
+    "Additional Discount:",
+    summary.additionalDiscount > 0 ? `-${fmtRs(summary.additionalDiscount)}` : "Rs.0"
   );
   drawTRow(
     "Customer Discount:",

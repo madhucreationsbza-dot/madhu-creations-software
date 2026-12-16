@@ -380,7 +380,9 @@ export default function PublicClientInvoicePage() {
                         ? item.listPrice
                         : item.price;
                     const lineDisc =
-                      Math.max(0, listUnit - item.price) * qty + (Number(item.discount) || 0);
+                      Math.max(0, listUnit - item.price) * qty +
+                      (Number(item.discount) || 0) +
+                      (Number(item.additionalDiscount) || 0);
                     return (
                       <tr key={item.id || idx} className={idx % 2 === 0 ? "bg-white" : "bg-[#f8fafc]"}>
                         <td className="px-2.5 py-2.5 align-top text-center font-mono border-r border-[#dbe6f0]">
@@ -439,6 +441,14 @@ export default function PublicClientInvoicePage() {
                   <span className="font-mono">
                     {summary.itemDiscountTotal > 0
                       ? `-₹${formatCleanNumber(summary.itemDiscountTotal)}`
+                      : "₹0"}
+                  </span>
+                </div>
+                <div className="flex justify-between text-[#0e6b4c]">
+                  <span>Additional Discount:</span>
+                  <span className="font-mono">
+                    {summary.additionalDiscount > 0
+                      ? `-₹${formatCleanNumber(summary.additionalDiscount)}`
                       : "₹0"}
                   </span>
                 </div>
@@ -611,6 +621,7 @@ export default function PublicClientInvoicePage() {
                       : item.price;
                   const lineDisc =
                     Math.max(0, listUnit - item.price) * qty + (Number(item.discount) || 0);
+                  const lineAddDisc = Math.max(0, Number(item.additionalDiscount) || 0);
                   return (
                     <tr key={item.id || idx} className="border-b border-dashed border-[#e2e8f0]">
                       <td className="py-1.5 pr-1">
@@ -620,6 +631,7 @@ export default function PublicClientInvoicePage() {
                         </div>
                         <div className="text-[9px] text-[#64748b]">
                           MRP: ₹{formatCleanNumber(listUnit)} • Disc: -₹{formatCleanNumber(lineDisc)}
+                          {lineAddDisc > 0 ? ` • Add.Dis: -₹${formatCleanNumber(lineAddDisc)}` : ""}
                           {thermal.showItemBarcode && item.barcode ? ` • BC: ${item.barcode}` : ""}
                         </div>
                       </td>
@@ -648,6 +660,14 @@ export default function PublicClientInvoicePage() {
                 <span>
                   {summary.itemDiscountTotal > 0
                     ? `-₹${formatCleanNumber(summary.itemDiscountTotal)}`
+                    : "₹0"}
+                </span>
+              </div>
+              <div className="flex justify-between text-[#0e6b4c]">
+                <span>Additional Discount:</span>
+                <span>
+                  {summary.additionalDiscount > 0
+                    ? `-₹${formatCleanNumber(summary.additionalDiscount)}`
                     : "₹0"}
                 </span>
               </div>

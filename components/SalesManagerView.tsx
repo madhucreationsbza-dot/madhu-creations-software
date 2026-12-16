@@ -62,16 +62,20 @@ export default function SalesManagerView() {
   const [savingEdit, setSavingEdit] = useState<boolean>(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  // Fetch settled bills
+  // Fetch settled bills (reusable for refresh button and initial effect)
+  const fetchSettledBills = async (): Promise<SettledBill[]> => {
+    const coll = collection(db, "sales");
+    const snap = await getDocs(query(coll, orderBy("timestamp", "desc")));
+    return snap.docs.map((d) => ({
+      ...d.data(),
+      id: d.id,
+    } as SettledBill));
+  };
+
   const loadBills = async () => {
     setLoading(true);
     try {
-      const coll = collection(db, "sales");
-      const snap = await getDocs(query(coll, orderBy("timestamp", "desc")));
-      const list: SettledBill[] = snap.docs.map((d) => ({
-        ...d.data(),
-        id: d.id,
-      } as SettledBill));
+      const list = await fetchSettledBills();
       setBills(list);
     } catch (err) {
       console.error("Error loading sales bills:", err);
@@ -82,7 +86,21 @@ export default function SalesManagerView() {
   };
 
   useEffect(() => {
-    loadBills();
+    let active = true;
+    fetchSettledBills()
+      .then((list) => {
+        if (active) setBills(list);
+      })
+      .catch((err) => {
+        console.error("Error loading sales bills:", err);
+        if (active) setToast({ type: "error", message: "Failed to load settled bills." });
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Filter bills
@@ -778,7 +796,9 @@ export default function SalesManagerView() {
                             ? item.listPrice
                             : item.price;
                         const itemDisc =
-                          Math.max(0, listUnit - item.price) * qty + (Number(item.discount) || 0);
+                          Math.max(0, listUnit - item.price) * qty +
+                          (Number(item.discount) || 0) +
+                          (Number(item.additionalDiscount) || 0);
                         return (
                           <tr
                             key={item.id}
@@ -829,12 +849,22 @@ export default function SalesManagerView() {
                   const lu = typeof it.listPrice === "number" && it.listPrice > it.price ? it.listPrice : it.price;
                   return acc + Math.max(0, lu - it.price) * q + (Number(it.discount) || 0);
                 }, 0);
+                const itemAddDiscTotal = (viewingBill.items || []).reduce(
+                  (acc, it) => acc + Math.max(0, Number(it.additionalDiscount) || 0),
+                  0
+                );
+                const addDisc =
+                  itemAddDiscTotal > 0
+                    ? itemAddDiscTotal
+                    : typeof viewingBill.additionalDiscountAmount === "number"
+                      ? Math.max(0, viewingBill.additionalDiscountAmount)
+                      : 0;
                 const custDisc = Number(viewingBill.customerDiscountAmount) || 0;
                 const couponDisc =
                   typeof viewingBill.couponDiscountAmount === "number"
                     ? viewingBill.couponDiscountAmount
                     : Math.max(0, (Number(viewingBill.discountAmount) || 0) - custDisc);
-                const totalDisc = itemDiscTotal + custDisc + couponDisc;
+                const totalDisc = itemDiscTotal + addDisc + custDisc + couponDisc;
                 return (
                   <div className="p-3 rounded-[3px] border border-[#99d8b5] bg-[#ddf7ec] space-y-1 text-right">
                     <div className="font-medium text-[#0f172a]">
@@ -842,6 +872,9 @@ export default function SalesManagerView() {
                     </div>
                     <div className="text-[#0e6b4c]">
                       Item Discount: {itemDiscTotal > 0 ? `-₹${formatCleanNumber(itemDiscTotal)}` : "₹0"}
+                    </div>
+                    <div className="text-[#0e6b4c]">
+                      Additional Discount: {addDisc > 0 ? `-₹${formatCleanNumber(addDisc)}` : "₹0"}
                     </div>
                     <div className="text-[#0e6b4c]">
                       Customer Discount: {custDisc > 0 ? `-₹${formatCleanNumber(custDisc)}` : "₹0"}

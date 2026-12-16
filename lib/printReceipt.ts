@@ -269,11 +269,13 @@ export async function printThermalReceipt(
           : item.price;
       const lineDisc =
         Math.max(0, listUnit - item.price) * qty + (Number(item.discount) || 0);
+      const lineAddDisc = Math.max(0, Number(item.additionalDiscount) || 0);
       const staffPrefix = item.employeeId ? `[${escapeHtml(item.employeeId)}] ` : "";
 
       const metaParts: string[] = [];
       metaParts.push(`MRP: ₹${fmtBillPrice(listUnit)}`);
       metaParts.push(`Disc: -₹${fmtBillPrice(lineDisc)}`);
+      if (lineAddDisc > 0) metaParts.push(`Add.Dis: -₹${fmtBillPrice(lineAddDisc)}`);
       if (thermal.showItemBarcode && item.barcode) metaParts.push(`BC: ${escapeHtml(item.barcode)}`);
 
       return `
@@ -383,6 +385,14 @@ export async function printThermalReceipt(
 
         <div class="dashed-line"></div>
 
+        ${
+          bill.billType === "return" || bill.billType === "exchange"
+            ? `<div class="text-center bold" style="font-size: 12px; letter-spacing: 0.6px; margin-bottom: 4px; padding: 2px 0; border-bottom: 1px dashed #94a3b8;">
+                ${bill.billType === "exchange" ? "EXCHANGE CREDIT BILL" : "RETURN BILL"}
+              </div>`
+            : ""
+        }
+
         <div style="display: flex; justify-content: space-between; font-size: 10px;">
           <span><strong>Bill No:</strong> ${escapeHtml(bill.billNo)}</span>
           <span><strong>Date:</strong> ${new Date(bill.timestamp || Date.now()).toLocaleDateString("en-IN")}</span>
@@ -436,6 +446,10 @@ export async function printThermalReceipt(
             <td class="text-right">${billSummary.itemDiscountTotal > 0 ? `-₹${fmtBillPrice(billSummary.itemDiscountTotal)}` : "₹0"}</td>
           </tr>
           <tr style="color: #15803d;">
+            <td>Additional Discount:</td>
+            <td class="text-right">${billSummary.additionalDiscount > 0 ? `-₹${fmtBillPrice(billSummary.additionalDiscount)}` : "₹0"}</td>
+          </tr>
+          <tr style="color: #15803d;">
             <td>Customer Discount:</td>
             <td class="text-right">${billSummary.customerDiscount > 0 ? `-₹${fmtBillPrice(billSummary.customerDiscount)}` : "₹0"}</td>
           </tr>
@@ -462,12 +476,22 @@ export async function printThermalReceipt(
         <div class="double-line"></div>
 
         <div style="display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; font-weight: 800;">
-          <span>NET PAYABLE:</span>
+          <span>${bill.billType === "exchange" ? "EXCHANGE VALUE:" : bill.billType === "return" ? "RETURN TOTAL:" : "NET PAYABLE:"}</span>
           <span>₹${fmtBillPrice(bill.totalAmount)}</span>
         </div>
-        <div class="text-center" style="font-size: 9.5px; color: #475569; margin-top: 2px;">
-          (Inclusive of all taxes)
-        </div>
+        ${
+          bill.billType === "exchange"
+            ? `<div class="text-center" style="font-size: 9.5px; color: #1d4ed8; font-weight: 600; margin-top: 2px;">
+                Redeemable on next bill via Customer Mobile${bill.customer?.mobile ? `: ${escapeHtml(bill.customer.mobile)}` : ""}
+              </div>`
+            : bill.billType === "return"
+              ? `<div class="text-center" style="font-size: 9.5px; color: #475569; margin-top: 2px;">
+                  ${bill.reason ? `Reason: ${escapeHtml(bill.reason)}` : "(Stock & Barcode Restored)"}
+                </div>`
+              : `<div class="text-center" style="font-size: 9.5px; color: #475569; margin-top: 2px;">
+                  (Inclusive of all taxes)
+                </div>`
+        }
 
         ${
           thermal.showPaymentMode
@@ -552,7 +576,9 @@ export function printA4Invoice(bill: SettledBill) {
           ? item.listPrice
           : item.price;
       const lineDisc =
-        Math.max(0, listUnit - item.price) * qty + (Number(item.discount) || 0);
+        Math.max(0, listUnit - item.price) * qty +
+        (Number(item.discount) || 0) +
+        (Number(item.additionalDiscount) || 0);
       const staffPrefix = item.employeeId ? `[${escapeHtml(item.employeeId)}] ` : "";
 
       const detailParts: string[] = [];
@@ -796,6 +822,10 @@ export function printA4Invoice(bill: SettledBill) {
               <div style="display: flex; justify-content: space-between; padding: 4px 0; color: #15803d;">
                 <span>Item Discount:</span>
                 <span style="font-weight: 600;">${a4Summary.itemDiscountTotal > 0 ? `-₹${fmtBillPrice(a4Summary.itemDiscountTotal)}` : "₹0"}</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; padding: 4px 0; color: #15803d;">
+                <span>Additional Discount:</span>
+                <span style="font-weight: 600;">${a4Summary.additionalDiscount > 0 ? `-₹${fmtBillPrice(a4Summary.additionalDiscount)}` : "₹0"}</span>
               </div>
               <div style="display: flex; justify-content: space-between; padding: 4px 0; color: #15803d;">
                 <span>Customer Discount:</span>
