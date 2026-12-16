@@ -2412,8 +2412,23 @@ export default function PosBillingView() {
         if (e.shiftKey) {
           if (isEditable) setShowAddCustomerModal(true);
         } else {
-          customerSearchInputRef.current?.focus();
-          customerSearchInputRef.current?.select();
+          if (selectedCustomer) {
+            setSelectedCustomer(null);
+            setCustomerPhoneInput("");
+          }
+          setShowCustomerDropdown(true);
+          requestAnimationFrame(() => {
+            customerSearchInputRef.current?.focus();
+            customerSearchInputRef.current?.select();
+          });
+        }
+        return;
+      }
+      if (e.key === "F6") {
+        e.preventDefault();
+        const staffBtn = document.getElementById("pos-default-staff-trigger");
+        if (staffBtn) {
+          staffBtn.click();
         }
         return;
       }
@@ -2481,6 +2496,7 @@ export default function PosBillingView() {
     showCouponModal,
     showDraftsDrawer,
     showExchangeModal,
+    selectedCustomer,
   ]);
 
   const isNonTodayDate = billDate !== getTodayLocalIso();
@@ -2759,16 +2775,22 @@ export default function PosBillingView() {
             {/* Column 3 Row 1: Default Staff Code / Salesperson */}
             <div className="flex items-center gap-2">
               <label className="w-24 shrink-0 font-medium text-[#991b1b] flex items-center justify-between">
-                <span>Staff Code</span>
+                <span className="inline-flex items-center gap-1">
+                  <span>Staff Code</span>
+                  <kbd className="rounded-[2px] border border-[#cbd5e1] bg-[#f4f5f7] px-1 text-[8.5px] font-mono text-[#475569]">
+                    F6
+                  </kbd>
+                </span>
                 <span>:</span>
               </label>
               <div className="flex-1 min-w-0">
                 <SearchableDropdown
                   size="sm"
                   allowClear
+                  triggerId="pos-default-staff-trigger"
                   className="w-full"
                   minMenuWidth={180}
-                  placeholder="Default Staff Code..."
+                  placeholder="Default Staff Code [F6]..."
                   searchPlaceholder="Search employee code..."
                   value={defaultEmployeeDocId}
                   onChange={handleDefaultEmployeeChange}
@@ -2784,7 +2806,12 @@ export default function PosBillingView() {
             {/* Column 1 Row 2: Customer */}
             <div className="flex items-center gap-2 relative">
               <label className="w-24 shrink-0 font-medium text-[#991b1b] flex items-center justify-between">
-                <span>Customer</span>
+                <span className="inline-flex items-center gap-1">
+                  <span>Customer</span>
+                  <kbd className="rounded-[2px] border border-[#cbd5e1] bg-[#f4f5f7] px-1 text-[8.5px] font-mono text-[#475569]">
+                    F4
+                  </kbd>
+                </span>
                 <span>:</span>
               </label>
               <div className="flex flex-1 items-center gap-1 min-w-0 relative">
@@ -2819,7 +2846,16 @@ export default function PosBillingView() {
                       }}
                       onFocus={() => setShowCustomerDropdown(true)}
                       onKeyDown={(e) => {
-                        if (e.key === "Escape") setShowCustomerDropdown(false);
+                        if (e.key === "Enter" && filteredCustomers.length > 0) {
+                          e.preventDefault();
+                          const first = filteredCustomers[0];
+                          setSelectedCustomer(first);
+                          setCustomerPhoneInput(first.mobile || "");
+                          setCustomerSearchQuery("");
+                          setShowCustomerDropdown(false);
+                        } else if (e.key === "Escape") {
+                          setShowCustomerDropdown(false);
+                        }
                       }}
                       className="w-full h-7 rounded-[3px] border border-[#cbd5e1] bg-white px-2 pr-6 text-xs text-[#0f172a] placeholder:text-[#64748b] focus:border-[#0284c7] focus:outline-hidden"
                     />
@@ -3416,10 +3452,10 @@ export default function PosBillingView() {
         </div>
 
         {/* ================= RIGHT SIDE: BILL SUMMARY & PAYMENT PANEL ================= */}
-        <div className="w-full lg:w-[355px] xl:w-[375px] shrink-0 flex flex-col gap-2.5 lg:overflow-y-auto">
+        <div className="w-full lg:w-[355px] xl:w-[375px] shrink-0 flex flex-col gap-2.5 lg:h-full lg:min-h-0">
           {/* Card 1: Bill Summary */}
-          <div className="rounded-[3px] border border-[#cbd5e1] bg-white overflow-hidden">
-            <div className="border-b border-[#60acd6] bg-[#83c7ed] px-3 py-2 flex items-center justify-between gap-2">
+          <div className="lg:flex-1 lg:min-h-0 flex flex-col rounded-[3px] border border-[#cbd5e1] bg-white overflow-hidden">
+            <div className="shrink-0 border-b border-[#60acd6] bg-[#83c7ed] px-3 py-2 flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-xs font-medium text-[#0f172a]">
                 <Receipt className="h-3.5 w-3.5 text-[#0f172a]" />
                 <span>Bill Summary</span>
@@ -3452,27 +3488,28 @@ export default function PosBillingView() {
               </div>
             </div>
 
-            {/* Direct Customer Exchange Credit Banner (auto-displayed on customer select — no modal click needed) */}
-            {billingMode === "sale" && customerAvailableExchanges.length > 0 && !appliedExchange && (
-              <div className="border-b border-[#c7cbe8] bg-[#eef2ff] px-3 py-2 space-y-1.5 text-xs">
-                <div className="flex items-center justify-between text-[11px] font-medium text-[#312e81]">
-                  <span className="flex items-center gap-1">
-                    <ArrowLeftRight className="h-3 w-3" />
-                    <span>
-                      Available Exchange Value ({customerAvailableExchanges.length})
+            <div className="lg:flex-1 lg:min-h-0 overflow-y-auto scrollbar-2px">
+              {/* Direct Customer Exchange Credit Banner (auto-displayed on customer select — no modal click needed) */}
+              {billingMode === "sale" && customerAvailableExchanges.length > 0 && !appliedExchange && (
+                <div className="border-b border-[#c7cbe8] bg-[#eef2ff] px-3 py-2 space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between text-[11px] font-medium text-[#312e81]">
+                    <span className="flex items-center gap-1">
+                      <ArrowLeftRight className="h-3 w-3" />
+                      <span>
+                        Available Exchange Value ({customerAvailableExchanges.length})
+                      </span>
                     </span>
-                  </span>
-                  <span className="font-mono font-medium text-[#0e6b4c]">
-                    Total: ₹
-                    {formatCleanNumber(
-                      customerAvailableExchanges.reduce(
-                        (s, ex) => s + (Number(ex.exchangeValue) || 0),
-                        0
-                      )
-                    )}
-                  </span>
-                </div>
-                <div className="space-y-1 max-h-28 overflow-y-auto">
+                    <span className="font-mono font-medium text-[#0e6b4c]">
+                      Total: ₹
+                      {formatCleanNumber(
+                        customerAvailableExchanges.reduce(
+                          (s, ex) => s + (Number(ex.exchangeValue) || 0),
+                          0
+                        )
+                      )}
+                    </span>
+                  </div>
+                  <div className="space-y-1 max-h-28 overflow-y-auto scrollbar-2px">
                   {customerAvailableExchanges.map((ex) => (
                     <div
                       key={ex.id}
@@ -3711,10 +3748,11 @@ export default function PosBillingView() {
                 </span>
               </div>
             </div>
+            </div>
           </div>
 
           {/* Card 2: Payment Tiles */}
-          <div className="rounded-[3px] border border-[#cbd5e1] bg-white overflow-hidden">
+          <div className="shrink-0 rounded-[3px] border border-[#cbd5e1] bg-white overflow-hidden">
             <div className="border-b border-[#60acd6] bg-[#83c7ed] px-3 py-1.5 flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-xs font-medium text-[#0f172a]">
                 <CreditCard className="h-3.5 w-3.5 text-[#0f172a]" />

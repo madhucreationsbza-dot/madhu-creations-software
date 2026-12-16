@@ -118,6 +118,24 @@ select:disabled,
   scrollbar-width: none;
 }
 
+/* Ultra-thin 2px scrollbar utility for Bill Summary & compact panels */
+.scrollbar-2px::-webkit-scrollbar {
+  width: 2px;
+  height: 2px;
+}
+.scrollbar-2px::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scrollbar-2px::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+  border-radius: 9999px;
+  border: none;
+}
+.scrollbar-2px {
+  scrollbar-width: thin;
+  scrollbar-color: #94a3b8 transparent;
+}
+
 /* Remove up and down arrows / spin buttons on all number inputs globally */
 input[type="number"]::-webkit-outer-spin-button,
 input[type="number"]::-webkit-inner-spin-button {
