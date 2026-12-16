@@ -43,6 +43,92 @@ import {
 
 const PAGE_SIZE = 24;
 
+type SalesDatePreset =
+  | "today"
+  | "yesterday"
+  | "this_week"
+  | "last_week"
+  | "this_month"
+  | "last_month"
+  | "this_year"
+  | "last_year"
+  | "custom";
+
+function formatLocalIsoDate(d: Date): string {
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function getDateRangeForPreset(
+  preset: SalesDatePreset,
+  customStart: string,
+  customEnd: string
+): { startMs: number; endMs: number } {
+  const now = new Date();
+  const startOfDay = (d: Date) =>
+    new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0).getTime();
+  const endOfDay = (d: Date) =>
+    new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999).getTime();
+
+  switch (preset) {
+    case "today": {
+      return { startMs: startOfDay(now), endMs: endOfDay(now) };
+    }
+    case "yesterday": {
+      const y = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+      return { startMs: startOfDay(y), endMs: endOfDay(y) };
+    }
+    case "this_week": {
+      const diffToMonday = (now.getDay() + 6) % 7;
+      const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diffToMonday);
+      const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+      return { startMs: startOfDay(mon), endMs: endOfDay(sun) };
+    }
+    case "last_week": {
+      const diffToMonday = (now.getDay() + 6) % 7;
+      const thisMon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diffToMonday);
+      const prevMon = new Date(thisMon.getFullYear(), thisMon.getMonth(), thisMon.getDate() - 7);
+      const prevSun = new Date(prevMon.getFullYear(), prevMon.getMonth(), prevMon.getDate() + 6);
+      return { startMs: startOfDay(prevMon), endMs: endOfDay(prevSun) };
+    }
+    case "this_month": {
+      const first = new Date(now.getFullYear(), now.getMonth(), 1);
+      const last = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+      return { startMs: startOfDay(first), endMs: endOfDay(last) };
+    }
+    case "last_month": {
+      const first = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      const last = new Date(now.getFullYear(), now.getMonth(), 0);
+      return { startMs: startOfDay(first), endMs: endOfDay(last) };
+    }
+    case "this_year": {
+      const first = new Date(now.getFullYear(), 0, 1);
+      const last = new Date(now.getFullYear(), 11, 31);
+      return { startMs: startOfDay(first), endMs: endOfDay(last) };
+    }
+    case "last_year": {
+      const first = new Date(now.getFullYear() - 1, 0, 1);
+      const last = new Date(now.getFullYear() - 1, 11, 31);
+      return { startMs: startOfDay(first), endMs: endOfDay(last) };
+    }
+    case "custom": {
+      const parseLocalDate = (iso: string): Date | null => {
+        if (!iso) return null;
+        const parts = iso.split("-").map(Number);
+        if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return null;
+        return new Date(parts[0], parts[1] - 1, parts[2]);
+      };
+      const sDate = parseLocalDate(customStart);
+      const eDate = parseLocalDate(customEnd);
+      const startMs = sDate ? startOfDay(sDate) : 0;
+      const endMs = eDate ? endOfDay(eDate) : Number.MAX_SAFE_INTEGER;
+      return startMs <= endMs ? { startMs, endMs } : { startMs: endMs, endMs: startMs };
+    }
+  }
+}
+
 export default function SalesManagerView() {
   const { canEdit } = useAuth();
   const isEditable = canEdit("/sales");
@@ -50,7 +136,9 @@ export default function SalesManagerView() {
   const [loading, setLoading] = useState<boolean>(true);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [paymentFilter, setPaymentFilter] = useState<string>("all");
-  const [dateFilter, setDateFilter] = useState<string>("");
+  const [datePreset, setDatePreset] = useState<SalesDatePreset>("today");
+  const [customStartDate, setCustomStartDate] = useState<string>(() => formatLocalIsoDate(new Date()));
+  const [customEndDate, setCustomEndDate] = useState<string>(() => formatLocalIsoDate(new Date()));
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
@@ -103,6 +191,8 @@ export default function SalesManagerView() {
     };
   }, []);
 
+  const activeDateRange = getDateRangeForPreset(datePreset, customStartDate, customEndDate);
+
   // Filter bills
   const filteredBills = bills.filter((b) => {
     // Search filter
@@ -122,12 +212,10 @@ export default function SalesManagerView() {
       return false;
     }
 
-    // Date filter
-    if (dateFilter) {
-      const billDateStr = new Date(b.timestamp).toISOString().split("T")[0];
-      if (billDateStr !== dateFilter) {
-        return false;
-      }
+    // Date range filter (defaults to Today)
+    const billTs = Number(b.timestamp) || (b.date ? new Date(b.date).getTime() : 0);
+    if (!billTs || billTs < activeDateRange.startMs || billTs > activeDateRange.endMs) {
+      return false;
     }
 
     return true;
@@ -325,17 +413,57 @@ export default function SalesManagerView() {
           </div>
 
           <div className="w-40">
-            <CustomDateTimePicker
-              mode="date"
+            <SearchableDropdown
               size="sm"
-              value={dateFilter}
+              value={datePreset}
               onChange={(val) => {
-                setDateFilter(val);
+                setDatePreset((val || "today") as SalesDatePreset);
                 setCurrentPage(1);
               }}
-              placeholder="Filter by date..."
+              searchPlaceholder="Date range..."
+              options={[
+                { value: "today", label: "Today" },
+                { value: "yesterday", label: "Yesterday" },
+                { value: "this_week", label: "This Week" },
+                { value: "last_week", label: "Last Week" },
+                { value: "this_month", label: "This Month" },
+                { value: "last_month", label: "Last Month" },
+                { value: "this_year", label: "This Year" },
+                { value: "last_year", label: "Last Year" },
+                { value: "custom", label: "Custom Range" },
+              ]}
             />
           </div>
+
+          {datePreset === "custom" && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <div className="w-36">
+                <CustomDateTimePicker
+                  mode="date"
+                  size="sm"
+                  value={customStartDate}
+                  onChange={(val) => {
+                    setCustomStartDate(val);
+                    setCurrentPage(1);
+                  }}
+                  placeholder="From date..."
+                />
+              </div>
+              <span className="text-[11px] text-[#475569]">to</span>
+              <div className="w-36">
+                <CustomDateTimePicker
+                  mode="date"
+                  size="sm"
+                  value={customEndDate}
+                  onChange={(val) => {
+                    setCustomEndDate(val);
+                    setCurrentPage(1);
+                  }}
+                  placeholder="To date..."
+                />
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-3 text-xs text-[#475569] font-mono">
@@ -361,9 +489,9 @@ export default function SalesManagerView() {
             </div>
             <h3 className="text-sm font-medium text-[#0f172a]">No Settled Bills Found</h3>
             <p className="text-xs text-[#475569] max-w-xs mt-1">
-              {searchQuery || paymentFilter !== "all" || dateFilter
-                ? "No bills match your search or filter criteria."
-                : "Bills settled from the POS terminal will appear here automatically."}
+              {searchQuery || paymentFilter !== "all" || datePreset !== "today"
+                ? "No bills match your search or date filter criteria."
+                : "No bills settled for Today yet, or switch the date filter to view past invoices."}
             </p>
           </div>
         ) : (
