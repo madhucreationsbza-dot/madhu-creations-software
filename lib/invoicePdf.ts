@@ -6,7 +6,8 @@ import { formatCleanNumber, type SettledBill } from "./salesTypes";
 import { formatBusinessAddressLine, type StoreSettings } from "./storeSettingsTypes";
 
 function fmtRs(amount: number): string {
-  return `Rs.${formatCleanNumber(amount)}`;
+  const n = Number(amount) || 0;
+  return n < 0 ? `-Rs.${formatCleanNumber(Math.abs(n))}` : `Rs.${formatCleanNumber(n)}`;
 }
 
 async function normalizeLogoToPng(
@@ -417,15 +418,22 @@ export function downloadA4InvoicePdf(bill: SettledBill, settings: StoreSettings)
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
-  doc.setTextColor(5, 150, 105);
-  doc.text("Net Payable:", sumX + 4, sy);
+  doc.setTextColor(...(bill.totalAmount < 0 ? ([153, 27, 27] as [number, number, number]) : ([5, 150, 105] as [number, number, number])));
+  doc.text(bill.totalAmount < 0 ? "Refund to Cust:" : "Net Payable:", sumX + 4, sy);
   doc.text(fmtRs(bill.totalAmount), sumX + sumW - 4, sy, { align: "right" });
   sy += 4;
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7.5);
-  doc.setTextColor(100, 116, 139);
-  doc.text("(Inclusive of all taxes)", sumX + sumW - 4, sy, { align: "right" });
+  doc.setTextColor(...(bill.totalAmount < 0 ? ([153, 27, 27] as [number, number, number]) : ([100, 116, 139] as [number, number, number])));
+  doc.text(
+    bill.totalAmount < 0
+      ? `(Refund Paid: ${fmtRs(Math.abs(bill.totalAmount))})`
+      : "(Inclusive of all taxes)",
+    sumX + sumW - 4,
+    sy,
+    { align: "right" }
+  );
   sy += 4.5;
   doc.text(`Payment Mode: ${String(bill.paymentMethod || "").toUpperCase()}`, sumX + 4, sy);
 
@@ -710,15 +718,22 @@ export async function downloadThermalReceiptPdf(
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(10);
-  doc.setTextColor(15, 23, 42);
-  doc.text("NET PAYABLE:", margin, y);
+  doc.setTextColor(...(bill.totalAmount < 0 ? ([153, 27, 27] as [number, number, number]) : ([15, 23, 42] as [number, number, number])));
+  doc.text(bill.totalAmount < 0 ? "REFUND DUE:" : "NET PAYABLE:", margin, y);
   doc.text(fmtRs(bill.totalAmount), pageW - margin, y, { align: "right" });
   y += 3.6;
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(6.8);
   doc.setTextColor(71, 85, 105);
-  doc.text("(Inclusive of all taxes)", centerX, y, { align: "center" });
+  doc.text(
+    bill.totalAmount < 0
+      ? `(Cash Refunded: ${fmtRs(Math.abs(bill.totalAmount))})`
+      : "(Inclusive of all taxes)",
+    centerX,
+    y,
+    { align: "center" }
+  );
   y += 3.4;
 
   if (thermal.showPaymentMode) {

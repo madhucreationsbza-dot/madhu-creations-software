@@ -28,6 +28,11 @@ function fmtBillPrice(amount: number): string {
   return formatCleanNumber(amount);
 }
 
+function fmtSignedRupees(amount: number): string {
+  const n = Number(amount) || 0;
+  return n < 0 ? `-₹${formatCleanNumber(Math.abs(n))}` : `₹${formatCleanNumber(n)}`;
+}
+
 interface ThermalLogoAssets {
   dataUrl: string | null;
   logoRaster: { widthBytes: number; height: number; data: Uint8Array } | null;
@@ -475,9 +480,9 @@ export async function printThermalReceipt(
 
         <div class="double-line"></div>
 
-        <div style="display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; font-weight: 800;">
-          <span>${bill.billType === "exchange" ? "EXCHANGE VALUE:" : bill.billType === "return" ? "RETURN TOTAL:" : "NET PAYABLE:"}</span>
-          <span>₹${fmtBillPrice(bill.totalAmount)}</span>
+        <div style="display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; font-weight: 800; ${bill.totalAmount < 0 ? "color: #991b1b;" : ""}">
+          <span>${bill.billType === "exchange" ? "EXCHANGE VALUE:" : bill.billType === "return" ? "RETURN TOTAL:" : bill.totalAmount < 0 ? "REFUND TO CUSTOMER:" : "NET PAYABLE:"}</span>
+          <span>${fmtSignedRupees(bill.totalAmount)}</span>
         </div>
         ${
           bill.billType === "exchange"
@@ -488,9 +493,13 @@ export async function printThermalReceipt(
               ? `<div class="text-center" style="font-size: 9.5px; color: #475569; margin-top: 2px;">
                   ${bill.reason ? `Reason: ${escapeHtml(bill.reason)}` : "(Stock & Barcode Restored)"}
                 </div>`
-              : `<div class="text-center" style="font-size: 9.5px; color: #475569; margin-top: 2px;">
-                  (Inclusive of all taxes)
-                </div>`
+              : bill.totalAmount < 0
+                ? `<div class="text-center" style="font-size: 9.5px; color: #991b1b; font-weight: 600; margin-top: 2px;">
+                    Refund Paid to Customer: ₹${fmtBillPrice(Math.abs(bill.totalAmount))}
+                  </div>`
+                : `<div class="text-center" style="font-size: 9.5px; color: #475569; margin-top: 2px;">
+                    (Inclusive of all taxes)
+                  </div>`
         }
 
         ${
@@ -849,12 +858,12 @@ export function printA4Invoice(bill: SettledBill) {
               `
                   : ""
               }
-              <div style="border-top: 2px solid #cbd5e1; margin-top: 6px; padding-top: 6px; display: flex; justify-content: space-between; font-size: 16px; font-weight: 800; color: #059669;">
-                <span>Net Payable:</span>
-                <span>₹${fmtBillPrice(bill.totalAmount)}</span>
+              <div style="border-top: 2px solid #cbd5e1; margin-top: 6px; padding-top: 6px; display: flex; justify-content: space-between; font-size: 16px; font-weight: 800; color: ${bill.totalAmount < 0 ? "#991b1b" : "#059669"};">
+                <span>${bill.totalAmount < 0 ? "Refund to Customer:" : "Net Payable:"}</span>
+                <span>${fmtSignedRupees(bill.totalAmount)}</span>
               </div>
-              <div style="text-align: right; font-size: 10px; color: #64748b; margin-top: 2px;">
-                (Inclusive of all taxes)
+              <div style="text-align: right; font-size: 10px; color: ${bill.totalAmount < 0 ? "#991b1b" : "#64748b"}; margin-top: 2px;">
+                ${bill.totalAmount < 0 ? `(Cash Refunded: ₹${fmtBillPrice(Math.abs(bill.totalAmount))})` : "(Inclusive of all taxes)"}
               </div>
               <div style="border-top: 1px dashed #cbd5e1; margin-top: 6px; padding-top: 6px; display: flex; justify-content: space-between; font-size: 11px;">
                 <span style="color: #64748b;">Payment Mode:</span>

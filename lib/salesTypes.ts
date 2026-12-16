@@ -56,6 +56,7 @@ export interface DraftBill {
   exchangeNo?: string;
   exchangeBillNo?: string;
   exchangeAmount?: number;
+  exchangeRefundAmount?: number;
   taxAmount: number;
   totalAmount: number;
   notes?: string;
@@ -93,6 +94,7 @@ export interface SettledBill {
   exchangeNo?: string;
   exchangeBillNo?: string;
   exchangeAmount?: number;
+  exchangeRefundAmount?: number;
   taxAmount: number;
   totalAmount: number;
   paymentMethod: "cash" | "upi" | "card" | "split";

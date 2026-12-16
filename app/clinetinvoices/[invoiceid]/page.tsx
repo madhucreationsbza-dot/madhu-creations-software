@@ -484,12 +484,18 @@ export default function PublicClientInvoicePage() {
                     </span>
                   </div>
                 )}
-                <div className="border-t-2 border-[#cbd5e1] pt-2 mt-1 flex justify-between text-base font-medium text-[#0e6b4c]">
-                  <span>Net Payable:</span>
-                  <span className="font-mono">₹{formatCleanNumber(bill.totalAmount)}</span>
+                <div className={`border-t-2 border-[#cbd5e1] pt-2 mt-1 flex justify-between text-base font-medium ${bill.totalAmount < 0 ? "text-[#8b1e2b]" : "text-[#0e6b4c]"}`}>
+                  <span>{bill.totalAmount < 0 ? "Refund to Customer:" : "Net Payable:"}</span>
+                  <span className="font-mono">
+                    {bill.totalAmount < 0
+                      ? `-₹${formatCleanNumber(Math.abs(bill.totalAmount))}`
+                      : `₹${formatCleanNumber(bill.totalAmount)}`}
+                  </span>
                 </div>
-                <div className="text-right text-[10px] text-[#64748b]">
-                  (Inclusive of all taxes)
+                <div className={`text-right text-[10px] ${bill.totalAmount < 0 ? "text-[#8b1e2b]" : "text-[#64748b]"}`}>
+                  {bill.totalAmount < 0
+                    ? `(Cash Refunded to Customer: ₹${formatCleanNumber(Math.abs(bill.totalAmount))})`
+                    : "(Inclusive of all taxes)"}
                 </div>
                 <div className="border-t border-dashed border-[#cbd5e1] pt-1.5 flex justify-between text-[11px]">
                   <span className="text-[#64748b]">Payment Mode:</span>
@@ -703,12 +709,18 @@ export default function PublicClientInvoicePage() {
               )}
             </div>
 
-            <div className="border-t-2 border-[#0f172a] mt-2 pt-1.5 flex justify-between text-sm font-medium">
-              <span>NET PAYABLE:</span>
-              <span>₹{formatCleanNumber(bill.totalAmount)}</span>
+            <div className={`border-t-2 border-[#0f172a] mt-2 pt-1.5 flex justify-between text-sm font-medium ${bill.totalAmount < 0 ? "text-[#8b1e2b]" : ""}`}>
+              <span>{bill.totalAmount < 0 ? "REFUND TO CUST:" : "NET PAYABLE:"}</span>
+              <span>
+                {bill.totalAmount < 0
+                  ? `-₹${formatCleanNumber(Math.abs(bill.totalAmount))}`
+                  : `₹${formatCleanNumber(bill.totalAmount)}`}
+              </span>
             </div>
-            <div className="text-center text-[9.5px] text-[#64748b] mt-0.5">
-              (Inclusive of all taxes)
+            <div className={`text-center text-[9.5px] mt-0.5 ${bill.totalAmount < 0 ? "text-[#8b1e2b] font-medium" : "text-[#64748b]"}`}>
+              {bill.totalAmount < 0
+                ? `(Cash Refunded to Customer: ₹${formatCleanNumber(Math.abs(bill.totalAmount))})`
+                : "(Inclusive of all taxes)"}
             </div>
 
             {thermal.showPaymentMode && (

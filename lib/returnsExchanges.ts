@@ -89,6 +89,7 @@ export interface ExchangeRecord {
   redeemedBillId?: string;
   redeemedBillNo?: string;
   redeemedAmount?: number;
+  cashRefundedToCustomer?: number;
   redeemedAt?: string;
   createdAt: string;
   timestamp: number;

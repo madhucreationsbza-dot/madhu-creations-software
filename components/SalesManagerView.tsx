@@ -623,9 +623,16 @@ export default function SalesManagerView() {
 
                       {/* Net Amount */}
                       <td className="px-3.5 py-2 border-r border-[#dbe6f0] font-mono">
-                        <span className="font-medium text-[#0e6b4c]">
-                          {formatCurrency(bill.totalAmount)}
-                        </span>
+                        <div className={`font-medium ${bill.totalAmount < 0 ? "text-[#8b1e2b]" : "text-[#0e6b4c]"}`}>
+                          {bill.totalAmount < 0
+                            ? `-₹${formatCleanNumber(Math.abs(bill.totalAmount))}`
+                            : formatCurrency(bill.totalAmount)}
+                        </div>
+                        {(bill.exchangeRefundAmount || (bill.totalAmount < 0 ? Math.abs(bill.totalAmount) : 0)) > 0 && (
+                          <div className="text-[9.5px] font-sans text-[#8b1e2b]">
+                            Refund: ₹{formatCleanNumber(bill.exchangeRefundAmount || Math.abs(bill.totalAmount))}
+                          </div>
+                        )}
                       </td>
 
                       {/* Actions */}
@@ -886,11 +893,24 @@ export default function SalesManagerView() {
                     <div className="text-[#0e6b4c] font-medium">
                       Total Discount: {totalDisc > 0 ? `-₹${formatCleanNumber(totalDisc)}` : "₹0"}
                     </div>
-                    <div className="pt-1 border-t border-[#99d8b5]">
-                      <div className="text-base font-medium text-[#0e6b4c]">
-                        Net Payable: {formatCurrency(viewingBill.totalAmount)}
+                    {(viewingBill.exchangeAmount || 0) > 0 && (
+                      <div className="text-[#312e81]">
+                        Exchange ({viewingBill.exchangeNo || viewingBill.exchangeBillNo || "Credit"}):{" "}
+                        -₹{formatCleanNumber(viewingBill.exchangeAmount || 0)}
                       </div>
-                      <div className="text-[10px] text-[#0e6b4c]/80">(Inclusive of all taxes)</div>
+                    )}
+                    <div className="pt-1 border-t border-[#99d8b5]">
+                      <div className={`text-base font-medium ${viewingBill.totalAmount < 0 ? "text-[#8b1e2b]" : "text-[#0e6b4c]"}`}>
+                        {viewingBill.totalAmount < 0 ? "Refund to Customer: " : "Net Payable: "}
+                        {viewingBill.totalAmount < 0
+                          ? `-₹${formatCleanNumber(Math.abs(viewingBill.totalAmount))}`
+                          : formatCurrency(viewingBill.totalAmount)}
+                      </div>
+                      <div className={`text-[10px] ${viewingBill.totalAmount < 0 ? "text-[#8b1e2b]" : "text-[#0e6b4c]/80"}`}>
+                        {viewingBill.totalAmount < 0
+                          ? `(Cash Refunded to Customer: ₹${formatCleanNumber(Math.abs(viewingBill.totalAmount))})`
+                          : "(Inclusive of all taxes)"}
+                      </div>
                     </div>
                   </div>
                 );

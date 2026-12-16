@@ -966,6 +966,11 @@ export function buildEscPosReceipt(
     );
   }
 
+  const signedTotalEsc =
+    bill.totalAmount < 0
+      ? `-${formatEscAmount(Math.abs(bill.totalAmount))}`
+      : formatEscAmount(bill.totalAmount);
+
   b.divider("=")
     .bold(true)
     .size("double-height")
@@ -974,8 +979,10 @@ export function buildEscPosReceipt(
         ? "EXCHANGE VALUE:"
         : bill.billType === "return"
           ? "RETURN TOTAL:"
-          : "NET PAYABLE:",
-      formatEscAmount(bill.totalAmount)
+          : bill.totalAmount < 0
+            ? "REFUND TO CUST:"
+            : "NET PAYABLE:",
+      signedTotalEsc
     )
     .size("normal")
     .bold(false)
@@ -985,7 +992,9 @@ export function buildEscPosReceipt(
         ? `Redeemable on Mobile: ${bill.customer?.mobile || "Customer"}`
         : bill.billType === "return"
           ? "Stock & Barcode Restored"
-          : "(Inclusive of all taxes)"
+          : bill.totalAmount < 0
+            ? `Refund Paid to Customer: ${formatEscAmount(Math.abs(bill.totalAmount))}`
+            : "(Inclusive of all taxes)"
     )
     .align("left")
     .divider("-");

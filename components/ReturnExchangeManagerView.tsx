@@ -1014,6 +1014,11 @@ export default function ReturnExchangeManagerView({ mode }: ReturnExchangeManage
                                     Bill: {row.redeemedBillNo}
                                   </div>
                                 )}
+                                {(row.cashRefundedToCustomer || 0) > 0 && (
+                                  <div className="text-[10px] font-mono text-[#8b1e2b] mt-0.5">
+                                    Refunded: ₹{row.cashRefundedToCustomer}
+                                  </div>
+                                )}
                               </div>
                             )}
                           </td>
