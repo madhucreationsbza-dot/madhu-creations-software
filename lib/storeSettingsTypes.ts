@@ -61,10 +61,16 @@ export interface InvoiceSettings {
   termsAndConditions: string;
 }
 
+export interface PosSettings {
+  staffMaxDiscountPercent: number | null;
+  staffMaxDiscountAmount: number | null;
+}
+
 export interface StoreSettings {
   profile: ProfileSettings;
   thermal: ThermalSettings;
   invoice: InvoiceSettings;
+  pos: PosSettings;
   updatedAt?: string;
 }
 
@@ -127,7 +133,19 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
     termsAndConditions:
       "1. Goods once sold can be exchanged within 7 days in original condition.\n2. Please preserve this tax invoice for warranty and exchange purposes.\n3. All disputes subject to Secunderabad / Hyderabad jurisdiction.",
   },
+  pos: {
+    staffMaxDiscountPercent: null,
+    staffMaxDiscountAmount: null,
+  },
 };
+
+function sanitizeNullableNonNegNumber(val: unknown, maxCap?: number): number | null {
+  if (val === null || val === undefined || val === "") return null;
+  const num = Number(val);
+  if (!Number.isFinite(num) || num < 0) return null;
+  const bounded = maxCap !== undefined ? Math.min(maxCap, num) : num;
+  return Number(bounded.toFixed(2));
+}
 
 export function mergeStoreSettings(raw: Partial<StoreSettings> | null | undefined): StoreSettings {
   if (!raw) return structuredClone(DEFAULT_STORE_SETTINGS);
@@ -135,6 +153,10 @@ export function mergeStoreSettings(raw: Partial<StoreSettings> | null | undefine
     profile: { ...DEFAULT_STORE_SETTINGS.profile, ...(raw.profile || {}) },
     thermal: { ...DEFAULT_STORE_SETTINGS.thermal, ...(raw.thermal || {}) },
     invoice: { ...DEFAULT_STORE_SETTINGS.invoice, ...(raw.invoice || {}) },
+    pos: {
+      staffMaxDiscountPercent: sanitizeNullableNonNegNumber(raw.pos?.staffMaxDiscountPercent, 100),
+      staffMaxDiscountAmount: sanitizeNullableNonNegNumber(raw.pos?.staffMaxDiscountAmount),
+    },
     updatedAt: raw.updatedAt,
   };
 }

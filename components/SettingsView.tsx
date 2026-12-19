@@ -21,6 +21,7 @@ import {
   Image as ImageIcon,
   Trash2,
   KeyRound,
+  BadgePercent,
 } from "lucide-react";
 import Toast, { ToastMessage } from "./Toast";
 import { useAuth } from "./AuthContext";
@@ -30,12 +31,14 @@ import { compressImageTo60KB } from "@/lib/imageCompressor";
 import {
   DEFAULT_STORE_SETTINGS,
   InvoiceSettings,
+  PosSettings,
   ProfileSettings,
   ThermalSettings,
   formatBusinessAddressLine,
   getStoreSettings,
   loadStoreSettingsFromFirestore,
   saveInvoiceSettings,
+  savePosSettings,
   saveProfileSettings,
   saveThermalSettings,
   subscribeStoreSettings,
@@ -48,7 +51,7 @@ import {
   subscribePrinterState,
 } from "@/lib/thermalPrinter";
 
-type SettingsTab = "profile" | "thermal" | "invoice" | "email";
+type SettingsTab = "profile" | "thermal" | "invoice" | "pos" | "email";
 
 interface EmailOtpConfig {
   adminEmail: string;
@@ -68,6 +71,7 @@ export default function SettingsView() {
   const [profile, setProfile] = useState<ProfileSettings>(DEFAULT_STORE_SETTINGS.profile);
   const [thermal, setThermal] = useState<ThermalSettings>(DEFAULT_STORE_SETTINGS.thermal);
   const [invoice, setInvoice] = useState<InvoiceSettings>(DEFAULT_STORE_SETTINGS.invoice);
+  const [posConfig, setPosConfig] = useState<PosSettings>(DEFAULT_STORE_SETTINGS.pos);
   const [emailConfig, setEmailConfig] = useState<EmailOtpConfig>({
     adminEmail: "",
     smtpHost: "smtp.gmail.com",
@@ -101,6 +105,7 @@ export default function SettingsView() {
       setProfile(s.profile);
       setThermal(s.thermal);
       setInvoice(s.invoice);
+      setPosConfig(s.pos);
     };
 
     syncFromStore();
@@ -108,6 +113,7 @@ export default function SettingsView() {
       setProfile(s.profile);
       setThermal(s.thermal);
       setInvoice(s.invoice);
+      setPosConfig(s.pos);
     });
     const unsubPrinter = subscribePrinterState((p) => {
       setPrinterState(p);
@@ -348,6 +354,37 @@ export default function SettingsView() {
     }
   };
 
+  const handleSavePosLimits = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isAdmin) return;
+    setSavingTab("pos");
+    try {
+      const cleanPct =
+        posConfig.staffMaxDiscountPercent === null
+          ? null
+          : Math.max(0, Math.min(100, Number(posConfig.staffMaxDiscountPercent) || 0));
+      const cleanAmt =
+        posConfig.staffMaxDiscountAmount === null
+          ? null
+          : Math.max(0, Number(posConfig.staffMaxDiscountAmount) || 0);
+      await savePosSettings({
+        staffMaxDiscountPercent: cleanPct,
+        staffMaxDiscountAmount: cleanAmt,
+      });
+      setToast({
+        type: "success",
+        message: "POS Staff Discount Limits saved successfully!",
+      });
+    } catch {
+      setToast({
+        type: "error",
+        message: "Saved locally, but failed to sync with Firestore. Check connection.",
+      });
+    } finally {
+      setSavingTab(null);
+    }
+  };
+
   const previewTitle = thermal.headerTitle.trim() || profile.businessName || "Madhu Creations";
   const previewAddress = formatBusinessAddressLine(profile);
 
@@ -442,6 +479,19 @@ export default function SettingsView() {
           >
             <FileText className="h-3.5 w-3.5" />
             <span>Invoice</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("pos")}
+            className={`flex items-center gap-2 rounded-[3px] px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer shrink-0 ${
+              activeTab === "pos"
+                ? "border border-[#60acd6] bg-[#83c7ed] text-[#0f172a]"
+                : "border border-[#cbd5e1] bg-white text-[#334155] hover:bg-[#eef7fc]"
+            }`}
+          >
+            <BadgePercent className="h-3.5 w-3.5" />
+            <span>POS Discount Limits</span>
           </button>
 
           {isAdmin && (
@@ -1350,7 +1400,164 @@ export default function SettingsView() {
           </form>
         )}
 
-        {/* ================= TAB 4: ADMIN OTP & EMAIL (NODEMAILER SMTP) ================= */}
+        {/* ================= TAB 4: POS DISCOUNT LIMITS ================= */}
+        {activeTab === "pos" && (
+          <form
+            onSubmit={handleSavePosLimits}
+            className="rounded-[3px] border border-[#cbd5e1] bg-white overflow-hidden max-w-3xl"
+          >
+            <div className="border-b border-[#60acd6] bg-[#83c7ed] px-5 py-3 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-[3px] bg-white text-[#0f172a] border border-[#60acd6]">
+                  <BadgePercent className="h-4 w-4" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-medium text-[#0f172a]">
+                    POS Billing Maximum Discount Limits (Staff)
+                  </h2>
+                  <p className="text-[11px] text-[#0f172a]/75">
+                    Restrict the maximum Additional Discount percentage (%) and amount (₹) that Staff can apply in POS Billing
+                  </p>
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1 rounded-[3px] bg-[#e6e8fa] border border-[#c7cbe8] px-2.5 py-0.5 text-[11px] font-medium text-[#312e81]">
+                {isAdmin ? "Super Admin Editable" : "View Only"}
+              </span>
+            </div>
+
+            <div className="p-5 space-y-5 text-xs">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="rounded-[3px] border border-[#cbd5e1] bg-[#f8fafc] p-4 space-y-2">
+                  <label className="block font-medium text-[#991b1b]">
+                    Max Discount Applicable in Percentage (%)
+                  </label>
+                  <div className="relative flex items-center">
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.5"
+                      disabled={!isAdmin}
+                      value={
+                        posConfig.staffMaxDiscountPercent === null
+                          ? ""
+                          : String(posConfig.staffMaxDiscountPercent)
+                      }
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === "") {
+                          setPosConfig({ ...posConfig, staffMaxDiscountPercent: null });
+                          return;
+                        }
+                        const num = Math.max(0, Math.min(100, parseFloat(val) || 0));
+                        setPosConfig({ ...posConfig, staffMaxDiscountPercent: num });
+                      }}
+                      placeholder="Unlimited (leave blank)"
+                      className="w-full h-9 rounded-[3px] border border-[#cbd5e1] bg-white pl-3 pr-8 text-sm font-mono font-medium text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden disabled:bg-[#f1f5f9] disabled:text-[#64748b]"
+                    />
+                    <span className="pointer-events-none absolute right-3 font-mono text-xs font-medium text-[#475569]">
+                      %
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#475569]">
+                    Staff cannot apply more than this % of Additional Discount on a bill. Enter <strong>0</strong> to block all extra discounts for Staff, or leave blank for no % limit.
+                  </p>
+                </div>
+
+                <div className="rounded-[3px] border border-[#cbd5e1] bg-[#f8fafc] p-4 space-y-2">
+                  <label className="block font-medium text-[#991b1b]">
+                    Max Discount Applicable in Amount (₹)
+                  </label>
+                  <div className="relative flex items-center">
+                    <span className="pointer-events-none absolute left-3 font-mono text-xs font-medium text-[#475569]">
+                      ₹
+                    </span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      disabled={!isAdmin}
+                      value={
+                        posConfig.staffMaxDiscountAmount === null
+                          ? ""
+                          : String(posConfig.staffMaxDiscountAmount)
+                      }
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === "") {
+                          setPosConfig({ ...posConfig, staffMaxDiscountAmount: null });
+                          return;
+                        }
+                        const num = Math.max(0, parseFloat(val) || 0);
+                        setPosConfig({ ...posConfig, staffMaxDiscountAmount: num });
+                      }}
+                      placeholder="Unlimited (leave blank)"
+                      className="w-full h-9 rounded-[3px] border border-[#cbd5e1] bg-white pl-7 pr-3 text-sm font-mono font-medium text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden disabled:bg-[#f1f5f9] disabled:text-[#64748b]"
+                    />
+                  </div>
+                  <p className="text-[11px] text-[#475569]">
+                    Staff cannot give more than this total ₹ Additional Discount per bill (applies to both %/₹ bill box and row-level edits). Leave blank for no ₹ cap.
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-[3px] border border-[#99d8b5] bg-[#ddf7ec] px-4 py-3 flex items-start gap-2.5 text-[#0e6b4c]">
+                <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-[#15803d]" />
+                <div className="space-y-0.5">
+                  <div className="font-medium">
+                    Active Staff Rule in POS Billing:
+                  </div>
+                  <div className="text-[11px]">
+                    Percentage Cap:{" "}
+                    <strong className="font-mono">
+                      {posConfig.staffMaxDiscountPercent === null
+                        ? "Unlimited"
+                        : `${posConfig.staffMaxDiscountPercent}% max`}
+                    </strong>{" "}
+                    &bull; Amount Cap:{" "}
+                    <strong className="font-mono">
+                      {posConfig.staffMaxDiscountAmount === null
+                        ? "Unlimited"
+                        : `₹${posConfig.staffMaxDiscountAmount} max`}
+                    </strong>
+                    . Super Admin accounts are never restricted by these limits.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {isAdmin && (
+              <div className="border-t border-[#cbd5e1] bg-[#f4f5f7] px-5 py-3 flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPosConfig({
+                      staffMaxDiscountPercent: null,
+                      staffMaxDiscountAmount: null,
+                    })
+                  }
+                  className="rounded-[3px] border border-[#cbd5e1] bg-white hover:bg-[#f1f5f9] px-3 py-1.5 text-xs font-medium text-[#334155] cursor-pointer"
+                >
+                  Reset to Unlimited
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingTab === "pos"}
+                  className="flex items-center gap-2 rounded-[3px] border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-5 py-1.5 text-xs font-medium text-white transition-colors disabled:opacity-50 cursor-pointer"
+                >
+                  {savingTab === "pos" ? (
+                    <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Save className="h-3.5 w-3.5" />
+                  )}
+                  <span>{savingTab === "pos" ? "Saving..." : "Save POS Limits"}</span>
+                </button>
+              </div>
+            )}
+          </form>
+        )}
+
+        {/* ================= TAB 5: ADMIN OTP & EMAIL (NODEMAILER SMTP) ================= */}
         {activeTab === "email" && isAdmin && (
           <form
             onSubmit={handleSaveEmailConfig}
