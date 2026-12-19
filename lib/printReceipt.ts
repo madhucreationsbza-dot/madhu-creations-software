@@ -274,20 +274,15 @@ export async function printThermalReceipt(
         typeof item.listPrice === "number" && item.listPrice > 0
           ? item.listPrice
           : item.price;
-      const lineDisc =
-        isRet || isExc
-          ? 0
-          : Math.max(0, listUnit - item.price) * qty + (Number(item.discount) || 0);
-      const lineAddDisc = isRet || isExc ? 0 : Math.max(0, Number(item.additionalDiscount) || 0);
+      const lineDisc = Math.max(0, listUnit - item.price) * qty + (Number(item.discount) || 0);
+      const lineAddDisc = Math.max(0, Number(item.additionalDiscount) || 0);
       const typeTag = isRet ? "[RETURN] " : isExc ? "[EXCHANGE] " : "";
       const staffPrefix = !isRet && !isExc && item.employeeId ? `[${escapeHtml(item.employeeId)}] ` : "";
 
       const metaParts: string[] = [];
-      if (!isRet && !isExc) {
-        metaParts.push(`MRP: ₹${fmtBillPrice(listUnit)}`);
-        metaParts.push(`Disc: -₹${fmtBillPrice(lineDisc)}`);
-        if (lineAddDisc > 0) metaParts.push(`Add.Dis: -₹${fmtBillPrice(lineAddDisc)}`);
-      }
+      metaParts.push(`MRP: ₹${fmtBillPrice(listUnit)}`);
+      metaParts.push(`Disc: -₹${fmtBillPrice(lineDisc)}`);
+      if (lineAddDisc > 0) metaParts.push(`Add.Dis: -₹${fmtBillPrice(lineAddDisc)}`);
       if (thermal.showItemBarcode && item.barcode) metaParts.push(`BC: ${escapeHtml(item.barcode)}`);
 
       return `
@@ -614,11 +609,9 @@ export function printA4Invoice(bill: SettledBill) {
           ? item.listPrice
           : item.price;
       const lineDisc =
-        isRet || isExc
-          ? 0
-          : Math.max(0, listUnit - item.price) * qty +
-            (Number(item.discount) || 0) +
-            (Number(item.additionalDiscount) || 0);
+        Math.max(0, listUnit - item.price) * qty +
+        (Number(item.discount) || 0) +
+        (Number(item.additionalDiscount) || 0);
       const typeTag = isRet ? "[RETURN] " : isExc ? "[EXCHANGE] " : "";
       const staffPrefix = !isRet && !isExc && item.employeeId ? `[${escapeHtml(item.employeeId)}] ` : "";
 

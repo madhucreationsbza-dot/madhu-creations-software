@@ -382,11 +382,9 @@ export default function PublicClientInvoicePage() {
                         ? item.listPrice
                         : item.price;
                     const lineDisc =
-                      isRet || isExc
-                        ? 0
-                        : Math.max(0, listUnit - item.price) * qty +
-                          (Number(item.discount) || 0) +
-                          (Number(item.additionalDiscount) || 0);
+                      Math.max(0, listUnit - item.price) * qty +
+                      (Number(item.discount) || 0) +
+                      (Number(item.additionalDiscount) || 0);
                     return (
                       <tr key={item.id || idx} className={idx % 2 === 0 ? "bg-white" : "bg-[#f8fafc]"}>
                         <td className="px-2.5 py-2.5 align-top text-center font-mono border-r border-[#dbe6f0]">
@@ -646,12 +644,8 @@ export default function PublicClientInvoicePage() {
                     typeof item.listPrice === "number" && item.listPrice > 0
                       ? item.listPrice
                       : item.price;
-                  const lineDisc =
-                    isRet || isExc
-                      ? 0
-                      : Math.max(0, listUnit - item.price) * qty + (Number(item.discount) || 0);
-                  const lineAddDisc =
-                    isRet || isExc ? 0 : Math.max(0, Number(item.additionalDiscount) || 0);
+                  const lineDisc = Math.max(0, listUnit - item.price) * qty + (Number(item.discount) || 0);
+                  const lineAddDisc = Math.max(0, Number(item.additionalDiscount) || 0);
                   return (
                     <tr key={item.id || idx} className="border-b border-dashed border-[#e2e8f0]">
                       <td className="py-1.5 pr-1">
@@ -661,13 +655,9 @@ export default function PublicClientInvoicePage() {
                           {item.title}
                         </div>
                         <div className="text-[9px] text-[#64748b]">
-                          {!isRet && !isExc
-                            ? `MRP: ₹${formatCleanNumber(listUnit)} • Disc: -₹${formatCleanNumber(lineDisc)}`
-                            : ""}
+                          {`MRP: ₹${formatCleanNumber(listUnit)} • Disc: -₹${formatCleanNumber(lineDisc)}`}
                           {lineAddDisc > 0 ? ` • Add.Dis: -₹${formatCleanNumber(lineAddDisc)}` : ""}
-                          {thermal.showItemBarcode && item.barcode
-                            ? `${!isRet && !isExc ? " • " : ""}BC: ${item.barcode}`
-                            : ""}
+                          {thermal.showItemBarcode && item.barcode ? ` • BC: ${item.barcode}` : ""}
                         </div>
                       </td>
                       <td className="py-1.5 text-center align-top">{qty}</td>

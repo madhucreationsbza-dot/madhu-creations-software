@@ -936,11 +936,9 @@ export default function SalesManagerView() {
                             ? item.listPrice
                             : item.price;
                         const itemDisc =
-                          isRet || isExc
-                            ? 0
-                            : Math.max(0, listUnit - item.price) * qty +
-                              (Number(item.discount) || 0) +
-                              (Number(item.additionalDiscount) || 0);
+                          Math.max(0, listUnit - item.price) * qty +
+                          (Number(item.discount) || 0) +
+                          (Number(item.additionalDiscount) || 0);
                         return (
                           <tr
                             key={item.id}

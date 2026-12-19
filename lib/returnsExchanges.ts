@@ -330,6 +330,7 @@ export interface ScannedBarcodeLookupResult {
   source: "purchase" | "product";
   purchaseId?: string;
   purchaseNo?: string;
+  shortcode?: string;
   productId: string;
   productSku?: string;
   productName: string;
@@ -339,7 +340,10 @@ export interface ScannedBarcodeLookupResult {
   color: string;
   design: string;
   listPrice: number;
+  saleRate?: number;
+  additionalDiscountPerUnit?: number;
   salePrice: number;
+  discountable?: boolean;
   isUsed: boolean;
   billId?: string;
   billNo?: string;
@@ -352,13 +356,15 @@ export interface ScannedBarcodeLookupResult {
 
 /**
  * Looks up a scanned barcode across used_barcodes, purchases, sales, and products
- * so the return/exchange modal can immediately display the item & bill data before confirming.
+ * so the return/exchange flow accurately restores the exact discounted net amount
+ * the customer paid on the original sale bill.
  */
 export async function lookupBarcodeForReturnExchange(
   rawCode: string
 ): Promise<ScannedBarcodeLookupResult | null> {
   const code = rawCode.trim();
   if (!code) return null;
+  const codeLower = code.toLowerCase();
 
   const safeDocId = getBarcodeDocId(code);
   const [usedSnap, indexSnap] = await Promise.all([
@@ -392,6 +398,15 @@ export async function lookupBarcodeForReturnExchange(
   let customerName = "";
   let customerMobile = "";
 
+  // Sold pricing details extracted from the original settled bill (if available)
+  let soldFromBill = false;
+  let soldShortcode = "";
+  let soldListPrice = 0;
+  let soldRate = 0;
+  let soldAddDiscPerUnit = 0;
+  let soldNetPaidPerUnit = 0;
+  let soldDiscountable = false;
+
   if (billId) {
     try {
       const billSnap = await getDoc(doc(db, "sales", billId));
@@ -405,6 +420,86 @@ export async function lookupBarcodeForReturnExchange(
           customerName = String(cust.customerName || "");
           customerMobile = String(cust.mobile || "");
         }
+
+        const rawItems = Array.isArray(b.items) ? (b.items as Record<string, unknown>[]) : [];
+        const saleLines = rawItems.filter(
+          (it) => it.lineType !== "return" && it.lineType !== "exchange"
+        );
+
+        const targetProdId = String(purData?.productId || usedData?.productId || "");
+        const matchedSoldItem =
+          saleLines.find((it) => {
+            const bcs = Array.isArray(it.scannedBarcodes)
+              ? it.scannedBarcodes.map((x) => String(x).trim().toLowerCase())
+              : [];
+            return bcs.includes(codeLower);
+          }) ||
+          saleLines.find((it) => String(it.barcode || "").trim().toLowerCase() === codeLower) ||
+          (targetProdId
+            ? saleLines.find((it) => String(it.productId || "") === targetProdId)
+            : undefined);
+
+        if (matchedSoldItem) {
+          soldFromBill = true;
+          soldShortcode = String(matchedSoldItem.shortcode || "");
+          soldDiscountable = Boolean(matchedSoldItem.discountable);
+          const lineQty = Math.max(1, Number(matchedSoldItem.quantity) || 1);
+          const fallbackRate = Math.abs(
+            Number(purData?.salePrice ?? usedData?.ratePrice ?? usedData?.price ?? 0)
+          );
+          soldRate = Math.abs(Number(matchedSoldItem.price) || fallbackRate);
+          soldListPrice = Math.max(
+            0,
+            Number(matchedSoldItem.listPrice) || Number(purData?.listPrice) || soldRate
+          );
+          const lineAddDiscPerUnit =
+            Math.max(0, Number(matchedSoldItem.additionalDiscount) || 0) / lineQty;
+          const lineExtraDiscPerUnit = Math.max(0, Number(matchedSoldItem.discount) || 0) / lineQty;
+          const unitNetAfterLineDisc = Math.max(
+            0,
+            soldRate - lineAddDiscPerUnit - lineExtraDiscPerUnit
+          );
+
+          const billSaleSubtotal = saleLines.reduce((sum, it) => {
+            const q = Math.max(1, Number(it.quantity) || 1);
+            const p = Math.abs(Number(it.price) || 0);
+            const addD = Math.max(0, Number(it.additionalDiscount) || 0);
+            const extraD = Math.max(0, Number(it.discount) || 0);
+            return sum + Math.max(0, p * q - addD - extraD);
+          }, 0);
+
+          const billLevelDisc = Math.max(
+            0,
+            Number(b.discountAmount) ||
+              Number(b.customerDiscountAmount || 0) + Number(b.couponDiscountAmount || 0)
+          );
+          const unitBillDiscShare =
+            billSaleSubtotal > 0 && billLevelDisc > 0
+              ? unitNetAfterLineDisc * Math.min(1, billLevelDisc / billSaleSubtotal)
+              : 0;
+
+          soldAddDiscPerUnit = Number(
+            (lineAddDiscPerUnit + lineExtraDiscPerUnit + unitBillDiscShare).toFixed(2)
+          );
+          soldNetPaidPerUnit = Math.max(0, Number((soldRate - soldAddDiscPerUnit).toFixed(2)));
+
+          const totalSaleUnits = saleLines.reduce(
+            (sum, it) => sum + Math.max(1, Number(it.quantity) || 1),
+            0
+          );
+          if (
+            totalSaleUnits === 1 &&
+            !b.exchangeAmount &&
+            !b.returnDeductionAmount &&
+            !b.exchangeItemDeductionAmount &&
+            typeof b.totalAmount === "number" &&
+            b.totalAmount >= 0 &&
+            Math.abs(soldNetPaidPerUnit - b.totalAmount) <= 1
+          ) {
+            soldNetPaidPerUnit = Number(b.totalAmount);
+            soldAddDiscPerUnit = Math.max(0, Number((soldRate - soldNetPaidPerUnit).toFixed(2)));
+          }
+        }
       }
     } catch {
       // Non-blocking
@@ -415,12 +510,25 @@ export async function lookupBarcodeForReturnExchange(
     const purUsed = Array.isArray(purData.usedBarcodes)
       ? purData.usedBarcodes.map((x) => String(x).trim().toLowerCase())
       : [];
-    const isUsed = Boolean(usedData) || purUsed.includes(code.toLowerCase());
+    const isUsed = Boolean(usedData) || purUsed.includes(codeLower);
+    const defaultListPrice = Number(purData.listPrice) || 0;
+    const defaultRate = Number(
+      purData.salePrice ?? usedData?.ratePrice ?? usedData?.price ?? purData.listPrice ?? 0
+    );
+    const fallbackAddDisc = Math.max(0, Number(usedData?.additionalDiscount) || 0);
+    const resolvedListPrice = soldFromBill ? soldListPrice : defaultListPrice;
+    const resolvedRate = soldFromBill ? soldRate : defaultRate;
+    const resolvedAddDisc = soldFromBill ? soldAddDiscPerUnit : fallbackAddDisc;
+    const resolvedNetPaid = soldFromBill
+      ? soldNetPaidPerUnit
+      : Math.max(0, Number((resolvedRate - resolvedAddDisc).toFixed(2)));
+
     return {
       barcode: code,
       source: "purchase",
       purchaseId: purDocId,
       purchaseNo: String(purData.purchaseNo || purDocId),
+      shortcode: String(purData.shortcode || soldShortcode || ""),
       productId: String(purData.productId || (usedData?.productId as string) || ""),
       productSku: String(purData.productSku || ""),
       productName: String(
@@ -433,8 +541,11 @@ export async function lookupBarcodeForReturnExchange(
       size: String(purData.size || ""),
       color: String(purData.color || ""),
       design: String(purData.design || ""),
-      listPrice: Number(purData.listPrice) || 0,
-      salePrice: Number(purData.salePrice ?? usedData?.price ?? purData.listPrice ?? 0),
+      listPrice: resolvedListPrice,
+      saleRate: resolvedRate,
+      additionalDiscountPerUnit: resolvedAddDisc,
+      salePrice: resolvedNetPaid,
+      discountable: soldDiscountable,
       isUsed,
       ...(billId ? { billId } : {}),
       ...(billNo ? { billNo } : {}),
@@ -447,17 +558,30 @@ export async function lookupBarcodeForReturnExchange(
   }
 
   if (usedData) {
+    const fallbackRate = Number(usedData.ratePrice ?? usedData.price ?? 0);
+    const fallbackAddDisc = Math.max(0, Number(usedData.additionalDiscount) || 0);
+    const resolvedListPrice = soldFromBill ? soldListPrice : Math.max(fallbackRate, Number(usedData.price) || 0);
+    const resolvedRate = soldFromBill ? soldRate : fallbackRate;
+    const resolvedAddDisc = soldFromBill ? soldAddDiscPerUnit : fallbackAddDisc;
+    const resolvedNetPaid = soldFromBill
+      ? soldNetPaidPerUnit
+      : Math.max(0, Number((resolvedRate - resolvedAddDisc).toFixed(2)));
+
     return {
       barcode: code,
       source: "purchase",
+      shortcode: String(usedData.shortcode || soldShortcode || ""),
       productId: String(usedData.productId || ""),
       productName: String(usedData.productTitle || "Returned Item"),
       brand: "",
       size: "",
       color: "",
       design: "",
-      listPrice: Number(usedData.price) || 0,
-      salePrice: Number(usedData.price) || 0,
+      listPrice: resolvedListPrice,
+      saleRate: resolvedRate,
+      additionalDiscountPerUnit: resolvedAddDisc,
+      salePrice: resolvedNetPaid,
+      discountable: soldDiscountable,
       isUsed: true,
       ...(billId ? { billId } : {}),
       ...(billNo ? { billNo } : {}),

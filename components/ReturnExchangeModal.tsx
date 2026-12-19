@@ -674,10 +674,17 @@ export default function ReturnExchangeModal({
                     </div>
 
                     <div className="text-right font-mono">
-                      <div className="text-[10px] uppercase text-[#3a7352]">Sale Price</div>
+                      <div className="text-[10px] uppercase text-[#3a7352]">
+                        {scannedData.billId ? "Sold Net Price" : "Sale Price"}
+                      </div>
                       <div className="text-base font-medium text-[#0e6b4c]">
                         {formatCurrency(scannedData.salePrice)}
                       </div>
+                      {(scannedData.additionalDiscountPerUnit || 0) > 0 && (
+                        <div className="text-[9.5px] text-[#8b1e2b]">
+                          Rate {formatCurrency(scannedData.saleRate || scannedData.salePrice)} − Disc {formatCurrency(scannedData.additionalDiscountPerUnit || 0)}
+                        </div>
+                      )}
                     </div>
                   </div>
 

@@ -140,17 +140,30 @@ function redistributeAdditionalDiscount(
   const targetDisc = Math.max(0, Math.min(Number(additionalDiscTotalRaw) || 0, maxDiscountable));
 
   if (targetDisc <= 0 || maxDiscountable <= 0) {
-    return normalized.map(({ item, isReturnOrExchange, qty, baseRate, originalMrp }) => ({
-      ...item,
-      basePrice: baseRate,
-      listPrice: originalMrp,
-      price: baseRate,
-      discount: 0,
-      additionalDiscount: 0,
-      total: isReturnOrExchange
-        ? -Number((baseRate * qty).toFixed(2))
-        : Number((baseRate * qty).toFixed(2)),
-    }));
+    return normalized.map(({ item, isReturnOrExchange, qty, baseRate, originalMrp }) => {
+      if (isReturnOrExchange) {
+        const preservedAdd = Math.max(0, Number(item.additionalDiscount) || 0);
+        return {
+          ...item,
+          basePrice: baseRate,
+          listPrice: originalMrp,
+          price: baseRate,
+          discount: 0,
+          discountable: false,
+          additionalDiscount: preservedAdd,
+          total: -Math.max(0, Number((baseRate * qty - preservedAdd).toFixed(2))),
+        };
+      }
+      return {
+        ...item,
+        basePrice: baseRate,
+        listPrice: originalMrp,
+        price: baseRate,
+        discount: 0,
+        additionalDiscount: 0,
+        total: Number((baseRate * qty).toFixed(2)),
+      };
+    });
   }
 
   // Distribute equal per-unit discount ONLY across discountable sale units (spilling any item cap evenly)
@@ -212,6 +225,7 @@ function redistributeAdditionalDiscount(
 
   return normalized.map(({ item, isReturnOrExchange, qty, baseRate, originalMrp }, idx) => {
     if (isReturnOrExchange) {
+      const preservedAdd = Math.max(0, Number(item.additionalDiscount) || 0);
       return {
         ...item,
         basePrice: baseRate,
@@ -219,8 +233,8 @@ function redistributeAdditionalDiscount(
         price: baseRate,
         discount: 0,
         discountable: false,
-        additionalDiscount: 0,
-        total: -Number((baseRate * qty).toFixed(2)),
+        additionalDiscount: preservedAdd,
+        total: -Math.max(0, Number((baseRate * qty - preservedAdd).toFixed(2))),
       };
     }
     const lineAddDisc = lineAddDiscounts[idx];
@@ -260,6 +274,7 @@ function applyAdditionalDiscount(
         : baseRate;
 
     if (isReturnOrExchange) {
+      const preservedAdd = Math.max(0, Number(item.additionalDiscount) || 0);
       return {
         ...item,
         basePrice: baseRate,
@@ -267,8 +282,8 @@ function applyAdditionalDiscount(
         price: baseRate,
         discount: 0,
         discountable: false,
-        additionalDiscount: 0,
-        total: -Number((baseRate * qty).toFixed(2)),
+        additionalDiscount: preservedAdd,
+        total: -Math.max(0, Number((baseRate * qty - preservedAdd).toFixed(2))),
       };
     }
 
@@ -710,7 +725,10 @@ export default function PosBillingView() {
   // Add item from scanned Purchase barcode (groups by same Short Code if variant, or same Product if no Short Code)
   // Add item from scanned Purchase barcode (groups by same Short Code if variant, or same Product if no Short Code, and separates sale vs return/exchange lines)
   const addPurchaseRecordToCart = (
-    pur: Partial<PurchaseEntryRecord> & { discountable?: boolean },
+    pur: Partial<PurchaseEntryRecord> & {
+      discountable?: boolean;
+      initialAdditionalDiscount?: number;
+    },
     scannedCode: string,
     trackUniqueBarcode = true,
     entryType: "sale" | "return" | "exchange" = activeEntryMode
@@ -719,6 +737,9 @@ export default function PosBillingView() {
     const reserveForSale = entryType === "sale";
     const itemTitle = String(pur.productName || "Untitled Product");
     const salePrice = Math.abs(Number(pur.salePrice) || Number(pur.listPrice) || 0);
+    const initAddDisc = isReturnOrExchange
+      ? Math.min(salePrice, Math.max(0, Number(pur.initialAdditionalDiscount) || 0))
+      : 0;
     const cleanScanned = scannedCode.trim();
     const scannedLower = cleanScanned.toLowerCase();
     const normProductId = String(pur.productId || "");
@@ -747,6 +768,11 @@ export default function PosBillingView() {
       );
       const samePrice = Math.abs(baseItemPrice - salePrice) < 0.001;
       if (!samePrice) return false;
+      if (isReturnOrExchange) {
+        const itemQty = Math.max(1, Number(item.quantity) || 1);
+        const itemAddPerUnit = Math.max(0, Number(item.additionalDiscount) || 0) / itemQty;
+        if (Math.abs(itemAddPerUnit - initAddDisc) > 0.01) return false;
+      }
       if (normShortcode) {
         return itemShortcode === normShortcode;
       }
@@ -784,15 +810,17 @@ export default function PosBillingView() {
         const unitBase = Math.abs(
           typeof existing.basePrice === "number" ? existing.basePrice : existing.price
         );
-        const existingAddDisc = isReturnOrExchange
-          ? 0
-          : Math.max(0, Number(existing.additionalDiscount) || 0);
+        const existingAddDisc = Math.max(0, Number(existing.additionalDiscount) || 0);
+        const nextAddDisc = isReturnOrExchange
+          ? Number(Math.min(newQty * unitBase, existingAddDisc + initAddDisc).toFixed(2))
+          : existingAddDisc;
         updated[existingIndex] = {
           ...existing,
           scannedBarcodes: trackUniqueBarcode ? [...prevCodes, cleanScanned] : prevCodes,
           quantity: newQty,
+          additionalDiscount: nextAddDisc,
           total: isReturnOrExchange
-            ? -Number((newQty * unitBase).toFixed(2))
+            ? -Math.max(0, Number((newQty * unitBase - nextAddDisc).toFixed(2)))
             : Math.max(0, Number((newQty * unitBase - existingAddDisc).toFixed(2))),
         };
         const nextUpdated = updated.map((row) => row);
@@ -821,12 +849,14 @@ export default function PosBillingView() {
         basePrice: salePrice,
         discountRupees: Number(pur.discountRupees) || 0,
         discountable: isDiscountableItem,
-        additionalDiscount: 0,
+        additionalDiscount: initAddDisc,
         categoryName: String(pur.categoryName || "General"),
         price: salePrice,
         quantity: 1,
         discount: 0,
-        total: isReturnOrExchange ? -Number(salePrice.toFixed(2)) : salePrice,
+        total: isReturnOrExchange
+          ? -Math.max(0, Number((salePrice - initAddDisc).toFixed(2)))
+          : salePrice,
         gstRate: 5,
         employeeDocId: defaultEmp?.id || "",
         employeeId: defaultEmp?.employeeId || (defaultEmp ? "00000000" : ""),
@@ -1079,6 +1109,7 @@ export default function PosBillingView() {
             {
               id: lookup.purchaseId || "",
               purchaseNo: lookup.purchaseNo || "",
+              shortcode: lookup.shortcode || "",
               hasVariant: lookup.hasVariant,
               productId: lookup.productId,
               productSku: lookup.productSku,
@@ -1088,7 +1119,8 @@ export default function PosBillingView() {
               color: lookup.color,
               design: lookup.design,
               listPrice: lookup.listPrice,
-              salePrice: lookup.salePrice,
+              salePrice: lookup.saleRate ?? lookup.salePrice,
+              initialAdditionalDiscount: lookup.additionalDiscountPerUnit ?? 0,
               discountable: false,
             },
             code,
@@ -1456,12 +1488,14 @@ export default function PosBillingView() {
       const next = prev.map((item) => {
         if (item.id !== lineId) return item;
         const isLineRetOrExch = item.lineType === "return" || item.lineType === "exchange";
+        const oldQty = Math.max(1, Number(item.quantity) || 1);
         const unitBase = Math.abs(
           typeof item.basePrice === "number" ? item.basePrice : item.price
         );
+        const currentAdd = Math.max(0, Number(item.additionalDiscount) || 0);
         const lineAdd = isLineRetOrExch
-          ? 0
-          : Math.min(unitBase * newQty, Math.max(0, Number(item.additionalDiscount) || 0));
+          ? Math.min(unitBase * newQty, Number(((currentAdd / oldQty) * newQty).toFixed(2)))
+          : Math.min(unitBase * newQty, currentAdd);
         return {
           ...item,
           quantity: newQty,
@@ -1470,7 +1504,7 @@ export default function PosBillingView() {
             : item.scannedBarcodes,
           additionalDiscount: lineAdd,
           total: isLineRetOrExch
-            ? -Number((newQty * unitBase).toFixed(2))
+            ? -Math.max(0, Number((newQty * unitBase - lineAdd).toFixed(2)))
             : Math.max(0, Number((newQty * unitBase - lineAdd).toFixed(2))),
         };
       });
@@ -1568,37 +1602,49 @@ export default function PosBillingView() {
     }
   };
 
-  // Directly edit Additional Discount on ANY sale item row (discountable or non-discountable) & sync bill total
+  // Directly edit Additional Discount on ANY item row (sale or return/exchange) & sync bill total
   const handleItemAdditionalDiscountChange = (lineId: string, rawVal: string) => {
     const target = cartItems.find((item) => item.id === lineId);
-    if (!target || target.lineType === "return" || target.lineType === "exchange") return;
+    if (!target) return;
 
     const sanitized = rawVal.replace(/[^0-9.]/g, "");
     const parsed = Math.max(0, parseFloat(sanitized) || 0);
-    isManualAddDiscRef.current = true;
-    setAdditionalDiscountType("rupees");
+    const isTargetDeduction = target.lineType === "return" || target.lineType === "exchange";
+
+    if (!isTargetDeduction) {
+      isManualAddDiscRef.current = true;
+      setAdditionalDiscountType("rupees");
+    }
+
     const nextCart = cartItems.map((item) => {
       if (item.id !== lineId) return item;
       const qty = Math.max(1, Number(item.quantity) || 1);
-      const unitBase = typeof item.basePrice === "number" ? item.basePrice : Number(item.price) || 0;
+      const unitBase = Math.abs(
+        typeof item.basePrice === "number" ? item.basePrice : Number(item.price) || 0
+      );
       const clampedDisc = Math.min(parsed, unitBase * qty);
+      const isLineRetOrExch = item.lineType === "return" || item.lineType === "exchange";
       return {
         ...item,
         basePrice: unitBase,
         price: unitBase,
         additionalDiscount: clampedDisc,
-        total: Math.max(0, Number((unitBase * qty - clampedDisc).toFixed(2))),
+        total: isLineRetOrExch
+          ? -Math.max(0, Number((unitBase * qty - clampedDisc).toFixed(2)))
+          : Math.max(0, Number((unitBase * qty - clampedDisc).toFixed(2))),
       };
     });
     setCartItems(nextCart);
-    const totalSum = nextCart.reduce(
-      (acc, it) =>
-        it.lineType === "return" || it.lineType === "exchange"
-          ? acc
-          : acc + Math.max(0, Number(it.additionalDiscount) || 0),
-      0
-    );
-    setAdditionalDiscountInput(totalSum > 0 ? String(Number(totalSum.toFixed(2))) : "");
+    if (!isTargetDeduction) {
+      const totalSum = nextCart.reduce(
+        (acc, it) =>
+          it.lineType === "return" || it.lineType === "exchange"
+            ? acc
+            : acc + Math.max(0, Number(it.additionalDiscount) || 0),
+        0
+      );
+      setAdditionalDiscountInput(totalSum > 0 ? String(Number(totalSum.toFixed(2))) : "");
+    }
   };
 
   // Change employee assigned to an item + ask whether to apply same employee to all line items
@@ -2174,10 +2220,7 @@ export default function PosBillingView() {
         listPrice: Number(item.listPrice) || 0,
         discountRupees: Number(item.discountRupees) || 0,
         discountable: Boolean(item.discountable),
-        additionalDiscount:
-          item.lineType === "return" || item.lineType === "exchange"
-            ? 0
-            : Math.max(0, Number(item.additionalDiscount) || 0),
+        additionalDiscount: Math.max(0, Number(item.additionalDiscount) || 0),
         categoryName: item.categoryName || "General",
         price: Math.abs(Number(item.price) || 0),
         quantity: Number(item.quantity) || 1,
@@ -2318,7 +2361,9 @@ export default function PosBillingView() {
             color: it.color,
             design: it.design,
             quantity: it.quantity,
-            unitPrice: it.price,
+            unitPrice: Number(
+              (Math.abs(Number(it.total) || 0) / Math.max(1, Number(it.quantity) || 1)).toFixed(2)
+            ),
             lineTotal: Math.abs(Number(it.total) || 0),
           })),
           totalAmount: returnDeductionTotal,
@@ -2351,7 +2396,9 @@ export default function PosBillingView() {
             color: it.color,
             design: it.design,
             quantity: it.quantity,
-            unitPrice: it.price,
+            unitPrice: Number(
+              (Math.abs(Number(it.total) || 0) / Math.max(1, Number(it.quantity) || 1)).toFixed(2)
+            ),
             lineTotal: Math.abs(Number(it.total) || 0),
           })),
           totalAmount: exchangeItemDeductionTotal,
@@ -2375,7 +2422,13 @@ export default function PosBillingView() {
           productTitle: string;
           shortcode: string;
           price: number;
+          ratePrice: number;
+          additionalDiscount: number;
         }> = [];
+        const totalBillCouponAndCustDisc = Math.max(
+          0,
+          Number(customerDiscountAmount || 0) + Number(couponDiscountAmount || 0)
+        );
         for (const item of saleItemsOnly) {
           const itemCodes = Array.isArray(item.scannedBarcodes) ? [...item.scannedBarcodes] : [];
           if (
@@ -2385,6 +2438,19 @@ export default function PosBillingView() {
           ) {
             itemCodes.push(item.barcode.trim());
           }
+          const q = Math.max(1, Number(item.quantity) || 1);
+          const rateUnit = Math.abs(Number(item.price) || 0);
+          const itemAddPerUnit = Math.max(0, Number(item.additionalDiscount) || 0) / q;
+          const itemExtraPerUnit = Math.max(0, Number(item.discount) || 0) / q;
+          const netAfterItemDisc = Math.max(0, rateUnit - itemAddPerUnit - itemExtraPerUnit);
+          const billDiscShare =
+            subtotal > 0 && totalBillCouponAndCustDisc > 0
+              ? netAfterItemDisc * Math.min(1, totalBillCouponAndCustDisc / subtotal)
+              : 0;
+          const combinedAddDiscPerUnit = Number(
+            (itemAddPerUnit + itemExtraPerUnit + billDiscShare).toFixed(2)
+          );
+          const netPaidPerUnit = Math.max(0, Number((rateUnit - combinedAddDiscPerUnit).toFixed(2)));
           for (const rawBc of itemCodes) {
             const bc = rawBc.trim();
             if (!bc) continue;
@@ -2393,7 +2459,9 @@ export default function PosBillingView() {
               productId: item.productId || "",
               productTitle: item.title || "",
               shortcode: item.shortcode || "",
-              price: Number(item.price) || 0,
+              price: netPaidPerUnit,
+              ratePrice: rateUnit,
+              additionalDiscount: combinedAddDiscPerUnit,
             });
           }
         }
@@ -2413,6 +2481,8 @@ export default function PosBillingView() {
               billId: docRef.id,
               billNo,
               price: rec.price,
+              ratePrice: rec.ratePrice,
+              additionalDiscount: rec.additionalDiscount,
               usedAt: soldNowIso,
             });
             batch.set(
@@ -3845,10 +3915,9 @@ export default function PosBillingView() {
                         typeof item.listPrice === "number" && item.listPrice > item.price
                           ? item.listPrice
                           : item.price;
-                      const perUnitDisc = isDeductionLine ? 0 : Math.max(0, mrpVal - item.price);
-                      const lineDiscTotal = isDeductionLine
-                        ? 0
-                        : perUnitDisc * item.quantity + (Number(item.discount) || 0);
+                      const perUnitDisc = Math.max(0, mrpVal - item.price);
+                      const lineDiscTotal =
+                        perUnitDisc * item.quantity + (Number(item.discount) || 0);
                       const primaryCode =
                         Array.isArray(item.scannedBarcodes) && item.scannedBarcodes.length > 0
                           ? item.scannedBarcodes.join(", ")
@@ -3985,33 +4054,31 @@ export default function PosBillingView() {
                           </td>
 
                           <td className="px-1.5 py-1.5 border-r border-[#dbe6f0] text-right">
-                            {isDeductionLine ? (
-                              <span className="inline-block w-20 text-center font-mono text-[11px] text-[#64748b]">
-                                —
-                              </span>
-                            ) : (
-                              <input
-                                type="number"
-                                min="0"
-                                step="1"
-                                disabled={!isEditable}
-                                value={item.additionalDiscount ? String(item.additionalDiscount) : ""}
-                                onChange={(e) =>
-                                  handleItemAdditionalDiscountChange(item.id, e.target.value)
-                                }
-                                placeholder="0"
-                                title={
-                                  item.discountable
+                            <input
+                              type="number"
+                              min="0"
+                              step="1"
+                              disabled={!isEditable}
+                              value={item.additionalDiscount ? String(item.additionalDiscount) : ""}
+                              onChange={(e) =>
+                                handleItemAdditionalDiscountChange(item.id, e.target.value)
+                              }
+                              placeholder="0"
+                              title={
+                                isDeductionLine
+                                  ? "Additional Discount deducted from Return/Exchange value"
+                                  : item.discountable
                                     ? "Edit Additional Discount for this discountable item"
                                     : "Manual Additional Discount (product excluded from auto-split)"
-                                }
-                                className={`w-20 h-6 rounded-[3px] border px-1.5 text-right font-mono text-[11px] font-medium text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden disabled:bg-[#f4f5f7] ${
-                                  item.discountable
+                              }
+                              className={`w-20 h-6 rounded-[3px] border px-1.5 text-right font-mono text-[11px] font-medium text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden disabled:bg-[#f4f5f7] ${
+                                isDeductionLine
+                                  ? "border-[#e2b4b4] bg-[#fdf2f2]"
+                                  : item.discountable
                                     ? "border-[#cbd5e1] bg-white"
                                     : "border-[#e7ce7e] bg-[#fffdf5]"
-                                }`}
-                              />
-                            )}
+                              }`}
+                            />
                           </td>
 
                           <td
