@@ -268,30 +268,37 @@ export async function printThermalReceipt(
   const itemsHtml = bill.items
     .map((item) => {
       const qty = Math.max(1, Number(item.quantity) || 1);
+      const isRet = item.lineType === "return";
+      const isExc = item.lineType === "exchange";
       const listUnit =
         typeof item.listPrice === "number" && item.listPrice > 0
           ? item.listPrice
           : item.price;
       const lineDisc =
-        Math.max(0, listUnit - item.price) * qty + (Number(item.discount) || 0);
-      const lineAddDisc = Math.max(0, Number(item.additionalDiscount) || 0);
-      const staffPrefix = item.employeeId ? `[${escapeHtml(item.employeeId)}] ` : "";
+        isRet || isExc
+          ? 0
+          : Math.max(0, listUnit - item.price) * qty + (Number(item.discount) || 0);
+      const lineAddDisc = isRet || isExc ? 0 : Math.max(0, Number(item.additionalDiscount) || 0);
+      const typeTag = isRet ? "[RETURN] " : isExc ? "[EXCHANGE] " : "";
+      const staffPrefix = !isRet && !isExc && item.employeeId ? `[${escapeHtml(item.employeeId)}] ` : "";
 
       const metaParts: string[] = [];
-      metaParts.push(`MRP: ₹${fmtBillPrice(listUnit)}`);
-      metaParts.push(`Disc: -₹${fmtBillPrice(lineDisc)}`);
-      if (lineAddDisc > 0) metaParts.push(`Add.Dis: -₹${fmtBillPrice(lineAddDisc)}`);
+      if (!isRet && !isExc) {
+        metaParts.push(`MRP: ₹${fmtBillPrice(listUnit)}`);
+        metaParts.push(`Disc: -₹${fmtBillPrice(lineDisc)}`);
+        if (lineAddDisc > 0) metaParts.push(`Add.Dis: -₹${fmtBillPrice(lineAddDisc)}`);
+      }
       if (thermal.showItemBarcode && item.barcode) metaParts.push(`BC: ${escapeHtml(item.barcode)}`);
 
       return `
       <tr style="border-bottom: 1px dashed #e2e8f0;">
-        <td style="padding: 4px 0; font-weight: 600; font-size: 11px;">
-          ${staffPrefix}${escapeHtml(item.title)}
+        <td style="padding: 4px 0; font-weight: 600; font-size: 11px; ${isRet || isExc ? "color: #991b1b;" : ""}">
+          ${typeTag}${staffPrefix}${escapeHtml(item.title)}
           <div style="font-size: 9px; color: #64748b; font-weight: 400;">${metaParts.join(" • ")}</div>
         </td>
         <td style="padding: 4px 0; text-align: center; font-size: 11px;">${item.quantity}</td>
         <td style="padding: 4px 0; text-align: right; font-size: 11px;">₹${fmtBillPrice(item.price)}</td>
-        <td style="padding: 4px 0; text-align: right; font-size: 11px; font-weight: 600;">₹${fmtBillPrice(item.total)}</td>
+        <td style="padding: 4px 0; text-align: right; font-size: 11px; font-weight: 600; ${isRet || isExc ? "color: #991b1b;" : ""}">${fmtSignedRupees(item.total)}</td>
       </tr>
     `;
     })
@@ -467,6 +474,26 @@ export async function printThermalReceipt(
             <td class="text-right">${billSummary.totalDiscount > 0 ? `-₹${fmtBillPrice(billSummary.totalDiscount)}` : "₹0"}</td>
           </tr>
           ${
+            billSummary.returnDeduction > 0
+              ? `
+            <tr style="color: #991b1b;">
+              <td>Return Items Less:</td>
+              <td class="text-right">-₹${fmtBillPrice(billSummary.returnDeduction)}</td>
+            </tr>
+          `
+              : ""
+          }
+          ${
+            billSummary.exchangeItemDeduction > 0
+              ? `
+            <tr style="color: #312e81;">
+              <td>Exchange Items Less:</td>
+              <td class="text-right">-₹${fmtBillPrice(billSummary.exchangeItemDeduction)}</td>
+            </tr>
+          `
+              : ""
+          }
+          ${
             (bill.exchangeAmount || 0) > 0
               ? `
             <tr style="color: #1d4ed8;">
@@ -580,15 +607,20 @@ export function printA4Invoice(bill: SettledBill) {
   const itemsRows = bill.items
     .map((item, idx) => {
       const qty = Math.max(1, Number(item.quantity) || 1);
+      const isRet = item.lineType === "return";
+      const isExc = item.lineType === "exchange";
       const listUnit =
         typeof item.listPrice === "number" && item.listPrice > 0
           ? item.listPrice
           : item.price;
       const lineDisc =
-        Math.max(0, listUnit - item.price) * qty +
-        (Number(item.discount) || 0) +
-        (Number(item.additionalDiscount) || 0);
-      const staffPrefix = item.employeeId ? `[${escapeHtml(item.employeeId)}] ` : "";
+        isRet || isExc
+          ? 0
+          : Math.max(0, listUnit - item.price) * qty +
+            (Number(item.discount) || 0) +
+            (Number(item.additionalDiscount) || 0);
+      const typeTag = isRet ? "[RETURN] " : isExc ? "[EXCHANGE] " : "";
+      const staffPrefix = !isRet && !isExc && item.employeeId ? `[${escapeHtml(item.employeeId)}] ` : "";
 
       const detailParts: string[] = [];
       if (invoice.showBarcodeAndSku) {
@@ -600,7 +632,7 @@ export function printA4Invoice(bill: SettledBill) {
       <tr style="border-bottom: 1px solid #e2e8f0;">
         <td style="padding: 8px; text-align: center;">${idx + 1}</td>
         <td style="padding: 8px;">
-          <div style="font-weight: 600; color: #0f172a;">${staffPrefix}${escapeHtml(item.title)}</div>
+          <div style="font-weight: 600; color: ${isRet || isExc ? "#991b1b" : "#0f172a"};">${typeTag}${staffPrefix}${escapeHtml(item.title)}</div>
           ${
             detailParts.length > 0
               ? `<div style="font-size: 11px; color: #64748b;">${detailParts.join(" | ")}</div>`
@@ -611,7 +643,7 @@ export function printA4Invoice(bill: SettledBill) {
         <td style="padding: 8px; text-align: right; color: #64748b;">₹${fmtBillPrice(listUnit)}</td>
         <td style="padding: 8px; text-align: right;">₹${fmtBillPrice(item.price)}</td>
         <td style="padding: 8px; text-align: right; color: #15803d;">${lineDisc > 0 ? `-₹${fmtBillPrice(lineDisc)}` : "₹0"}</td>
-        <td style="padding: 8px; text-align: right; font-weight: 600;">₹${fmtBillPrice(item.total)}</td>
+        <td style="padding: 8px; text-align: right; font-weight: 600; ${isRet || isExc ? "color: #991b1b;" : ""}">${fmtSignedRupees(item.total)}</td>
       </tr>
     `;
     })
@@ -848,6 +880,26 @@ export function printA4Invoice(bill: SettledBill) {
                 <span>Total Discount:</span>
                 <span>${a4Summary.totalDiscount > 0 ? `-₹${fmtBillPrice(a4Summary.totalDiscount)}` : "₹0"}</span>
               </div>
+              ${
+                a4Summary.returnDeduction > 0
+                  ? `
+                <div style="display: flex; justify-content: space-between; padding: 4px 0; color: #991b1b;">
+                  <span>Return Items Less:</span>
+                  <span style="font-weight: 600;">-₹${fmtBillPrice(a4Summary.returnDeduction)}</span>
+                </div>
+              `
+                  : ""
+              }
+              ${
+                a4Summary.exchangeItemDeduction > 0
+                  ? `
+                <div style="display: flex; justify-content: space-between; padding: 4px 0; color: #312e81;">
+                  <span>Exchange Items Less:</span>
+                  <span style="font-weight: 600;">-₹${fmtBillPrice(a4Summary.exchangeItemDeduction)}</span>
+                </div>
+              `
+                  : ""
+              }
               ${
                 (bill.exchangeAmount || 0) > 0
                   ? `

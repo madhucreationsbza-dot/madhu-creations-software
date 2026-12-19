@@ -877,24 +877,40 @@ export function buildEscPosReceipt(
   let totalListValue = 0;
   let itemDiscountTotal = 0;
   let itemAdditionalTotal = 0;
+  let returnDeduction = 0;
+  let exchangeItemDeduction = 0;
 
   for (const item of bill.items) {
     const qty = Math.max(1, Number(item.quantity) || 1);
-    const saleUnit = Number(item.price) || 0;
+    const isRet = item.lineType === "return";
+    const isExc = item.lineType === "exchange";
+    const saleUnit = Math.abs(Number(item.price) || 0);
     const listUnit =
       typeof item.listPrice === "number" && item.listPrice > 0 ? item.listPrice : saleUnit;
     const effectiveList = Math.max(listUnit, saleUnit);
-    const lineDisc = Math.max(0, effectiveList - saleUnit) * qty + (Number(item.discount) || 0);
-    const lineAddDisc = Math.max(0, Number(item.additionalDiscount) || 0);
-    totalListValue += effectiveList * qty;
-    itemDiscountTotal += lineDisc;
-    itemAdditionalTotal += lineAddDisc;
+    const lineDisc =
+      isRet || isExc
+        ? 0
+        : Math.max(0, effectiveList - saleUnit) * qty + (Number(item.discount) || 0);
+    const lineAddDisc = isRet || isExc ? 0 : Math.max(0, Number(item.additionalDiscount) || 0);
+
+    if (isRet) {
+      returnDeduction += Math.abs(Number(item.total) || saleUnit * qty);
+    } else if (isExc) {
+      exchangeItemDeduction += Math.abs(Number(item.total) || saleUnit * qty);
+    } else {
+      totalListValue += effectiveList * qty;
+      itemDiscountTotal += lineDisc;
+      itemAdditionalTotal += lineAddDisc;
+    }
 
     const qtyStr = String(item.quantity);
     const rateStr = formatCleanEscValue(saleUnit);
-    const amtStr = formatCleanEscValue(Number(item.total) || 0);
-    const staffPrefix = item.employeeId ? `[${item.employeeId}] ` : "";
-    const rawTitle = `${staffPrefix}${item.title || "Item"}`;
+    const amtNum = Number(item.total) || 0;
+    const amtStr = amtNum < 0 ? `-${formatCleanEscValue(Math.abs(amtNum))}` : formatCleanEscValue(amtNum);
+    const typeTag = isRet ? "[RET] " : isExc ? "[EXC] " : "";
+    const staffPrefix = !isRet && !isExc && item.employeeId ? `[${item.employeeId}] ` : "";
+    const rawTitle = `${typeTag}${staffPrefix}${item.title || "Item"}`;
 
     if (cols >= 48) {
       const title = sanitizeAscii(rawTitle);
@@ -914,23 +930,28 @@ export function buildEscPosReceipt(
             amtStr.padStart(10, " ")
         );
       }
-      const metaParts: string[] = [
-        `MRP:Rs.${formatCleanEscValue(listUnit)}`,
-        `Disc:-Rs.${formatCleanEscValue(lineDisc)}`,
-      ];
-      if (lineAddDisc > 0) metaParts.push(`AddDis:-Rs.${formatCleanEscValue(lineAddDisc)}`);
+      const metaParts: string[] = [];
+      if (!isRet && !isExc) {
+        metaParts.push(`MRP:Rs.${formatCleanEscValue(listUnit)}`);
+        metaParts.push(`Disc:-Rs.${formatCleanEscValue(lineDisc)}`);
+        if (lineAddDisc > 0) metaParts.push(`AddDis:-Rs.${formatCleanEscValue(lineAddDisc)}`);
+      }
       if (cfg.showItemBarcode && item.barcode) metaParts.push(`BC:${item.barcode}`);
-      b.wrapText(`  ${metaParts.join(" ")}`);
+      if (metaParts.length > 0) b.wrapText(`  ${metaParts.join(" ")}`);
     } else {
       b.wrapText(sanitizeAscii(rawTitle));
       b.pair(`  ${qtyStr} x ${rateStr}`, amtStr);
-      b.wrapText(
-        `  MRP:Rs.${formatCleanEscValue(listUnit)} Disc:-Rs.${formatCleanEscValue(lineDisc)}${lineAddDisc > 0 ? ` AddDis:-Rs.${formatCleanEscValue(lineAddDisc)}` : ""}`
-      );
+      if (!isRet && !isExc) {
+        b.wrapText(
+          `  MRP:Rs.${formatCleanEscValue(listUnit)} Disc:-Rs.${formatCleanEscValue(lineDisc)}${lineAddDisc > 0 ? ` AddDis:-Rs.${formatCleanEscValue(lineAddDisc)}` : ""}`
+        );
+      }
     }
   }
 
-  const grossSubtotal = Math.round((bill.grossSubtotal || totalListValue) * 100) / 100;
+  const grossSubtotal =
+    Math.round((typeof bill.grossSubtotal === "number" ? bill.grossSubtotal : totalListValue) * 100) /
+    100;
   const additionalDiscount =
     itemAdditionalTotal > 0
       ? itemAdditionalTotal
@@ -958,6 +979,17 @@ export function buildEscPosReceipt(
       couponDiscount > 0 ? `-${formatEscAmount(couponDiscount)}` : "Rs.0"
     )
     .pair("Total Discount:", totalDiscount > 0 ? `-${formatEscAmount(totalDiscount)}` : "Rs.0");
+
+  const resolvedReturnLess = returnDeduction > 0 ? returnDeduction : Number(bill.returnDeductionAmount) || 0;
+  const resolvedExchangeLess =
+    exchangeItemDeduction > 0 ? exchangeItemDeduction : Number(bill.exchangeItemDeductionAmount) || 0;
+
+  if (resolvedReturnLess > 0) {
+    b.pair("Return Items Less:", `-${formatEscAmount(resolvedReturnLess)}`);
+  }
+  if (resolvedExchangeLess > 0) {
+    b.pair("Exchange Items Less:", `-${formatEscAmount(resolvedExchangeLess)}`);
+  }
 
   if ((bill.exchangeAmount || 0) > 0) {
     b.pair(

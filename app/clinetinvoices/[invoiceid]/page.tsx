@@ -375,22 +375,27 @@ export default function PublicClientInvoicePage() {
                 <tbody className="divide-y divide-[#dbe6f0]">
                   {bill.items.map((item, idx) => {
                     const qty = Math.max(1, Number(item.quantity) || 1);
+                    const isRet = item.lineType === "return";
+                    const isExc = item.lineType === "exchange";
                     const listUnit =
                       typeof item.listPrice === "number" && item.listPrice > 0
                         ? item.listPrice
                         : item.price;
                     const lineDisc =
-                      Math.max(0, listUnit - item.price) * qty +
-                      (Number(item.discount) || 0) +
-                      (Number(item.additionalDiscount) || 0);
+                      isRet || isExc
+                        ? 0
+                        : Math.max(0, listUnit - item.price) * qty +
+                          (Number(item.discount) || 0) +
+                          (Number(item.additionalDiscount) || 0);
                     return (
                       <tr key={item.id || idx} className={idx % 2 === 0 ? "bg-white" : "bg-[#f8fafc]"}>
                         <td className="px-2.5 py-2.5 align-top text-center font-mono border-r border-[#dbe6f0]">
                           {idx + 1}
                         </td>
                         <td className="px-3 py-2.5 align-top min-w-[180px] border-r border-[#dbe6f0]">
-                          <div className="font-medium text-[#0f172a] break-words">
-                            {item.employeeId ? `[${item.employeeId}] ` : ""}
+                          <div className={`font-medium break-words ${isRet || isExc ? "text-[#8b1e2b]" : "text-[#0f172a]"}`}>
+                            {isRet ? "[RETURN] " : isExc ? "[EXCHANGE] " : ""}
+                            {!isRet && !isExc && item.employeeId ? `[${item.employeeId}] ` : ""}
                             {item.title}
                           </div>
                           {invoice.showBarcodeAndSku && (item.barcode || item.sku) && (
@@ -419,8 +424,10 @@ export default function PublicClientInvoicePage() {
                         <td className="px-2.5 py-2.5 align-top text-right font-mono text-[#0e6b4c] border-r border-[#dbe6f0]">
                           {lineDisc > 0 ? `-₹${formatCleanNumber(lineDisc)}` : "₹0"}
                         </td>
-                        <td className="px-3 py-2.5 align-top text-right font-mono font-medium text-[#0f172a]">
-                          ₹{formatCleanNumber(item.total)}
+                        <td className={`px-3 py-2.5 align-top text-right font-mono font-medium ${isRet || isExc ? "text-[#8b1e2b]" : "text-[#0f172a]"}`}>
+                          {item.total < 0
+                            ? `-₹${formatCleanNumber(Math.abs(item.total))}`
+                            : `₹${formatCleanNumber(item.total)}`}
                         </td>
                       </tr>
                     );
@@ -476,6 +483,18 @@ export default function PublicClientInvoicePage() {
                       : "₹0"}
                   </span>
                 </div>
+                {summary.returnDeduction > 0 && (
+                  <div className="flex justify-between text-[#8b1e2b]">
+                    <span>Return Items Less:</span>
+                    <span className="font-mono">-₹{formatCleanNumber(summary.returnDeduction)}</span>
+                  </div>
+                )}
+                {summary.exchangeItemDeduction > 0 && (
+                  <div className="flex justify-between text-[#312e81]">
+                    <span>Exchange Items Less:</span>
+                    <span className="font-mono">-₹{formatCleanNumber(summary.exchangeItemDeduction)}</span>
+                  </div>
+                )}
                 {(bill.exchangeAmount || 0) > 0 && (
                   <div className="flex justify-between text-[#312e81]">
                     <span>Exchange ({bill.exchangeNo || bill.exchangeBillNo || "Credit"}):</span>
@@ -621,32 +640,44 @@ export default function PublicClientInvoicePage() {
               <tbody>
                 {bill.items.map((item, idx) => {
                   const qty = Math.max(1, Number(item.quantity) || 1);
+                  const isRet = item.lineType === "return";
+                  const isExc = item.lineType === "exchange";
                   const listUnit =
                     typeof item.listPrice === "number" && item.listPrice > 0
                       ? item.listPrice
                       : item.price;
                   const lineDisc =
-                    Math.max(0, listUnit - item.price) * qty + (Number(item.discount) || 0);
-                  const lineAddDisc = Math.max(0, Number(item.additionalDiscount) || 0);
+                    isRet || isExc
+                      ? 0
+                      : Math.max(0, listUnit - item.price) * qty + (Number(item.discount) || 0);
+                  const lineAddDisc =
+                    isRet || isExc ? 0 : Math.max(0, Number(item.additionalDiscount) || 0);
                   return (
                     <tr key={item.id || idx} className="border-b border-dashed border-[#e2e8f0]">
                       <td className="py-1.5 pr-1">
-                        <div className="font-medium text-[#0f172a]">
-                          {item.employeeId ? `[${item.employeeId}] ` : ""}
+                        <div className={`font-medium ${isRet || isExc ? "text-[#8b1e2b]" : "text-[#0f172a]"}`}>
+                          {isRet ? "[RETURN] " : isExc ? "[EXCHANGE] " : ""}
+                          {!isRet && !isExc && item.employeeId ? `[${item.employeeId}] ` : ""}
                           {item.title}
                         </div>
                         <div className="text-[9px] text-[#64748b]">
-                          MRP: ₹{formatCleanNumber(listUnit)} • Disc: -₹{formatCleanNumber(lineDisc)}
+                          {!isRet && !isExc
+                            ? `MRP: ₹${formatCleanNumber(listUnit)} • Disc: -₹${formatCleanNumber(lineDisc)}`
+                            : ""}
                           {lineAddDisc > 0 ? ` • Add.Dis: -₹${formatCleanNumber(lineAddDisc)}` : ""}
-                          {thermal.showItemBarcode && item.barcode ? ` • BC: ${item.barcode}` : ""}
+                          {thermal.showItemBarcode && item.barcode
+                            ? `${!isRet && !isExc ? " • " : ""}BC: ${item.barcode}`
+                            : ""}
                         </div>
                       </td>
                       <td className="py-1.5 text-center align-top">{qty}</td>
                       <td className="py-1.5 text-right align-top">
                         ₹{formatCleanNumber(item.price)}
                       </td>
-                      <td className="py-1.5 text-right align-top font-medium">
-                        ₹{formatCleanNumber(item.total)}
+                      <td className={`py-1.5 text-right align-top font-medium ${item.total < 0 ? "text-[#8b1e2b]" : ""}`}>
+                        {item.total < 0
+                          ? `-₹${formatCleanNumber(Math.abs(item.total))}`
+                          : `₹${formatCleanNumber(item.total)}`}
                       </td>
                     </tr>
                   );
@@ -701,6 +732,18 @@ export default function PublicClientInvoicePage() {
                     : "₹0"}
                 </span>
               </div>
+              {summary.returnDeduction > 0 && (
+                <div className="flex justify-between text-[#8b1e2b]">
+                  <span>Return Items Less:</span>
+                  <span>-₹{formatCleanNumber(summary.returnDeduction)}</span>
+                </div>
+              )}
+              {summary.exchangeItemDeduction > 0 && (
+                <div className="flex justify-between text-[#312e81]">
+                  <span>Exchange Items Less:</span>
+                  <span>-₹{formatCleanNumber(summary.exchangeItemDeduction)}</span>
+                </div>
+              )}
               {(bill.exchangeAmount || 0) > 0 && (
                 <div className="flex justify-between text-[#312e81]">
                   <span>Exchange ({bill.exchangeNo || bill.exchangeBillNo || "Credit"}):</span>

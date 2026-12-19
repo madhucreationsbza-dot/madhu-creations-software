@@ -260,17 +260,22 @@ export function downloadA4InvoicePdf(bill: SettledBill, settings: StoreSettings)
   for (let i = 0; i < (bill.items || []).length; i++) {
     const item = bill.items[i];
     const qty = Math.max(1, Number(item.quantity) || 1);
+    const isRet = item.lineType === "return";
+    const isExc = item.lineType === "exchange";
     const listUnit =
       typeof item.listPrice === "number" && item.listPrice > 0 ? item.listPrice : item.price;
     const lineDisc =
-      Math.max(0, listUnit - item.price) * qty +
-      (Number(item.discount) || 0) +
-      (Number(item.additionalDiscount) || 0);
-    const staffPrefix = item.employeeId ? `[${item.employeeId}] ` : "";
+      isRet || isExc
+        ? 0
+        : Math.max(0, listUnit - item.price) * qty +
+          (Number(item.discount) || 0) +
+          (Number(item.additionalDiscount) || 0);
+    const typeTag = isRet ? "[RETURN] " : isExc ? "[EXCHANGE] " : "";
+    const staffPrefix = !isRet && !isExc && item.employeeId ? `[${item.employeeId}] ` : "";
 
     doc.setFont("helvetica", "bold");
     doc.setFontSize(8.5);
-    const titleLines = doc.splitTextToSize(`${staffPrefix}${item.title}`, 78) as string[];
+    const titleLines = doc.splitTextToSize(`${typeTag}${staffPrefix}${item.title}`, 78) as string[];
 
     const detailParts: string[] = [];
     if (invoice.showBarcodeAndSku) {
@@ -351,7 +356,11 @@ export function downloadA4InvoicePdf(bill: SettledBill, settings: StoreSettings)
 
   y += 6;
   const hasExchange = (bill.exchangeAmount || 0) > 0;
-  const summaryH = hasExchange ? 62 : 56;
+  const extraRows =
+    (summary.returnDeduction > 0 ? 1 : 0) +
+    (summary.exchangeItemDeduction > 0 ? 1 : 0) +
+    (hasExchange ? 1 : 0);
+  const summaryH = 56 + extraRows * 6;
   ensureSpace(summaryH + 10);
 
   // Totals Summary Box
@@ -402,6 +411,23 @@ export function downloadA4InvoicePdf(bill: SettledBill, settings: StoreSettings)
     true,
     [21, 128, 61]
   );
+
+  if (summary.returnDeduction > 0) {
+    drawSumRow(
+      "Return Items Less:",
+      `-${fmtRs(summary.returnDeduction)}`,
+      false,
+      [153, 27, 27]
+    );
+  }
+  if (summary.exchangeItemDeduction > 0) {
+    drawSumRow(
+      "Exchange Items Less:",
+      `-${fmtRs(summary.exchangeItemDeduction)}`,
+      false,
+      [49, 46, 129]
+    );
+  }
 
   if (hasExchange) {
     drawSumRow(
@@ -641,12 +667,16 @@ export async function downloadThermalReceiptPdf(
 
   for (const item of bill.items || []) {
     const qty = Math.max(1, Number(item.quantity) || 1);
+    const isRet = item.lineType === "return";
+    const isExc = item.lineType === "exchange";
     const listUnit =
       typeof item.listPrice === "number" && item.listPrice > 0 ? item.listPrice : item.price;
-    const lineDisc = Math.max(0, listUnit - item.price) * qty + (Number(item.discount) || 0);
-    const lineAddDisc = Math.max(0, Number(item.additionalDiscount) || 0);
-    const staffPrefix = item.employeeId ? `[${item.employeeId}] ` : "";
-    const titleStr = doc.splitTextToSize(`${staffPrefix}${item.title}`, innerW - 30) as string[];
+    const lineDisc =
+      isRet || isExc ? 0 : Math.max(0, listUnit - item.price) * qty + (Number(item.discount) || 0);
+    const lineAddDisc = isRet || isExc ? 0 : Math.max(0, Number(item.additionalDiscount) || 0);
+    const typeTag = isRet ? "[RET] " : isExc ? "[EXC] " : "";
+    const staffPrefix = !isRet && !isExc && item.employeeId ? `[${item.employeeId}] ` : "";
+    const titleStr = doc.splitTextToSize(`${typeTag}${staffPrefix}${item.title}`, innerW - 30) as string[];
 
     doc.setFont("helvetica", "bold");
     doc.setFontSize(7.5);
@@ -659,7 +689,8 @@ export async function downloadThermalReceiptPdf(
     doc.text(fmtRs(item.total), pageW - margin, y, { align: "right" });
     y += 3.3;
 
-    const meta: string[] = [`MRP:${fmtRs(listUnit)}`, `Disc:-${fmtRs(lineDisc)}`];
+    const meta: string[] =
+      isRet || isExc ? [] : [`MRP:${fmtRs(listUnit)}`, `Disc:-${fmtRs(lineDisc)}`];
     if (lineAddDisc > 0) meta.push(`AddDis:-${fmtRs(lineAddDisc)}`);
     if (thermal.showItemBarcode && item.barcode) meta.push(`BC:${item.barcode}`);
     doc.setFont("helvetica", "normal");
@@ -703,6 +734,13 @@ export async function downloadThermalReceiptPdf(
     summary.totalDiscount > 0 ? `-${fmtRs(summary.totalDiscount)}` : "Rs.0",
     true
   );
+
+  if (summary.returnDeduction > 0) {
+    drawTRow("Return Items Less:", `-${fmtRs(summary.returnDeduction)}`);
+  }
+  if (summary.exchangeItemDeduction > 0) {
+    drawTRow("Exchange Items Less:", `-${fmtRs(summary.exchangeItemDeduction)}`);
+  }
 
   if ((bill.exchangeAmount || 0) > 0) {
     drawTRow(

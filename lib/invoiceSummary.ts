@@ -7,16 +7,30 @@ export interface BillDiscountSummary {
   customerDiscount: number;
   couponDiscount: number;
   totalDiscount: number;
+  returnDeduction: number;
+  exchangeItemDeduction: number;
 }
 
 export function computeBillDiscountSummary(bill: SettledBill): BillDiscountSummary {
   let grossSubtotal = 0;
   let itemDiscountTotal = 0;
   let itemAdditionalTotal = 0;
+  let returnDeduction = 0;
+  let exchangeItemDeduction = 0;
 
   for (const item of bill.items || []) {
     const qty = Math.max(1, Number(item.quantity) || 1);
-    const saleUnit = Number(item.price) || 0;
+    const saleUnit = Math.abs(Number(item.price) || 0);
+
+    if (item.lineType === "return") {
+      returnDeduction += Math.abs(Number(item.total) || saleUnit * qty);
+      continue;
+    }
+    if (item.lineType === "exchange") {
+      exchangeItemDeduction += Math.abs(Number(item.total) || saleUnit * qty);
+      continue;
+    }
+
     const listUnit =
       typeof item.listPrice === "number" && item.listPrice > saleUnit
         ? item.listPrice
@@ -43,11 +57,21 @@ export function computeBillDiscountSummary(bill: SettledBill): BillDiscountSumma
     itemDiscountTotal + additionalDiscount + customerDiscount + couponDiscount;
 
   return {
-    grossSubtotal: Math.round((bill.grossSubtotal || grossSubtotal) * 100) / 100,
+    grossSubtotal: Math.round((typeof bill.grossSubtotal === "number" ? bill.grossSubtotal : grossSubtotal) * 100) / 100,
     itemDiscountTotal: Math.round(itemDiscountTotal * 100) / 100,
     additionalDiscount: Math.round(additionalDiscount * 100) / 100,
     customerDiscount: Math.round(customerDiscount * 100) / 100,
     couponDiscount: Math.round(couponDiscount * 100) / 100,
     totalDiscount: Math.round(totalDiscount * 100) / 100,
+    returnDeduction:
+      Math.round(
+        (returnDeduction > 0 ? returnDeduction : Number(bill.returnDeductionAmount) || 0) * 100
+      ) / 100,
+    exchangeItemDeduction:
+      Math.round(
+        (exchangeItemDeduction > 0
+          ? exchangeItemDeduction
+          : Number(bill.exchangeItemDeductionAmount) || 0) * 100
+      ) / 100,
   };
 }

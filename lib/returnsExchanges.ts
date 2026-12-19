@@ -705,6 +705,10 @@ export interface PosReturnOrExchangeBillInput {
   reason: string;
   notes?: string;
   billDate?: Date;
+  billId?: string;
+  billNo?: string;
+  markExchangeRedeemed?: boolean;
+  cashRefundedToCustomer?: number;
   customerId?: string;
   customerCode?: string;
   customerName?: string;
@@ -796,10 +800,11 @@ export async function processPosReturnOrExchangeBill(
   if (input.mode === "exchange") {
     const seq = await allocateSingleDailyId("exchanges", targetDate);
     const exchangeNo = `EXC-${seq}`;
+    const isRedeemedImmediate = Boolean(input.markExchangeRedeemed);
     const payload = sanitizeForFirestore({
       exchangeNo,
-      billId: "",
-      billNo: "POS-EXCHANGE",
+      billId: input.billId || "",
+      billNo: input.billNo || "POS-EXCHANGE",
       customerId: input.customerId || "",
       customerCode: input.customerCode || "",
       customerName: input.customerName?.trim() || "Walk-in Retail Buyer",
@@ -816,7 +821,16 @@ export async function processPosReturnOrExchangeBill(
       notes: (input.notes || "").trim(),
       stockRestored: true,
       barcodeRestored: releasedBarcodes.length > 0,
-      status: "available" as const,
+      status: isRedeemedImmediate ? ("redeemed" as const) : ("available" as const),
+      ...(isRedeemedImmediate
+        ? {
+            redeemedBillId: input.billId || "",
+            redeemedBillNo: input.billNo || "POS-EXCHANGE",
+            redeemedAmount: finalAmount,
+            cashRefundedToCustomer: Math.max(0, Number(input.cashRefundedToCustomer) || 0),
+            redeemedAt: nowIso,
+          }
+        : {}),
       createdAt: nowIso,
       timestamp: nowTs,
       serverCreated: serverTimestamp(),
@@ -830,8 +844,8 @@ export async function processPosReturnOrExchangeBill(
   const returnNo = `RET-${seq}`;
   const payload = sanitizeForFirestore({
     returnNo,
-    billId: "",
-    billNo: "POS-RETURN",
+    billId: input.billId || "",
+    billNo: input.billNo || "POS-RETURN",
     customerId: input.customerId || "",
     customerCode: input.customerCode || "",
     customerName: input.customerName?.trim() || "Walk-in Retail Buyer",
