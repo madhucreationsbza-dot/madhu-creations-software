@@ -22,6 +22,8 @@ export interface PosCartItem {
   discountable?: boolean;
   additionalDiscount?: number;
   manualAdditionalDiscount?: boolean;
+  manualAdditionalDiscountMode?: "percent" | "rupees";
+  manualAdditionalDiscountValue?: number;
   categoryName?: string;
   price: number;
   quantity: number;
