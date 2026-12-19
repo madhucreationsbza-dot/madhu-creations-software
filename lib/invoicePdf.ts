@@ -265,11 +265,9 @@ export function downloadA4InvoicePdf(bill: SettledBill, settings: StoreSettings)
     const listUnit =
       typeof item.listPrice === "number" && item.listPrice > 0 ? item.listPrice : item.price;
     const lineDisc =
-      isRet || isExc
-        ? 0
-        : Math.max(0, listUnit - item.price) * qty +
-          (Number(item.discount) || 0) +
-          (Number(item.additionalDiscount) || 0);
+      Math.max(0, listUnit - item.price) * qty +
+      (Number(item.discount) || 0) +
+      (Number(item.additionalDiscount) || 0);
     const typeTag = isRet ? "[RETURN] " : isExc ? "[EXCHANGE] " : "";
     const staffPrefix = !isRet && !isExc && item.employeeId ? `[${item.employeeId}] ` : "";
 
@@ -671,9 +669,8 @@ export async function downloadThermalReceiptPdf(
     const isExc = item.lineType === "exchange";
     const listUnit =
       typeof item.listPrice === "number" && item.listPrice > 0 ? item.listPrice : item.price;
-    const lineDisc =
-      isRet || isExc ? 0 : Math.max(0, listUnit - item.price) * qty + (Number(item.discount) || 0);
-    const lineAddDisc = isRet || isExc ? 0 : Math.max(0, Number(item.additionalDiscount) || 0);
+    const lineDisc = Math.max(0, listUnit - item.price) * qty + (Number(item.discount) || 0);
+    const lineAddDisc = Math.max(0, Number(item.additionalDiscount) || 0);
     const typeTag = isRet ? "[RET] " : isExc ? "[EXC] " : "";
     const staffPrefix = !isRet && !isExc && item.employeeId ? `[${item.employeeId}] ` : "";
     const titleStr = doc.splitTextToSize(`${typeTag}${staffPrefix}${item.title}`, innerW - 30) as string[];
@@ -689,8 +686,7 @@ export async function downloadThermalReceiptPdf(
     doc.text(fmtRs(item.total), pageW - margin, y, { align: "right" });
     y += 3.3;
 
-    const meta: string[] =
-      isRet || isExc ? [] : [`MRP:${fmtRs(listUnit)}`, `Disc:-${fmtRs(lineDisc)}`];
+    const meta: string[] = [`MRP:${fmtRs(listUnit)}`, `Disc:-${fmtRs(lineDisc)}`];
     if (lineAddDisc > 0) meta.push(`AddDis:-${fmtRs(lineAddDisc)}`);
     if (thermal.showItemBarcode && item.barcode) meta.push(`BC:${item.barcode}`);
     doc.setFont("helvetica", "normal");

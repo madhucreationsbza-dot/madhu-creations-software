@@ -888,11 +888,8 @@ export function buildEscPosReceipt(
     const listUnit =
       typeof item.listPrice === "number" && item.listPrice > 0 ? item.listPrice : saleUnit;
     const effectiveList = Math.max(listUnit, saleUnit);
-    const lineDisc =
-      isRet || isExc
-        ? 0
-        : Math.max(0, effectiveList - saleUnit) * qty + (Number(item.discount) || 0);
-    const lineAddDisc = isRet || isExc ? 0 : Math.max(0, Number(item.additionalDiscount) || 0);
+    const lineDisc = Math.max(0, effectiveList - saleUnit) * qty + (Number(item.discount) || 0);
+    const lineAddDisc = Math.max(0, Number(item.additionalDiscount) || 0);
 
     if (isRet) {
       returnDeduction += Math.abs(Number(item.total) || saleUnit * qty);
@@ -931,21 +928,17 @@ export function buildEscPosReceipt(
         );
       }
       const metaParts: string[] = [];
-      if (!isRet && !isExc) {
-        metaParts.push(`MRP:Rs.${formatCleanEscValue(listUnit)}`);
-        metaParts.push(`Disc:-Rs.${formatCleanEscValue(lineDisc)}`);
-        if (lineAddDisc > 0) metaParts.push(`AddDis:-Rs.${formatCleanEscValue(lineAddDisc)}`);
-      }
+      metaParts.push(`MRP:Rs.${formatCleanEscValue(listUnit)}`);
+      metaParts.push(`Disc:-Rs.${formatCleanEscValue(lineDisc)}`);
+      if (lineAddDisc > 0) metaParts.push(`AddDis:-Rs.${formatCleanEscValue(lineAddDisc)}`);
       if (cfg.showItemBarcode && item.barcode) metaParts.push(`BC:${item.barcode}`);
       if (metaParts.length > 0) b.wrapText(`  ${metaParts.join(" ")}`);
     } else {
       b.wrapText(sanitizeAscii(rawTitle));
       b.pair(`  ${qtyStr} x ${rateStr}`, amtStr);
-      if (!isRet && !isExc) {
-        b.wrapText(
-          `  MRP:Rs.${formatCleanEscValue(listUnit)} Disc:-Rs.${formatCleanEscValue(lineDisc)}${lineAddDisc > 0 ? ` AddDis:-Rs.${formatCleanEscValue(lineAddDisc)}` : ""}`
-        );
-      }
+      b.wrapText(
+        `  MRP:Rs.${formatCleanEscValue(listUnit)} Disc:-Rs.${formatCleanEscValue(lineDisc)}${lineAddDisc > 0 ? ` AddDis:-Rs.${formatCleanEscValue(lineAddDisc)}` : ""}`
+      );
     }
   }
 
