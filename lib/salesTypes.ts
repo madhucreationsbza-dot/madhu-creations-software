@@ -15,7 +15,10 @@ export interface PosCartItem {
   color?: string;
   design?: string;
   listPrice?: number;
+  basePrice?: number;
   discountRupees?: number;
+  discountable?: boolean;
+  additionalDiscount?: number;
   categoryName?: string;
   price: number;
   quantity: number;
@@ -45,12 +48,15 @@ export interface DraftBill {
   discountAmount: number;
   customerDiscountAmount?: number;
   couponDiscountAmount?: number;
+  additionalDiscountAmount?: number;
+  customDiscountAmount?: number;
   couponCode?: string;
   couponName?: string;
   exchangeId?: string;
   exchangeNo?: string;
   exchangeBillNo?: string;
   exchangeAmount?: number;
+  exchangeRefundAmount?: number;
   taxAmount: number;
   totalAmount: number;
   notes?: string;
@@ -59,6 +65,7 @@ export interface DraftBill {
 export interface SettledBill {
   id: string; // Firestore document ID
   billNo: string; // e.g. BILL-2026-0001
+  billType?: "sale" | "return" | "exchange";
   date: string; // ISO date string or formatted date
   timestamp: number;
   customer: {
@@ -78,12 +85,16 @@ export interface SettledBill {
   discountAmount: number;
   customerDiscountAmount?: number;
   couponDiscountAmount?: number;
+  additionalDiscountAmount?: number;
+  customDiscountAmount?: number;
+  reason?: string;
   couponCode?: string;
   couponName?: string;
   exchangeId?: string;
   exchangeNo?: string;
   exchangeBillNo?: string;
   exchangeAmount?: number;
+  exchangeRefundAmount?: number;
   taxAmount: number;
   totalAmount: number;
   paymentMethod: "cash" | "upi" | "card" | "split";
@@ -122,12 +133,12 @@ export function formatCurrency(amount: number): string {
 
 // Deep sanitize any object or array to remove 'undefined' values before Firestore addDoc/setDoc/updateDoc
 export function sanitizeForFirestore<T>(data: T): T {
-  if (data === undefined) return null as any;
+  if (data === undefined) return null as unknown as T;
   if (data === null || typeof data !== "object") return data;
   if (Array.isArray(data)) {
-    return data.map((item) => sanitizeForFirestore(item)) as any;
+    return data.map((item) => sanitizeForFirestore(item)) as unknown as T;
   }
-  const cleaned: Record<string, any> = {};
+  const cleaned: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(data)) {
     if (value !== undefined) {
       cleaned[key] = sanitizeForFirestore(value);

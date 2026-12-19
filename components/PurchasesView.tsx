@@ -1149,7 +1149,7 @@ export default function PurchasesView() {
     totalCount === 0 ? 0 : Math.min((currentPage - 1) * PAGE_SIZE + purchases.length, totalCount);
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 overflow-y-auto bg-zinc-50/40 font-sans select-none">
+    <div className="flex-1 flex flex-col min-h-0 overflow-y-auto bg-[#f3f5f8] text-[#0f172a] font-sans select-none">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       <BarcodePrinterModal
@@ -1164,7 +1164,7 @@ export default function PurchasesView() {
       {/* Post-Save Print / Connect Barcode Printer Prompt */}
       {pendingPrintPurchase && !isPrinterModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4"
           onClick={() => {
             if (!printing) {
               setPendingPrintPurchase(null);
@@ -1173,29 +1173,29 @@ export default function PurchasesView() {
           }}
         >
           <div
-            className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white shadow-2xl overflow-hidden text-zinc-900"
+            className="w-full max-w-md rounded-[3px] border border-[#cbd5e1] bg-white shadow-xl overflow-hidden text-[#0f172a]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="border-b border-zinc-100 bg-zinc-50 px-5 py-4 flex items-center justify-between">
+            <div className="border-b border-[#96410f] bg-[#b85418] text-white px-5 py-3.5 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div
-                  className={`flex h-9 w-9 items-center justify-center rounded-lg border ${
+                  className={`flex h-9 w-9 items-center justify-center rounded border ${
                     printerState.isConnected
-                      ? "bg-emerald-50 text-[#107548] border-emerald-200"
-                      : "bg-amber-50 text-amber-700 border-amber-200"
+                      ? "bg-[#ddf7ec] text-[#0e6b4c] border-[#9fd4b0]"
+                      : "bg-[#fcf3cf] text-[#78350f] border-[#e7ce7e]"
                   }`}
                 >
                   <Printer className="h-4 w-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-zinc-900">
+                  <h3 className="text-sm font-medium text-white">
                     {pendingPrintIsPostSave
                       ? printerState.isConnected
                         ? "Purchase Saved! Print Barcode Stickers?"
                         : "Purchase Saved! Print or Connect Printer"
                       : `Print Barcodes — #${pendingPrintPurchase.purchaseNo}`}
                   </h3>
-                  <p className="text-[11px] text-zinc-500">
+                  <p className="text-[11px] text-[#456890]">
                     {pendingPrintPurchase.stockCount} unique barcodes • Choose layout &amp; print
                   </p>
                 </div>
@@ -1207,31 +1207,31 @@ export default function PurchasesView() {
                   queueMicrotask(() => focusCell("cell-product"));
                 }}
                 disabled={printing}
-                className="rounded-md p-1 text-zinc-400 hover:bg-zinc-200 hover:text-zinc-700 cursor-pointer"
+                className="rounded border border-[#cbd5e1] bg-white p-1 text-[#b85418] hover:bg-white cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             <div className="p-5 space-y-3 text-xs">
-              <div className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-3 space-y-1">
+              <div className="rounded-[3px] border border-[#cbd5e1] bg-[#f4f5f7] p-3 space-y-1">
                 <div className="flex justify-between gap-3">
-                  <span className="text-zinc-500">Purchase ID:</span>
-                  <span className="font-mono font-bold text-emerald-700">
+                  <span className="text-[#475569]">Purchase ID:</span>
+                  <span className="font-mono font-medium text-[#0e6b4c]">
                     #{pendingPrintPurchase.purchaseNo}
                   </span>
                 </div>
                 {pendingPrintPurchase.shortcode && (
                   <div className="flex justify-between gap-3">
-                    <span className="text-zinc-500">Short Code:</span>
-                    <span className="font-mono font-bold text-blue-700">
+                    <span className="text-[#475569]">Short Code:</span>
+                    <span className="font-mono font-medium text-[#b85418]">
                       {pendingPrintPurchase.shortcode}
                     </span>
                   </div>
                 )}
                 <div className="flex justify-between gap-3">
-                  <span className="text-zinc-500">Product:</span>
-                  <span className="font-semibold text-zinc-900 text-right truncate">
+                  <span className="text-[#475569]">Product:</span>
+                  <span className="font-medium text-[#0f172a] text-right truncate">
                     {pendingPrintPurchase.productSku
                       ? `${pendingPrintPurchase.productSku} — `
                       : ""}
@@ -1239,8 +1239,8 @@ export default function PurchasesView() {
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-zinc-500">MRP / Sale / Qty:</span>
-                  <span className="font-mono font-semibold text-zinc-900">
+                  <span className="text-[#475569]">MRP / Sale / Qty:</span>
+                  <span className="font-mono font-medium text-[#0f172a]">
                     ₹{pendingPrintPurchase.listPrice.toFixed(0)} → ₹
                     {pendingPrintPurchase.salePrice.toFixed(0)} •{" "}
                     {pendingPrintPurchase.stockCount} stickers
@@ -1250,7 +1250,7 @@ export default function PurchasesView() {
 
               {/* Select Layout to Print */}
               <div className="space-y-1">
-                <label className="block text-[11px] font-semibold text-zinc-700">
+                <label className="block text-[11px] font-medium text-[#991b1b]">
                   Selected Barcode Layout
                 </label>
                 <SearchableDropdown
@@ -1264,8 +1264,8 @@ export default function PurchasesView() {
 
               {/* Live Visual Preview in Selected Layout */}
               {modalPreviewConfig && (
-                <div className="rounded-xl border border-zinc-200 bg-zinc-50/80 p-3 flex flex-col items-center">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-400 mb-1.5">
+                <div className="rounded-[3px] border border-[#cbd5e1] bg-[#f4f5f7] p-3 flex flex-col items-center">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-[#475569] mb-1.5">
                     Sticker Preview ({modalPreviewConfig.stickerWidthMm}×
                     {modalPreviewConfig.stickerHeightMm}mm)
                   </span>
@@ -1277,7 +1277,7 @@ export default function PurchasesView() {
 
               {printerState.isConnected ? (
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-emerald-800 font-medium">
+                  <div className="flex items-center justify-between gap-2 rounded border border-[#99d8b5] bg-[#ddf7ec] px-3 py-1.5 text-[#0e6b4c] font-medium">
                     <span className="truncate">Connected: {printerState.deviceName}</span>
                     <button
                       type="button"
@@ -1298,14 +1298,14 @@ export default function PurchasesView() {
                             })
                           );
                       }}
-                      className="shrink-0 rounded border border-emerald-300 bg-white px-2 py-0.5 text-[10px] font-semibold text-[#107548] hover:bg-emerald-100 cursor-pointer"
+                      className="shrink-0 rounded border border-[#99d8b5] bg-white px-2 py-0.5 text-[10px] font-medium text-[#0e6b4c] hover:bg-[#ddf7ec] cursor-pointer"
                     >
                       Calibrate Gap
                     </button>
                   </div>
-                  <div className="space-y-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-2 text-[10px]">
+                  <div className="space-y-1.5 rounded border border-[#cbd5e1] bg-[#f4f5f7] px-2.5 py-2 text-[10px]">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-zinc-600">Roll Size Presets:</span>
+                      <span className="font-medium text-[#475569]">Roll Size Presets:</span>
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
@@ -1316,11 +1316,11 @@ export default function PurchasesView() {
                               gapMm: 2,
                             })
                           }
-                          className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold cursor-pointer ${
+                          className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-medium cursor-pointer ${
                             printerState.stickerWidthMm === 50 &&
                             printerState.stickerHeightMm === 25
-                              ? "border-[#107548] bg-emerald-50 text-[#107548]"
-                              : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100"
+                              ? "border-[#99d8b5] bg-[#ddf7ec] text-[#0e6b4c]"
+                              : "border-[#cbd5e1] bg-white text-[#475569] hover:bg-[#eef7fc]"
                           }`}
                         >
                           50×25mm
@@ -1334,11 +1334,11 @@ export default function PurchasesView() {
                               gapMm: 2,
                             })
                           }
-                          className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold cursor-pointer ${
+                          className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-medium cursor-pointer ${
                             printerState.stickerWidthMm === 50 &&
                             printerState.stickerHeightMm === 30
-                              ? "border-[#107548] bg-emerald-50 text-[#107548]"
-                              : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100"
+                              ? "border-[#99d8b5] bg-[#ddf7ec] text-[#0e6b4c]"
+                              : "border-[#cbd5e1] bg-white text-[#475569] hover:bg-[#eef7fc]"
                           }`}
                         >
                           50×30mm
@@ -1347,7 +1347,7 @@ export default function PurchasesView() {
                     </div>
                     <div className="grid grid-cols-5 gap-1.5">
                       <label className="block">
-                        <span className="font-semibold text-zinc-600">W (mm)</span>
+                        <span className="font-medium text-[#475569]">W (mm)</span>
                         <input
                           key={`w-${printerState.stickerWidthMm}`}
                           type="number"
@@ -1365,11 +1365,11 @@ export default function PurchasesView() {
                               ),
                             })
                           }
-                          className="mt-0.5 w-full rounded border border-zinc-200 bg-white px-1.5 py-1 font-mono text-xs text-zinc-900"
+                          className="mt-0.5 w-full rounded border border-[#cbd5e1] bg-white px-1.5 py-1 font-mono text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                         />
                       </label>
                       <label className="block">
-                        <span className="font-semibold text-zinc-600">H (mm)</span>
+                        <span className="font-medium text-[#475569]">H (mm)</span>
                         <input
                           key={`h-${printerState.stickerHeightMm}`}
                           type="number"
@@ -1387,11 +1387,11 @@ export default function PurchasesView() {
                               ),
                             })
                           }
-                          className="mt-0.5 w-full rounded border border-zinc-200 bg-white px-1.5 py-1 font-mono text-xs text-zinc-900"
+                          className="mt-0.5 w-full rounded border border-[#cbd5e1] bg-white px-1.5 py-1 font-mono text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                         />
                       </label>
                       <label className="block">
-                        <span className="font-semibold text-zinc-600">Gap (mm)</span>
+                        <span className="font-medium text-[#475569]">Gap (mm)</span>
                         <input
                           key={`g-${printerState.gapMm}`}
                           type="number"
@@ -1406,11 +1406,11 @@ export default function PurchasesView() {
                               gapMm: Math.max(1, Math.min(10, parseInt(e.target.value, 10) || 2)),
                             })
                           }
-                          className="mt-0.5 w-full rounded border border-zinc-200 bg-white px-1.5 py-1 font-mono text-xs text-zinc-900"
+                          className="mt-0.5 w-full rounded border border-[#cbd5e1] bg-white px-1.5 py-1 font-mono text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                         />
                       </label>
                       <label className="block">
-                        <span className="font-semibold text-zinc-600">X Shift (mm)</span>
+                        <span className="font-medium text-[#475569]">X Shift (mm)</span>
                         <input
                           key={`x-${printerState.xOffsetMm}`}
                           type="number"
@@ -1429,11 +1429,11 @@ export default function PurchasesView() {
                               ),
                             })
                           }
-                          className="mt-0.5 w-full rounded border border-zinc-200 bg-white px-1.5 py-1 font-mono text-xs text-zinc-900"
+                          className="mt-0.5 w-full rounded border border-[#cbd5e1] bg-white px-1.5 py-1 font-mono text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                         />
                       </label>
                       <label className="block">
-                        <span className="font-semibold text-zinc-600">Y Shift (mm)</span>
+                        <span className="font-medium text-[#475569]">Y Shift (mm)</span>
                         <input
                           key={`y-${printerState.yOffsetMm}`}
                           type="number"
@@ -1452,20 +1452,20 @@ export default function PurchasesView() {
                               ),
                             })
                           }
-                          className="mt-0.5 w-full rounded border border-zinc-200 bg-white px-1.5 py-1 font-mono text-xs text-zinc-900"
+                          className="mt-0.5 w-full rounded border border-[#cbd5e1] bg-white px-1.5 py-1 font-mono text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                         />
                       </label>
                     </div>
                   </div>
                 </div>
               ) : (
-                <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-amber-800 font-medium">
+                <div className="rounded border border-[#e7ce7e] bg-[#fcf3cf] px-3 py-1.5 text-[#78350f] font-medium">
                   Connect barcode printer for direct thermal print, or use Browser Print for system printer drivers.
                 </div>
               )}
             </div>
 
-            <div className="border-t border-zinc-100 bg-zinc-50 px-5 py-3.5 flex flex-wrap items-center justify-end gap-2">
+            <div className="border-t border-[#cbd5e1] bg-[#f4f5f7] px-5 py-3 flex flex-wrap items-center justify-end gap-2">
               <button
                 type="button"
                 disabled={printing}
@@ -1473,10 +1473,10 @@ export default function PurchasesView() {
                   setPendingPrintPurchase(null);
                   queueMicrotask(() => focusCell("cell-product"));
                 }}
-                className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 cursor-pointer"
+                className="rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] cursor-pointer"
               >
                 {pendingPrintIsPostSave ? "Skip" : "Close"}{" "}
-                <kbd className="ml-1 text-[10px] text-zinc-400 font-mono">[N / Esc]</kbd>
+                <kbd className="ml-1 text-[10px] text-[#5c7490] font-mono">[N / Esc]</kbd>
               </button>
 
               <button
@@ -1489,7 +1489,7 @@ export default function PurchasesView() {
                     printModalLayoutId || pendingPrintPurchase.layoutId
                   )
                 }
-                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 px-3 py-2 text-xs font-semibold text-[#107548] cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded border border-[#cbd5e1] bg-[#eef7fc] hover:bg-[#eef7fc] px-3 py-1.5 text-xs font-medium text-[#b85418] cursor-pointer disabled:opacity-50"
               >
                 <Printer className="h-3.5 w-3.5" />
                 <span>Browser Print</span>
@@ -1506,7 +1506,7 @@ export default function PurchasesView() {
                       printModalLayoutId || pendingPrintPurchase.layoutId
                     )
                   }
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0d603a] px-4 py-2 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-4 py-1.5 text-xs font-medium text-white cursor-pointer disabled:opacity-50"
                 >
                   {printing ? (
                     <RefreshCw className="h-3.5 w-3.5 animate-spin" />
@@ -1525,7 +1525,7 @@ export default function PurchasesView() {
                     setOpenedPrinterFromPrintPrompt(true);
                     setIsPrinterModalOpen(true);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0d603a] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-4 py-1.5 text-xs font-medium text-white cursor-pointer"
                 >
                   <Printer className="h-3.5 w-3.5" />
                   <span>Connect Printer</span>
@@ -1540,17 +1540,17 @@ export default function PurchasesView() {
       )}
 
       {/* Page Header */}
-      <div className="border-b border-zinc-200 bg-white px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <div className="border-b border-[#96410f] bg-[#b85418] text-white px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div>
-          <div className="flex items-center gap-2 text-xs text-zinc-500 mb-0.5">
+          <div className="flex items-center gap-2 text-xs text-[#3b5b80] mb-0.5">
             <span>Purchase Manager</span>
-            <span className="text-zinc-300">/</span>
-            <span className="font-semibold text-zinc-800">Purchases</span>
-            <span className="rounded border border-emerald-500/30 bg-emerald-50 px-1.5 py-0.2 text-[10px] font-mono font-medium text-emerald-700">
+            <span className="text-[#7ca3d4]">/</span>
+            <span className="font-medium text-white">Purchases</span>
+            <span className="rounded border border-[#cbd5e1] bg-white/85 px-1.5 py-0.2 text-[10px] font-mono font-medium text-[#b85418]">
               {totalCount} Total
             </span>
           </div>
-          <h1 className="text-base font-bold text-zinc-900 tracking-tight">
+          <h1 className="text-base font-medium text-white tracking-tight">
             Add Purchase &amp; Purchase History
           </h1>
         </div>
@@ -1559,11 +1559,11 @@ export default function PurchasesView() {
           <button
             type="button"
             onClick={() => focusCell("cell-product")}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded border border-[#9fd4b0] bg-[#ddf7ec] hover:bg-[#cdebd5] px-3 py-1.5 text-xs font-medium text-[#0e6b4c] cursor-pointer"
           >
-            <Plus className="h-3.5 w-3.5 text-[#107548]" />
+            <Plus className="h-3.5 w-3.5 text-[#0e6b4c]" />
             <span>New Entry</span>
-            <kbd className="rounded bg-zinc-100 border border-zinc-200 px-1 text-[10px] font-mono text-zinc-500">
+            <kbd className="rounded bg-white/80 border border-[#99d8b5] px-1 text-[10px] font-mono text-[#0e6b4c]">
               F2
             </kbd>
           </button>
@@ -1571,11 +1571,11 @@ export default function PurchasesView() {
           <button
             type="button"
             onClick={() => void handleRefreshList()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded border border-[#cbd5e1] bg-white hover:bg-[#f1f5f9] px-3 py-1.5 text-xs font-medium text-[#0f172a] cursor-pointer"
           >
-            <RefreshCw className={`h-3.5 w-3.5 text-zinc-500 ${loadingList ? "animate-spin" : ""}`} />
+            <RefreshCw className={`h-3.5 w-3.5 text-[#0f172a] ${loadingList ? "animate-spin" : ""}`} />
             <span>Refresh</span>
-            <kbd className="rounded bg-zinc-100 border border-zinc-200 px-1 text-[10px] font-mono text-zinc-500">
+            <kbd className="rounded bg-white border border-[#cbd5e1] px-1 text-[10px] font-mono text-[#475569]">
               F7
             </kbd>
           </button>
@@ -1583,17 +1583,17 @@ export default function PurchasesView() {
           <button
             type="button"
             onClick={() => setIsPrinterModalOpen(true)}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-medium cursor-pointer ${
               printerState.isConnected
-                ? "border-emerald-200 bg-emerald-50 text-[#107548]"
-                : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
+                ? "border-[#9fd4b0] bg-[#ddf7ec] text-[#0e6b4c]"
+                : "border-[#cbd5e1] bg-[#eef7fc] text-[#b85418] hover:bg-[#f1f5f9]"
             }`}
           >
             <Printer className="h-3.5 w-3.5" />
             <span>
               {printerState.isConnected ? printerState.deviceName : "Connect Printer"}
             </span>
-            <kbd className="rounded bg-white/80 border border-zinc-200 px-1 text-[10px] font-mono text-zinc-500">
+            <kbd className="rounded bg-white/85 border border-[#cbd5e1] px-1 text-[10px] font-mono text-[#b85418]">
               F8
             </kbd>
           </button>
@@ -1603,18 +1603,18 @@ export default function PurchasesView() {
       <div className="p-4 sm:p-6 space-y-5 w-full">
         {/* SECTION 1: ADD PURCHASE */}
         {isEditable && (
-          <div className="rounded-xl border border-zinc-200 bg-white shadow-2xs overflow-hidden">
-            <div className="border-b border-zinc-200 bg-zinc-50/80 px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="rounded-[3px] border border-[#cbd5e1] bg-white shadow-xs overflow-hidden">
+            <div className="border-b border-[#cbd5e1] bg-[#83c7ed] text-[#0f172a] px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#107548] text-white">
+                <div className="flex h-7 w-7 items-center justify-center rounded border border-[#14532d] bg-[#15803d] text-white">
                   <ShoppingBag className="h-3.5 w-3.5" />
                 </div>
                 <div>
-                  <h2 className="text-xs font-bold text-zinc-900 uppercase tracking-wider">
+                  <h2 className="text-xs font-medium text-[#0f172a] uppercase tracking-wider">
                     Add Purchase
                   </h2>
-                  <p className="text-[11px] text-zinc-500 flex items-center gap-1.5">
-                    <Keyboard className="h-3 w-3 text-zinc-400" />
+                  <p className="text-[11px] text-[#3b5b80] flex items-center gap-1.5">
+                    <Keyboard className="h-3 w-3 text-[#4b7db8]" />
                     <span>
                       Choose Not Variant or Variant first, then navigate cells with Enter / Arrows
                     </span>
@@ -1624,14 +1624,14 @@ export default function PurchasesView() {
 
               <div className="flex flex-wrap items-center gap-2">
                 {/* Variant / Not Variant Selection */}
-                <div className="inline-flex rounded-lg border border-zinc-200 bg-white p-0.5 shadow-2xs">
+                <div className="inline-flex rounded border border-[#cbd5e1] bg-white/90 p-0.5 shadow-2xs">
                   <button
                     type="button"
                     onClick={() => handleModeSwitch(false)}
-                    className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
                       !isVariant
-                        ? "bg-[#107548] text-white shadow-2xs"
-                        : "text-zinc-600 hover:bg-zinc-50"
+                        ? "bg-[#15803d] text-white shadow-2xs"
+                        : "text-[#475569] hover:bg-[#eef7fc]"
                     }`}
                   >
                     <Package className="h-3.5 w-3.5" />
@@ -1640,10 +1640,10 @@ export default function PurchasesView() {
                   <button
                     type="button"
                     onClick={() => handleModeSwitch(true)}
-                    className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
                       isVariant
-                        ? "bg-[#107548] text-white shadow-2xs"
-                        : "text-zinc-600 hover:bg-zinc-50"
+                        ? "bg-[#15803d] text-white shadow-2xs"
+                        : "text-[#475569] hover:bg-[#eef7fc]"
                     }`}
                   >
                     <Layers className="h-3.5 w-3.5" />
@@ -1651,18 +1651,18 @@ export default function PurchasesView() {
                   </button>
                 </div>
 
-                <span className="hidden sm:inline-flex items-center rounded bg-zinc-100 border border-zinc-200 px-1.5 py-1 text-[10px] font-mono text-zinc-500">
+                <span className="hidden sm:inline-flex items-center rounded bg-white/85 border border-[#cbd5e1] px-1.5 py-1 text-[10px] font-mono text-[#b85418]">
                   Toggle: F3
                 </span>
 
                 <button
                   type="button"
                   onClick={handleClearForm}
-                  className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded border border-[#cbd5e1] bg-[#f4f5f7] px-2.5 py-1 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] cursor-pointer"
                 >
                   <Eraser className="h-3 w-3" />
                   <span>Clear</span>
-                  <kbd className="rounded bg-zinc-100 border border-zinc-200 px-1 text-[10px] font-mono text-zinc-500">
+                  <kbd className="rounded bg-white border border-[#cbd5e1] px-1 text-[10px] font-mono text-[#475569]">
                     F4
                   </kbd>
                 </button>
@@ -1674,8 +1674,8 @@ export default function PurchasesView() {
                 /* NOT VARIANT FORM: Product, List Price, Discount, Sale Price, Layout, Quantity, Save */
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
                   <div className="lg:col-span-3 space-y-1">
-                    <label className="block text-xs font-semibold text-zinc-700">
-                      Product (SKU, Name) <span className="text-rose-500">*</span>
+                    <label className="block text-xs font-medium text-[#991b1b]">
+                      Product (SKU, Name) <span className="text-[#a64449]">*</span>
                     </label>
                     <SearchableDropdown
                       triggerId="cell-product"
@@ -1686,13 +1686,13 @@ export default function PurchasesView() {
                       onTriggerKeyDown={(e) => handleCellKeyDown("cell-product", e)}
                       placeholder="Select product..."
                       searchPlaceholder="Type SKU or product name..."
-                      triggerClassName="h-9 text-sm border-zinc-300"
+                      triggerClassName="h-9 text-sm border-[#cbd5e1]"
                       minMenuWidth={320}
                     />
                   </div>
 
                   <div className="lg:col-span-2 space-y-1">
-                    <label className="block text-xs font-semibold text-zinc-700">
+                    <label className="block text-xs font-medium text-[#991b1b]">
                       List Price (₹)
                     </label>
                     <input
@@ -1704,12 +1704,12 @@ export default function PurchasesView() {
                       value={listPrice}
                       onChange={(e) => handleListPriceChange(e.target.value)}
                       onKeyDown={(e) => handleCellKeyDown("cell-listprice", e)}
-                      className="h-9 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm font-mono text-zinc-900 focus:border-[#107548] focus:bg-emerald-50/20 focus:outline-hidden focus:ring-2 focus:ring-[#107548]/20"
+                      className="h-9 w-full rounded border border-[#cbd5e1] bg-white px-3 text-sm font-mono text-[#0f172a] focus:border-[#0284c7] focus:bg-[#f4f8fd] focus:outline-hidden"
                     />
                   </div>
 
                   <div className="lg:col-span-1 space-y-1">
-                    <label className="block text-xs font-semibold text-zinc-700">
+                    <label className="block text-xs font-medium text-[#991b1b]">
                       Discount (₹)
                     </label>
                     <input
@@ -1721,12 +1721,12 @@ export default function PurchasesView() {
                       value={discountRupees}
                       onChange={(e) => handleDiscountChange(e.target.value)}
                       onKeyDown={(e) => handleCellKeyDown("cell-discount", e)}
-                      className="h-9 w-full rounded-lg border border-zinc-300 bg-white px-2.5 text-sm font-mono text-zinc-900 focus:border-[#107548] focus:bg-emerald-50/20 focus:outline-hidden focus:ring-2 focus:ring-[#107548]/20"
+                      className="h-9 w-full rounded border border-[#cbd5e1] bg-white px-2.5 text-sm font-mono text-[#0f172a] focus:border-[#0284c7] focus:bg-[#f4f8fd] focus:outline-hidden"
                     />
                   </div>
 
                   <div className="lg:col-span-2 space-y-1">
-                    <label className="block text-xs font-semibold text-zinc-700">
+                    <label className="block text-xs font-medium text-[#991b1b]">
                       Sale Price (₹)
                     </label>
                     <input
@@ -1738,12 +1738,12 @@ export default function PurchasesView() {
                       value={salePrice}
                       onChange={(e) => handleSalePriceChange(e.target.value)}
                       onKeyDown={(e) => handleCellKeyDown("cell-saleprice", e)}
-                      className="h-9 w-full rounded-lg border border-zinc-300 bg-emerald-50/30 px-3 text-sm font-mono font-bold text-emerald-800 focus:border-[#107548] focus:bg-emerald-50/40 focus:outline-hidden focus:ring-2 focus:ring-[#107548]/20"
+                      className="h-9 w-full rounded border border-[#9fd4b0] bg-[#ddf7ec] px-3 text-sm font-mono font-medium text-[#0e6b4c] focus:border-[#2e6f52] focus:outline-hidden"
                     />
                   </div>
 
                   <div className="lg:col-span-2 space-y-1">
-                    <label className="block text-xs font-semibold text-zinc-700">
+                    <label className="block text-xs font-medium text-[#991b1b]">
                       Layout
                     </label>
                     <SearchableDropdown
@@ -1755,14 +1755,14 @@ export default function PurchasesView() {
                       onTriggerKeyDown={(e) => handleCellKeyDown("cell-layout", e)}
                       placeholder="Select layout..."
                       searchPlaceholder="Search layouts..."
-                      triggerClassName="h-9 text-sm border-zinc-300"
+                      triggerClassName="h-9 text-sm border-[#cbd5e1]"
                       minMenuWidth={280}
                     />
                   </div>
 
                   <div className="lg:col-span-1 space-y-1">
-                    <label className="block text-xs font-semibold text-zinc-700">
-                      Quantity <span className="text-rose-500">*</span>
+                    <label className="block text-xs font-medium text-[#991b1b]">
+                      Quantity <span className="text-[#a64449]">*</span>
                     </label>
                     <input
                       id="cell-stockcount"
@@ -1773,7 +1773,7 @@ export default function PurchasesView() {
                       value={stockCount}
                       onChange={(e) => setStockCount(e.target.value)}
                       onKeyDown={(e) => handleCellKeyDown("cell-stockcount", e)}
-                      className="h-9 w-full rounded-lg border border-zinc-300 bg-white px-2.5 text-sm font-mono font-bold text-zinc-900 focus:border-[#107548] focus:bg-emerald-50/20 focus:outline-hidden focus:ring-2 focus:ring-[#107548]/20"
+                      className="h-9 w-full rounded border border-[#cbd5e1] bg-white px-2.5 text-sm font-mono font-medium text-[#0f172a] focus:border-[#0284c7] focus:bg-[#f4f8fd] focus:outline-hidden"
                     />
                   </div>
 
@@ -1784,7 +1784,7 @@ export default function PurchasesView() {
                       disabled={saving}
                       onClick={() => void handleSavePurchase()}
                       onKeyDown={(e) => handleCellKeyDown("cell-savebtn", e)}
-                      className="h-9 w-full inline-flex items-center justify-center gap-1 rounded-lg bg-[#107548] hover:bg-[#0d603a] px-3 text-xs font-bold text-white shadow-xs transition-colors cursor-pointer disabled:opacity-50 focus:outline-hidden focus:ring-2 focus:ring-[#107548]/40"
+                      className="h-9 w-full inline-flex items-center justify-center gap-1 rounded border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-3 text-xs font-medium text-white shadow-xs transition-colors cursor-pointer disabled:opacity-50 focus:outline-hidden focus:ring-2 focus:ring-[#2e6f52]/30"
                     >
                       <Check className="h-3.5 w-3.5" />
                       <span>{saving ? "..." : "Save"}</span>
@@ -1797,16 +1797,16 @@ export default function PurchasesView() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
                     <div className="lg:col-span-2 space-y-1">
                       <div className="flex items-center justify-between gap-1">
-                        <label className="block text-xs font-semibold text-zinc-700">
-                          Short Code <span className="text-rose-500">*</span>
+                        <label className="block text-xs font-medium text-[#991b1b]">
+                          Short Code <span className="text-[#a64449]">*</span>
                         </label>
                         {shortcodeStatus === "existing" && (
-                          <span className="rounded bg-emerald-50 border border-emerald-200 px-1 text-[9.5px] font-semibold text-emerald-700">
+                          <span className="rounded bg-[#ddf7ec] border border-[#99d8b5] px-1 text-[9.5px] font-medium text-[#0e6b4c]">
                             Matched
                           </span>
                         )}
                         {shortcodeStatus === "new" && (
-                          <span className="rounded bg-blue-50 border border-blue-200 px-1 text-[9.5px] font-semibold text-blue-700">
+                          <span className="rounded bg-[#eef7fc] border border-[#cbd5e1] px-1 text-[9.5px] font-medium text-[#b85418]">
                             New
                           </span>
                         )}
@@ -1824,13 +1824,13 @@ export default function PurchasesView() {
                           if (shortcode.trim()) void handleLookupShortcode();
                         }}
                         onKeyDown={(e) => handleCellKeyDown("cell-shortcode", e)}
-                        className="h-9 w-full rounded-lg border border-zinc-300 bg-white px-2.5 text-sm font-mono font-bold uppercase text-zinc-900 focus:border-[#107548] focus:bg-emerald-50/20 focus:outline-hidden focus:ring-2 focus:ring-[#107548]/20"
+                        className="h-9 w-full rounded border border-[#cbd5e1] bg-white px-2.5 text-sm font-mono font-medium uppercase text-[#0f172a] focus:border-[#0284c7] focus:bg-[#f4f8fd] focus:outline-hidden"
                       />
                     </div>
 
                     <div className="lg:col-span-3 space-y-1">
-                      <label className="block text-xs font-semibold text-zinc-700">
-                        Product (SKU, Name) <span className="text-rose-500">*</span>
+                      <label className="block text-xs font-medium text-[#991b1b]">
+                        Product (SKU, Name) <span className="text-[#a64449]">*</span>
                       </label>
                       <SearchableDropdown
                         triggerId="cell-product"
@@ -1841,13 +1841,13 @@ export default function PurchasesView() {
                         onTriggerKeyDown={(e) => handleCellKeyDown("cell-product", e)}
                         placeholder="Select product..."
                         searchPlaceholder="Type SKU or product name..."
-                        triggerClassName="h-9 text-sm border-zinc-300"
+                        triggerClassName="h-9 text-sm border-[#cbd5e1]"
                         minMenuWidth={320}
                       />
                     </div>
 
                     <div className="lg:col-span-2 space-y-1">
-                      <label className="block text-xs font-semibold text-zinc-700">Brand</label>
+                      <label className="block text-xs font-medium text-[#991b1b]">Brand</label>
                       <SearchableDropdown
                         triggerId="cell-brand"
                         allowCustom
@@ -1859,12 +1859,12 @@ export default function PurchasesView() {
                         onTriggerKeyDown={(e) => handleCellKeyDown("cell-brand", e)}
                         placeholder="Select or type brand..."
                         searchPlaceholder="Search or type brand..."
-                        triggerClassName="h-9 text-sm border-zinc-300"
+                        triggerClassName="h-9 text-sm border-[#cbd5e1]"
                       />
                     </div>
 
                     <div className="lg:col-span-1 space-y-1">
-                      <label className="block text-xs font-semibold text-zinc-700">Size</label>
+                      <label className="block text-xs font-medium text-[#991b1b]">Size</label>
                       <input
                         id="cell-size"
                         type="text"
@@ -1872,12 +1872,12 @@ export default function PurchasesView() {
                         value={size}
                         onChange={(e) => setSize(e.target.value)}
                         onKeyDown={(e) => handleCellKeyDown("cell-size", e)}
-                        className="h-9 w-full rounded-lg border border-zinc-300 bg-white px-2 text-sm text-zinc-900 focus:border-[#107548] focus:bg-emerald-50/20 focus:outline-hidden focus:ring-2 focus:ring-[#107548]/20"
+                        className="h-9 w-full rounded border border-[#cbd5e1] bg-white px-2 text-sm text-[#0f172a] focus:border-[#0284c7] focus:bg-[#f4f8fd] focus:outline-hidden"
                       />
                     </div>
 
                     <div className="lg:col-span-2 space-y-1">
-                      <label className="block text-xs font-semibold text-zinc-700">Color</label>
+                      <label className="block text-xs font-medium text-[#991b1b]">Color</label>
                       <input
                         id="cell-color"
                         type="text"
@@ -1885,12 +1885,12 @@ export default function PurchasesView() {
                         value={color}
                         onChange={(e) => setColor(e.target.value)}
                         onKeyDown={(e) => handleCellKeyDown("cell-color", e)}
-                        className="h-9 w-full rounded-lg border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus:border-[#107548] focus:bg-emerald-50/20 focus:outline-hidden focus:ring-2 focus:ring-[#107548]/20"
+                        className="h-9 w-full rounded border border-[#cbd5e1] bg-white px-2.5 text-sm text-[#0f172a] focus:border-[#0284c7] focus:bg-[#f4f8fd] focus:outline-hidden"
                       />
                     </div>
 
                     <div className="lg:col-span-2 space-y-1">
-                      <label className="block text-xs font-semibold text-zinc-700">Design</label>
+                      <label className="block text-xs font-medium text-[#991b1b]">Design</label>
                       <input
                         id="cell-design"
                         type="text"
@@ -1898,14 +1898,14 @@ export default function PurchasesView() {
                         value={design}
                         onChange={(e) => setDesign(e.target.value)}
                         onKeyDown={(e) => handleCellKeyDown("cell-design", e)}
-                        className="h-9 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-[#107548] focus:bg-emerald-50/20 focus:outline-hidden focus:ring-2 focus:ring-[#107548]/20"
+                        className="h-9 w-full rounded border border-[#cbd5e1] bg-white px-3 text-sm text-[#0f172a] focus:border-[#0284c7] focus:bg-[#f4f8fd] focus:outline-hidden"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
                     <div className="lg:col-span-2 space-y-1">
-                      <label className="block text-xs font-semibold text-zinc-700">
+                      <label className="block text-xs font-medium text-[#991b1b]">
                         List Price (₹)
                       </label>
                       <input
@@ -1917,12 +1917,12 @@ export default function PurchasesView() {
                         value={listPrice}
                         onChange={(e) => handleListPriceChange(e.target.value)}
                         onKeyDown={(e) => handleCellKeyDown("cell-listprice", e)}
-                        className="h-9 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm font-mono text-zinc-900 focus:border-[#107548] focus:bg-emerald-50/20 focus:outline-hidden focus:ring-2 focus:ring-[#107548]/20"
+                        className="h-9 w-full rounded border border-[#cbd5e1] bg-white px-3 text-sm font-mono text-[#0f172a] focus:border-[#0284c7] focus:bg-[#f4f8fd] focus:outline-hidden"
                       />
                     </div>
 
                     <div className="lg:col-span-2 space-y-1">
-                      <label className="block text-xs font-semibold text-zinc-700">
+                      <label className="block text-xs font-medium text-[#991b1b]">
                         Discount (₹)
                       </label>
                       <input
@@ -1934,12 +1934,12 @@ export default function PurchasesView() {
                         value={discountRupees}
                         onChange={(e) => handleDiscountChange(e.target.value)}
                         onKeyDown={(e) => handleCellKeyDown("cell-discount", e)}
-                        className="h-9 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm font-mono text-zinc-900 focus:border-[#107548] focus:bg-emerald-50/20 focus:outline-hidden focus:ring-2 focus:ring-[#107548]/20"
+                        className="h-9 w-full rounded border border-[#cbd5e1] bg-white px-3 text-sm font-mono text-[#0f172a] focus:border-[#0284c7] focus:bg-[#f4f8fd] focus:outline-hidden"
                       />
                     </div>
 
                     <div className="lg:col-span-2 space-y-1">
-                      <label className="block text-xs font-semibold text-zinc-700">
+                      <label className="block text-xs font-medium text-[#991b1b]">
                         Sale Price (₹)
                       </label>
                       <input
@@ -1951,12 +1951,12 @@ export default function PurchasesView() {
                         value={salePrice}
                         onChange={(e) => handleSalePriceChange(e.target.value)}
                         onKeyDown={(e) => handleCellKeyDown("cell-saleprice", e)}
-                        className="h-9 w-full rounded-lg border border-zinc-300 bg-emerald-50/30 px-3 text-sm font-mono font-bold text-emerald-800 focus:border-[#107548] focus:bg-emerald-50/40 focus:outline-hidden focus:ring-2 focus:ring-[#107548]/20"
+                        className="h-9 w-full rounded border border-[#9fd4b0] bg-[#ddf7ec] px-3 text-sm font-mono font-medium text-[#0e6b4c] focus:border-[#2e6f52] focus:outline-hidden"
                       />
                     </div>
 
                     <div className="lg:col-span-3 space-y-1">
-                      <label className="block text-xs font-semibold text-zinc-700">
+                      <label className="block text-xs font-medium text-[#991b1b]">
                         Format
                       </label>
                       <SearchableDropdown
@@ -1968,14 +1968,14 @@ export default function PurchasesView() {
                         onTriggerKeyDown={(e) => handleCellKeyDown("cell-layout", e)}
                         placeholder="Select format..."
                         searchPlaceholder="Search layouts..."
-                        triggerClassName="h-9 text-sm border-zinc-300"
+                        triggerClassName="h-9 text-sm border-[#cbd5e1]"
                         minMenuWidth={280}
                       />
                     </div>
 
                     <div className="lg:col-span-1 space-y-1">
-                      <label className="block text-xs font-semibold text-zinc-700">
-                        Count <span className="text-rose-500">*</span>
+                      <label className="block text-xs font-medium text-[#991b1b]">
+                        Count <span className="text-[#a64449]">*</span>
                       </label>
                       <input
                         id="cell-stockcount"
@@ -1986,7 +1986,7 @@ export default function PurchasesView() {
                         value={stockCount}
                         onChange={(e) => setStockCount(e.target.value)}
                         onKeyDown={(e) => handleCellKeyDown("cell-stockcount", e)}
-                        className="h-9 w-full rounded-lg border border-zinc-300 bg-white px-2.5 text-sm font-mono font-bold text-zinc-900 focus:border-[#107548] focus:bg-emerald-50/20 focus:outline-hidden focus:ring-2 focus:ring-[#107548]/20"
+                        className="h-9 w-full rounded border border-[#cbd5e1] bg-white px-2.5 text-sm font-mono font-medium text-[#0f172a] focus:border-[#0284c7] focus:bg-[#f4f8fd] focus:outline-hidden"
                       />
                     </div>
 
@@ -1997,7 +1997,7 @@ export default function PurchasesView() {
                         disabled={saving}
                         onClick={() => void handleSavePurchase()}
                         onKeyDown={(e) => handleCellKeyDown("cell-savebtn", e)}
-                        className="h-9 w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0d603a] px-3 text-xs font-bold text-white shadow-xs transition-colors cursor-pointer disabled:opacity-50 focus:outline-hidden focus:ring-2 focus:ring-[#107548]/40"
+                        className="h-9 w-full inline-flex items-center justify-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-3 text-xs font-medium text-white shadow-xs transition-colors cursor-pointer disabled:opacity-50 focus:outline-hidden focus:ring-2 focus:ring-[#2e6f52]/30"
                       >
                         <Check className="h-3.5 w-3.5" />
                         <span>{saving ? "Saving..." : "Save Purchase"}</span>
@@ -2012,131 +2012,131 @@ export default function PurchasesView() {
         )}
 
         {/* SECTION 2: LIST OF PURCHASES (Limit 24 + Pagination + Count) */}
-        <div className="rounded-xl border border-zinc-200 bg-white shadow-2xs overflow-hidden">
-          <div className="border-b border-zinc-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 bg-white text-xs">
+        <div className="rounded-[3px] border border-[#cbd5e1] bg-white shadow-xs overflow-hidden">
+          <div className="border-b border-[#cbd5e1] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 bg-[#f4f5f7] text-xs">
             <div className="flex items-center gap-2 flex-1 max-w-sm">
               <div className="relative w-full">
-                <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-zinc-400" />
+                <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#5c7490]" />
                 <input
                   type="text"
                   placeholder="Filter by Purchase ID, SKU, product, brand, barcode..."
                   value={listSearch}
                   onChange={(e) => setListSearch(e.target.value)}
-                  className="w-full rounded-md border border-zinc-200 bg-zinc-50/70 pl-8 pr-3 py-1.5 text-xs text-zinc-800 focus:border-emerald-500 focus:bg-white focus:outline-hidden"
+                  className="w-full rounded border border-[#cbd5e1] bg-white pl-8 pr-3 py-1.5 text-xs text-[#0f172a] placeholder-[#7188a3] focus:border-[#0284c7] focus:outline-hidden"
                 />
               </div>
             </div>
 
-            <div className="flex items-center gap-3 text-xs text-zinc-500 font-mono">
+            <div className="flex items-center gap-3 text-xs text-[#475569] font-mono">
               <span>
-                Limit: <strong className="text-zinc-800">{PAGE_SIZE} / page</strong>
+                Limit: <strong className="text-[#0f172a]">{PAGE_SIZE} / page</strong>
               </span>
-              <span className="text-zinc-300">|</span>
+              <span className="text-[#bfd0e2]">|</span>
               <span>
-                Total Count: <strong className="text-emerald-700">{totalCount}</strong>
+                Total Count: <strong className="text-[#0e6b4c]">{totalCount}</strong>
               </span>
             </div>
           </div>
 
           <div className="overflow-x-auto">
             {loadingList ? (
-              <div className="flex items-center justify-center py-14 gap-2 text-xs text-zinc-500">
-                <RefreshCw className="h-4 w-4 animate-spin text-[#107548]" />
+              <div className="flex items-center justify-center py-14 gap-2 text-xs text-[#475569]">
+                <RefreshCw className="h-4 w-4 animate-spin text-[#2e6f52]" />
                 <span>Loading latest {PAGE_SIZE} purchases...</span>
               </div>
             ) : displayedPurchases.length === 0 ? (
-              <div className="py-14 text-center text-xs text-zinc-500">
+              <div className="py-14 text-center text-xs text-[#475569]">
                 No purchase records found.
               </div>
             ) : (
               <>
                 {/* Mobile Card-Based Purchase List */}
-                <div className="md:hidden p-3 space-y-3 bg-zinc-50/50">
+                <div className="md:hidden p-3 space-y-3 bg-[#f4f5f7]">
                   {displayedPurchases.map((rec, idx) => {
                     const rowNum = (currentPage - 1) * PAGE_SIZE + idx + 1;
                     const attrs = [rec.size, rec.color, rec.design].filter(Boolean).join(" · ");
                     return (
                       <div
                         key={rec.id}
-                        className="rounded-2xl border border-zinc-200 bg-white p-3.5 shadow-2xs space-y-2.5"
+                        className="rounded-[3px] border border-[#cbd5e1] bg-white p-3.5 shadow-xs space-y-2.5"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="text-[10px] font-mono text-zinc-400">#{rowNum}</span>
-                              <span className="font-mono font-bold text-xs text-emerald-700">
+                              <span className="text-[10px] font-mono text-[#7188a3]">#{rowNum}</span>
+                              <span className="font-mono font-medium text-xs text-[#0e6b4c]">
                                 ID: {rec.purchaseNo}
                               </span>
                               <span
-                                className={`rounded border px-1.5 py-0.5 text-[9px] font-semibold ${
+                                className={`rounded border px-1.5 py-0.5 text-[9px] font-medium ${
                                   rec.hasVariant
-                                    ? "bg-blue-50 border-blue-200 text-blue-700"
-                                    : "bg-zinc-100 border-zinc-200 text-zinc-600"
+                                    ? "bg-[#eef7fc] border-[#cbd5e1] text-[#b85418]"
+                                    : "bg-[#eef3f8] border-[#c5d4e4] text-[#334b66]"
                                 }`}
                               >
                                 {rec.hasVariant ? "VARIANT" : "NOT VARIANT"}
                               </span>
                               {rec.hasVariant && rec.shortcode && (
-                                <span className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-emerald-800">
+                                <span className="rounded border border-[#99d8b5] bg-[#ddf7ec] px-1.5 py-0.5 font-mono text-[9.5px] font-medium text-[#0e6b4c]">
                                   {rec.shortcode}
                                 </span>
                               )}
                             </div>
-                            <div className="text-sm font-bold text-zinc-900 mt-0.5 truncate">
+                            <div className="text-sm font-medium text-[#0f172a] mt-0.5 truncate">
                               {rec.productName}
                             </div>
                             {rec.productSku && (
-                              <div className="text-[10.5px] font-mono text-zinc-500">
+                              <div className="text-[10.5px] font-mono text-[#475569]">
                                 SKU: {rec.productSku}
                               </div>
                             )}
                           </div>
-                          <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-1 font-mono text-[11px] font-bold text-emerald-800 shrink-0">
+                          <span className="inline-flex items-center gap-1 rounded bg-[#ddf7ec] border border-[#99d8b5] px-2 py-1 font-mono text-[11px] font-medium text-[#0e6b4c] shrink-0">
                             <Barcode className="h-3 w-3" />
                             <span>{rec.stockCount}</span>
                           </span>
                         </div>
 
                         {(rec.brand || attrs || rec.layoutName) && (
-                          <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] text-zinc-600">
+                          <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] text-[#475569]">
                             {rec.brand && (
-                              <span className="rounded-md bg-zinc-100 border border-zinc-200 px-2 py-0.5 font-medium">
+                              <span className="rounded bg-[#eef3f8] border border-[#c5d4e4] px-2 py-0.5 font-medium">
                                 {rec.brand}
                               </span>
                             )}
                             {attrs && (
-                              <span className="rounded-md bg-zinc-50 border border-zinc-200 px-2 py-0.5">
+                              <span className="rounded bg-[#e6e8fa] border border-[#c7cbe8] px-2 py-0.5 text-[#312e81]">
                                 {attrs}
                               </span>
                             )}
-                            <span className="rounded-md bg-emerald-50/70 border border-emerald-200/70 px-2 py-0.5 text-emerald-800 font-medium">
+                            <span className="rounded bg-[#ddf7ec] border border-[#99d8b5] px-2 py-0.5 text-[#0e6b4c] font-medium">
                               {rec.layoutName}
                             </span>
                           </div>
                         )}
 
-                        <div className="grid grid-cols-3 gap-2 rounded-xl bg-zinc-50 border border-zinc-100 p-2 text-center font-mono">
+                        <div className="grid grid-cols-3 gap-2 rounded bg-[#f4f5f7] border border-[#dce6f2] p-2 text-center font-mono">
                           <div>
-                            <div className="text-[9px] uppercase text-zinc-400">List</div>
-                            <div className="text-xs font-semibold text-zinc-600">
+                            <div className="text-[9px] uppercase text-[#5c7490]">List</div>
+                            <div className="text-xs font-medium text-[#475569]">
                               ₹{rec.listPrice.toFixed(0)}
                             </div>
                           </div>
                           <div>
-                            <div className="text-[9px] uppercase text-zinc-400">Disc</div>
-                            <div className="text-xs font-semibold text-amber-700">
+                            <div className="text-[9px] uppercase text-[#5c7490]">Disc</div>
+                            <div className="text-xs font-medium text-[#78350f]">
                               -₹{rec.discountRupees.toFixed(0)}
                             </div>
                           </div>
                           <div>
-                            <div className="text-[9px] uppercase text-zinc-400">Sale</div>
-                            <div className="text-xs font-extrabold text-emerald-700">
+                            <div className="text-[9px] uppercase text-[#5c7490]">Sale</div>
+                            <div className="text-xs font-medium text-[#0e6b4c]">
                               ₹{rec.salePrice.toFixed(2)}
                             </div>
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-end gap-2 pt-1 border-t border-zinc-100">
+                        <div className="flex items-center justify-end gap-2 pt-1 border-t border-[#dbe6f0]">
                           <button
                             type="button"
                             onClick={() => {
@@ -2145,7 +2145,7 @@ export default function PurchasesView() {
                               setPendingPrintPurchase(rec);
                             }}
                             disabled={printing}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-[#107548] hover:bg-emerald-100 cursor-pointer"
+                            className="inline-flex items-center gap-1.5 rounded border border-[#cbd5e1] bg-[#eef7fc] px-3 py-1.5 text-[11px] font-medium text-[#b85418] hover:bg-[#eef7fc] cursor-pointer"
                           >
                             <Printer className="h-3.5 w-3.5" />
                             <span>Print Barcodes</span>
@@ -2154,7 +2154,7 @@ export default function PurchasesView() {
                             <button
                               type="button"
                               onClick={() => void handleDeletePurchase(rec)}
-                              className="rounded-lg border border-zinc-200 bg-white p-1.5 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                              className="rounded border border-[#e2b4b4] bg-[#f6dfe1] p-1.5 text-[#8b1e2b] hover:bg-[#f6dfe1] cursor-pointer"
                               title="Delete purchase"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -2167,78 +2167,81 @@ export default function PurchasesView() {
                 </div>
 
                 <table className="hidden md:table w-full min-w-[980px] text-left text-xs border-collapse">
-                  <thead className="bg-zinc-50 border-b border-zinc-200 text-zinc-500 font-mono text-[11px] uppercase tracking-wider">
+                  <thead className="bg-[#83c7ed] text-[#0f172a] border-b border-[#60acd6] text-[#113147] font-mono text-[11px] uppercase tracking-wider">
                     <tr>
-                      <th className="px-3 py-2.5 border-r border-zinc-200/60 w-10 text-center">#</th>
-                      <th className="px-3.5 py-2.5 border-r border-zinc-200/60">Purchase ID</th>
-                      <th className="px-3.5 py-2.5 border-r border-zinc-200/60">Product (SKU &amp; Name)</th>
-                      <th className="px-3.5 py-2.5 border-r border-zinc-200/60">Type / Variant</th>
-                      <th className="px-3.5 py-2.5 border-r border-zinc-200/60 text-right">List</th>
-                      <th className="px-3.5 py-2.5 border-r border-zinc-200/60 text-right">Disc</th>
-                      <th className="px-3.5 py-2.5 border-r border-zinc-200/60 text-right">Sale</th>
-                      <th className="px-3.5 py-2.5 border-r border-zinc-200/60 text-center">Qty / Count</th>
-                      <th className="px-3.5 py-2.5 border-r border-zinc-200/60">Layout</th>
+                      <th className="px-3 py-2.5 border-r border-[#6eb8e1] w-10 text-center">#</th>
+                      <th className="px-3.5 py-2.5 border-r border-[#6eb8e1]">Purchase ID</th>
+                      <th className="px-3.5 py-2.5 border-r border-[#6eb8e1]">Product (SKU &amp; Name)</th>
+                      <th className="px-3.5 py-2.5 border-r border-[#6eb8e1]">Type / Variant</th>
+                      <th className="px-3.5 py-2.5 border-r border-[#6eb8e1] text-right">List</th>
+                      <th className="px-3.5 py-2.5 border-r border-[#6eb8e1] text-right">Disc</th>
+                      <th className="px-3.5 py-2.5 border-r border-[#6eb8e1] text-right">Sale</th>
+                      <th className="px-3.5 py-2.5 border-r border-[#6eb8e1] text-center">Qty / Count</th>
+                      <th className="px-3.5 py-2.5 border-r border-[#6eb8e1]">Layout</th>
                       <th className="px-3.5 py-2.5 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-100 text-[11px]">
+                  <tbody className="divide-y divide-[#dbe6f0] text-[11px]">
                     {displayedPurchases.map((rec, idx) => {
                       const rowNum = (currentPage - 1) * PAGE_SIZE + idx + 1;
                       const attrs = [rec.size, rec.color, rec.design].filter(Boolean).join(" · ");
                       return (
-                        <tr key={rec.id} className="hover:bg-zinc-50/80 transition-colors">
-                          <td className="px-3 py-2.5 text-center border-r border-zinc-200/60 font-mono text-zinc-400">
+                        <tr
+                          key={rec.id}
+                          className={`${idx % 2 === 0 ? "bg-white" : "bg-[#f7fbfe]"} hover:bg-[#eef7fc] transition-colors`}
+                        >
+                          <td className="px-3 py-2.5 text-center border-r border-[#dbe6f0] font-mono text-[#7188a3]">
                             {rowNum}
                           </td>
-                          <td className="px-3.5 py-2.5 border-r border-zinc-200/60 font-mono">
-                            <span className="font-bold text-emerald-700">#{rec.purchaseNo}</span>
+                          <td className="px-3.5 py-2.5 border-r border-[#dbe6f0] font-mono">
+                            <span className="font-medium text-[#0e6b4c]">#{rec.purchaseNo}</span>
                           </td>
-                          <td className="px-3.5 py-2.5 border-r border-zinc-200/60">
-                            <div className="font-semibold text-zinc-900">{rec.productName}</div>
+                          <td className="px-3.5 py-2.5 border-r border-[#dbe6f0]">
+                            <div className="font-medium text-[#0f172a]">{rec.productName}</div>
                             {rec.productSku && (
-                              <div className="text-[10px] font-mono text-zinc-500">
+                              <div className="text-[10px] font-mono text-[#475569]">
                                 SKU: {rec.productSku}
                               </div>
                             )}
                           </td>
-                          <td className="px-3.5 py-2.5 border-r border-zinc-200/60 text-zinc-700">
+                          <td className="px-3.5 py-2.5 border-r border-[#dbe6f0] text-[#475569]">
                             {rec.hasVariant ? (
                               <>
                                 <div className="flex items-center gap-1.5 flex-wrap">
-                                  <span className="rounded bg-blue-50 border border-blue-200 px-1 py-0.2 text-[9px] font-semibold text-blue-700">
+                                  <span className="rounded bg-[#eef7fc] border border-[#cbd5e1] px-1 py-0.2 text-[9px] font-medium text-[#b85418]">
                                     VARIANT
                                   </span>
                                   {rec.shortcode && (
-                                    <span className="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 font-mono text-[9.5px] font-bold text-emerald-800">
+                                    <span className="rounded bg-[#ddf7ec] border border-[#99d8b5] px-1.5 py-0.2 font-mono text-[9.5px] font-medium text-[#0e6b4c]">
                                       {rec.shortcode}
                                     </span>
                                   )}
                                   <span className="font-medium">{rec.brand || "—"}</span>
                                 </div>
-                                {attrs && <div className="text-[10px] text-zinc-500 mt-0.5">{attrs}</div>}
+                                {attrs && <div className="text-[10px] text-[#475569] mt-0.5">{attrs}</div>}
                               </>
                             ) : (
-                              <span className="rounded bg-zinc-100 border border-zinc-200 px-1.5 py-0.5 text-[9.5px] font-semibold text-zinc-600">
+                              <span className="rounded bg-[#eef3f8] border border-[#c5d4e4] px-1.5 py-0.5 text-[9.5px] font-medium text-[#334b66]">
                                 Not Variant
                               </span>
                             )}
                           </td>
-                          <td className="px-3.5 py-2.5 border-r border-zinc-200/60 text-right font-mono text-zinc-500">
+                          <td className="px-3.5 py-2.5 border-r border-[#dbe6f0] text-right font-mono text-[#475569]">
                             ₹{rec.listPrice.toFixed(0)}
                           </td>
-                          <td className="px-3.5 py-2.5 border-r border-zinc-200/60 text-right font-mono text-amber-700">
+                          <td className="px-3.5 py-2.5 border-r border-[#dbe6f0] text-right font-mono text-[#78350f]">
                             -₹{rec.discountRupees.toFixed(0)}
                           </td>
-                          <td className="px-3.5 py-2.5 border-r border-zinc-200/60 text-right font-mono font-bold text-emerald-700">
+                          <td className="px-3.5 py-2.5 border-r border-[#dbe6f0] text-right font-mono font-medium text-[#0e6b4c]">
                             ₹{rec.salePrice.toFixed(2)}
                           </td>
-                          <td className="px-3.5 py-2.5 border-r border-zinc-200/60 text-center font-mono">
-                            <span className="inline-flex items-center gap-1 rounded bg-emerald-50 border border-emerald-200 px-2 py-0.5 font-semibold text-emerald-800">
+                          <td className="px-3.5 py-2.5 border-r border-[#dbe6f0] text-center font-mono">
+                            <span className="inline-flex items-center gap-1 rounded bg-[#ddf7ec] border border-[#99d8b5] px-2 py-0.5 font-medium text-[#0e6b4c]">
                               <Barcode className="h-3 w-3" />
                               <span>{rec.stockCount}</span>
                             </span>
                           </td>
-                          <td className="px-3.5 py-2.5 border-r border-zinc-200/60 text-zinc-600">
+                          <td className="px-3.5 py-2.5 border-r border-[#dbe6f0] text-[#475569]">
                             {rec.layoutName}
                           </td>
                           <td className="px-3.5 py-2.5 text-right">
@@ -2251,7 +2254,7 @@ export default function PurchasesView() {
                                   setPendingPrintPurchase(rec);
                                 }}
                                 disabled={printing}
-                                className="rounded p-1 text-zinc-500 hover:text-emerald-700 hover:bg-emerald-50 cursor-pointer"
+                                className="rounded border border-transparent p-1 text-[#475569] hover:text-[#b85418] hover:bg-[#eef7fc] hover:border-[#cbd5e1] cursor-pointer"
                                 title="Print unique barcodes in selected layout"
                               >
                                 <Printer className="h-3.5 w-3.5" />
@@ -2260,7 +2263,7 @@ export default function PurchasesView() {
                                 <button
                                   type="button"
                                   onClick={() => void handleDeletePurchase(rec)}
-                                  className="rounded p-1 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                                  className="rounded border border-transparent p-1 text-[#7188a3] hover:text-[#8b1e2b] hover:bg-[#f6dfe1] hover:border-[#e2b4b4] cursor-pointer"
                                   title="Delete purchase"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
@@ -2278,13 +2281,13 @@ export default function PurchasesView() {
           </div>
 
           {/* Pagination Footer */}
-          <div className="border-t border-zinc-200 px-4 py-2.5 bg-zinc-50 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 font-mono">
+          <div className="border-t border-[#cbd5e1] px-4 py-2.5 bg-[#f4f5f7] flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569] font-mono">
             <div className="flex flex-wrap items-center gap-3">
               <span>
-                Showing <strong className="text-zinc-800">{startItem}–{endItem}</strong> of{" "}
-                <strong className="text-emerald-700">{totalCount}</strong> purchases
+                Showing <strong className="text-[#0f172a]">{startItem}–{endItem}</strong> of{" "}
+                <strong className="text-[#0e6b4c]">{totalCount}</strong> purchases
               </span>
-              <span className="text-zinc-300">|</span>
+              <span className="text-[#bfd0e2]">|</span>
               <span>
                 Page {currentPage} of {totalPages}
               </span>
@@ -2295,16 +2298,16 @@ export default function PurchasesView() {
                 type="button"
                 onClick={() => handlePageChange(currentPage - 1)}
                 disabled={currentPage <= 1 || loadingList}
-                className="flex items-center gap-1 rounded border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                className="flex items-center gap-1 rounded border border-[#cbd5e1] bg-white px-2.5 py-1 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 <span>Prev</span>
-                <kbd className="ml-0.5 rounded bg-zinc-100 border border-zinc-200 px-1 text-[9px] font-mono text-zinc-500">
+                <kbd className="ml-0.5 rounded bg-[#f4f5f7] border border-[#cbd5e1] px-1 text-[9px] font-mono text-[#475569]">
                   Alt+←
                 </kbd>
               </button>
 
-              <span className="px-2 py-1 text-xs font-mono font-medium text-zinc-800">
+              <span className="px-2 py-1 text-xs font-mono font-medium text-[#0f172a]">
                 {currentPage} / {totalPages}
               </span>
 
@@ -2312,10 +2315,10 @@ export default function PurchasesView() {
                 type="button"
                 onClick={() => handlePageChange(currentPage + 1)}
                 disabled={currentPage >= totalPages || loadingList || !hasNextPage}
-                className="flex items-center gap-1 rounded border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                className="flex items-center gap-1 rounded border border-[#cbd5e1] bg-white px-2.5 py-1 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
                 <span>Next</span>
-                <kbd className="ml-0.5 rounded bg-zinc-100 border border-zinc-200 px-1 text-[9px] font-mono text-zinc-500">
+                <kbd className="ml-0.5 rounded bg-[#f4f5f7] border border-[#cbd5e1] px-1 text-[9px] font-mono text-[#475569]">
                   Alt+→
                 </kbd>
                 <ChevronRight className="h-3.5 w-3.5" />

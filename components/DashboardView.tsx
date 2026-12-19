@@ -36,198 +36,206 @@ export default function DashboardView() {
   };
 
   return (
-    <div className="flex-1 flex flex-col md:h-[calc(100vh-3rem)] md:overflow-y-auto bg-white">
-      {/* Sub-header Navigation / Breadcrumb Bar matching Image 1 */}
-      <div className="border-b border-zinc-200 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 bg-white text-xs">
-        <div className="flex items-center gap-2 text-zinc-500">
-          <span className="font-semibold text-zinc-800">Project Overview</span>
-          <span className="text-zinc-300">/</span>
-          <span>Retail System Telemetry</span>
+    <div className="flex-1 flex flex-col md:h-[calc(100vh-3rem)] md:overflow-y-auto bg-[#f3f5f8] text-[#0f172a] font-sans">
+      {/* Burnt Copper Classic Window Title Bar */}
+      <div className="border-b border-[#96410f] bg-[#b85418] px-4 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-white shrink-0">
+        <div className="flex items-center gap-2.5">
+          <span className="font-medium text-sm text-white">Project Overview</span>
+          <span className="rounded-[3px] border border-[#d67a42] bg-[#9e4510] px-2 py-0.5 text-[11px] font-medium text-white">
+            Retail System Telemetry
+          </span>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
-          <span className="text-xs font-mono font-medium text-emerald-700">All Systems Operational</span>
+        <div className="flex items-center gap-2 rounded-[3px] border border-[#99d8b5] bg-[#eefcf3] px-2.5 py-0.5">
+          <span className="flex h-2 w-2 rounded-full bg-[#15803d] animate-pulse"></span>
+          <span className="text-[11px] font-medium text-[#157444]">All Systems Operational</span>
         </div>
       </div>
 
-      {/* Main Studio Canvas with Dot Grid (Image 1 reference) */}
-      <div className="flex-1 p-4 sm:p-6 relative bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:16px_16px]">
-        {/* Project Details Header matching Image 1 */}
-        <div className="w-full space-y-5 sm:space-y-6">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white/85 backdrop-blur-xs p-4 sm:p-6 rounded-2xl border border-zinc-200/80 shadow-2xs">
+      {/* Main Classic Desktop Canvas */}
+      <div className="flex-1 p-4 overflow-y-auto">
+        <div className="w-full space-y-3.5">
+          {/* Branch Telemetry Header Panel */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 rounded-[3px] border border-[#cbd5e1]">
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl font-bold text-zinc-900 tracking-tight">Madhu Creations Main Branch</h1>
-                <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-base font-medium text-[#991b1b] tracking-tight">Madhu Creations Main Branch</h1>
+                <span className="rounded-[3px] bg-[#ddf7ec] border border-[#99d8b5] px-2 py-0.5 text-[10px] font-medium text-[#157444]">
                   ONLINE
                 </span>
               </div>
               <div className="flex items-center gap-2 mt-2">
-                <span className="font-mono text-xs text-zinc-500">{storeEndpoint}</span>
+                <span className="text-xs text-[#475569]">{storeEndpoint}</span>
                 <button
                   onClick={handleCopy}
-                  className="flex items-center gap-1 rounded border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-[11px] font-medium text-zinc-600 hover:bg-zinc-100 transition-colors cursor-pointer"
+                  className="flex items-center gap-1 rounded-[3px] border border-[#cbd5e1] bg-white px-2 py-0.5 text-[11px] font-medium text-[#1e293b] hover:bg-[#f1f5f9] transition-colors cursor-pointer"
                 >
-                  {copied ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3 text-zinc-400" />}
+                  {copied ? <Check className="h-3 w-3 text-[#15803d]" /> : <Copy className="h-3 w-3 text-[#64748b]" />}
                   <span>{copied ? "Copied" : "Copy"}</span>
                 </button>
               </div>
             </div>
 
-            {/* Quick Metrics from Image 1 */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-6 border-t md:border-t-0 md:border-l border-zinc-100 pt-3 md:pt-0 md:pl-6">
-              <div>
-                <div className="text-[10px] font-mono font-medium text-zinc-400 uppercase tracking-wider">
+            {/* Quick Colored Metrics Boxes */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 md:gap-4 border-t md:border-t-0 md:border-l border-[#e2e8f0] pt-3 md:pt-0 md:pl-5">
+              <div className="rounded-[3px] border border-[#cbd5e1] bg-[#e6e8fa] px-3 py-1.5">
+                <div className="text-[10px] font-medium text-[#991b1b] uppercase tracking-wider">
                   COMPUTE SIZE
                 </div>
-                <div className="mt-1 inline-flex items-center rounded border border-zinc-200 bg-zinc-50 px-2 py-0.5 font-mono text-xs font-semibold text-zinc-800">
+                <div className="mt-0.5 text-xs font-medium text-[#312e81]">
                   NANO
                 </div>
               </div>
 
-              <div>
-                <div className="text-[10px] font-mono font-medium text-zinc-400 uppercase tracking-wider">
+              <div className="rounded-[3px] border border-[#99d8b5] bg-[#ddf7ec] px-3 py-1.5">
+                <div className="text-[10px] font-medium text-[#991b1b] uppercase tracking-wider">
                   RECENT BRANCH
                 </div>
-                <div className="mt-1 font-mono text-xs font-medium text-zinc-700">
+                <div className="mt-0.5 text-xs font-medium text-[#0e6b4c]">
                   main (active)
                 </div>
               </div>
 
-              <div>
-                <div className="text-[10px] font-mono font-medium text-zinc-400 uppercase tracking-wider">
+              <div className="rounded-[3px] border border-[#e5d288] bg-[#fcf3cf] px-3 py-1.5">
+                <div className="text-[10px] font-medium text-[#991b1b] uppercase tracking-wider">
                   LAST BACKUP
                 </div>
-                <div className="mt-1 font-mono text-xs font-medium text-zinc-700">
+                <div className="mt-0.5 text-xs font-medium text-[#78350f]">
                   12 mins ago
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Central Architecture Node Card (matching Korean DB node in Image 1) */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Primary Database & Peripheral Cards */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
             {/* Primary Node Card */}
-            <div className="lg:col-span-2 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm hover:border-zinc-300 transition-all">
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
-                    <Database className="h-6 w-6" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-semibold text-zinc-900">Primary Retail Database</h3>
-                      <span className="rounded bg-emerald-100/70 text-emerald-800 text-[10px] font-medium px-1.5 py-0.2">Healthy</span>
-                    </div>
-                    <p className="text-xs text-zinc-500 mt-0.5">South Asia (Hyderabad Retail Cluster)</p>
-                    <p className="text-[11px] font-mono text-zinc-400">ap-south-1 · t3.nano</p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1 text-xs font-medium text-zinc-700">
-                  <span className="text-sm">🇮🇳</span>
-                  <span>Branch #01</span>
-                </div>
+            <div className="lg:col-span-2 rounded-[3px] border border-[#cbd5e1] bg-white overflow-hidden flex flex-col">
+              <div className="border-b border-[#60acd6] bg-[#83c7ed] px-3.5 py-1.5 flex items-center justify-between text-[#0f172a]">
+                <span className="text-xs font-medium">Primary Retail Database</span>
+                <span className="rounded-[3px] border border-[#cbd5e1] bg-white px-2 py-0.5 text-[10px] font-medium text-[#0f172a]">
+                  🇮🇳 Branch #01
+                </span>
               </div>
+              <div className="p-4 flex-1 flex flex-col justify-between">
+                <div className="flex items-start justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-[3px] border border-[#83c7ed] bg-[#eef7fc] text-[#0369a1]">
+                      <Database className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-sm font-medium text-[#0f172a]">Firestore Retail Cluster</h3>
+                        <span className="rounded-[3px] bg-[#ddf7ec] border border-[#99d8b5] text-[#157444] text-[10px] font-medium px-1.5 py-0.5">
+                          Healthy
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#475569] mt-0.5">South Asia (Hyderabad Retail Cluster)</p>
+                      <p className="text-[11px] text-[#64748b]">ap-south-1 · t3.nano</p>
+                    </div>
+                  </div>
+                </div>
 
-              {/* Resource Bars matching Image 1 */}
-              <div className="mt-6 pt-4 border-t border-zinc-100 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs font-mono">
-                <div className="bg-zinc-50 rounded-lg p-2.5 border border-zinc-100">
-                  <span className="text-zinc-400 text-[10px] block">CPU UTILIZATION</span>
-                  <span className="text-zinc-800 font-bold text-sm">2.4%</span>
-                </div>
-                <div className="bg-zinc-50 rounded-lg p-2.5 border border-zinc-100">
-                  <span className="text-zinc-400 text-[10px] block">STORAGE DISK</span>
-                  <span className="text-zinc-800 font-bold text-sm">15%</span>
-                </div>
-                <div className="bg-zinc-50 rounded-lg p-2.5 border border-zinc-100">
-                  <span className="text-zinc-400 text-[10px] block">MEMORY RAM</span>
-                  <span className="text-zinc-800 font-bold text-sm">48%</span>
-                </div>
-                <div className="bg-zinc-50 rounded-lg p-2.5 border border-zinc-100">
-                  <span className="text-zinc-400 text-[10px] block">POS CONNECTIONS</span>
-                  <span className="text-emerald-700 font-bold text-sm">4 / 50</span>
+                {/* Colored Pastel Resource Readouts matching Tax Invoice Footer */}
+                <div className="mt-4 pt-3 border-t border-[#e2e8f0] grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                  <div className="bg-[#eef7fc] rounded-[3px] p-2.5 border border-[#bae6fd]">
+                    <span className="text-[#991b1b] text-[10px] block font-medium">CPU UTILIZATION</span>
+                    <span className="text-[#0f172a] font-medium text-sm">2.4%</span>
+                  </div>
+                  <div className="bg-[#e6e8fa] rounded-[3px] p-2.5 border border-[#c7d2fe]">
+                    <span className="text-[#991b1b] text-[10px] block font-medium">STORAGE DISK</span>
+                    <span className="text-[#312e81] font-medium text-sm">15%</span>
+                  </div>
+                  <div className="bg-[#f6dfe1] rounded-[3px] p-2.5 border border-[#fecdd3]">
+                    <span className="text-[#991b1b] text-[10px] block font-medium">MEMORY RAM</span>
+                    <span className="text-[#8b1e2b] font-medium text-sm">48%</span>
+                  </div>
+                  <div className="bg-[#ddf7ec] rounded-[3px] p-2.5 border border-[#99d8b5]">
+                    <span className="text-[#991b1b] text-[10px] block font-medium">POS TERMINALS</span>
+                    <span className="text-[#0e6b4c] font-medium text-sm">4 / 50</span>
+                  </div>
                 </div>
               </div>
             </div>
 
             {/* Quick Status & Hardware Card */}
-            <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-xs font-semibold text-zinc-900 uppercase tracking-wider">Peripheral Hardware</h3>
-                  <span className="flex h-2 w-2 rounded-full bg-emerald-500"></span>
-                </div>
+            <div className="rounded-[3px] border border-[#cbd5e1] bg-white overflow-hidden flex flex-col justify-between">
+              <div className="border-b border-[#60acd6] bg-[#83c7ed] px-3.5 py-1.5 flex items-center justify-between text-[#0f172a]">
+                <h3 className="text-xs font-medium">Peripheral Hardware</h3>
+                <span className="flex h-2 w-2 rounded-full bg-[#15803d]"></span>
+              </div>
 
-                <div className="space-y-3 text-xs">
-                  <div className="flex items-center justify-between p-2.5 rounded-lg border border-zinc-100 bg-zinc-50/70">
+              <div className="p-3.5 flex-1 flex flex-col justify-between">
+                <div className="space-y-2 text-xs">
+                  <div className="flex items-center justify-between p-2 rounded-[3px] border border-[#99d8b5] bg-[#eefcf3]">
                     <div className="flex items-center gap-2">
-                      <Printer className="h-4 w-4 text-emerald-600" />
-                      <span className="font-medium text-zinc-800">Thermal Printer</span>
+                      <Printer className="h-4 w-4 text-[#15803d]" />
+                      <span className="font-medium text-[#0f172a]">Thermal Printer</span>
                     </div>
-                    <span className="text-[11px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/60 font-semibold">
+                    <span className="text-[11px] text-[#157444] bg-white px-2 py-0.5 rounded-[3px] border border-[#99d8b5] font-medium">
                       ESC/POS Ready
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between p-2.5 rounded-lg border border-zinc-100 bg-zinc-50/70">
+                  <div className="flex items-center justify-between p-2 rounded-[3px] border border-[#bae6fd] bg-[#eef7fc]">
                     <div className="flex items-center gap-2">
-                      <QrCode className="h-4 w-4 text-zinc-600" />
-                      <span className="font-medium text-zinc-800">Barcode Scanner</span>
+                      <QrCode className="h-4 w-4 text-[#0369a1]" />
+                      <span className="font-medium text-[#0f172a]">Barcode Scanner</span>
                     </div>
-                    <span className="text-[11px] font-mono text-zinc-600 bg-zinc-100 px-2 py-0.5 rounded">
-                      HID USB Connected
+                    <span className="text-[11px] text-[#0369a1] bg-white px-2 py-0.5 rounded-[3px] border border-[#bae6fd] font-medium">
+                      HID USB Ready
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between p-2.5 rounded-lg border border-zinc-100 bg-zinc-50/70">
+                  <div className="flex items-center justify-between p-2 rounded-[3px] border border-[#c7d2fe] bg-[#e6e8fa]">
                     <div className="flex items-center gap-2">
-                      <CreditCard className="h-4 w-4 text-zinc-600" />
-                      <span className="font-medium text-zinc-800">UPI / Card Terminal</span>
+                      <CreditCard className="h-4 w-4 text-[#312e81]" />
+                      <span className="font-medium text-[#0f172a]">UPI / Card Terminal</span>
                     </div>
-                    <span className="text-[11px] font-mono text-zinc-600 bg-zinc-100 px-2 py-0.5 rounded">
-                      Dynamic QR Active
+                    <span className="text-[11px] text-[#312e81] bg-white px-2 py-0.5 rounded-[3px] border border-[#c7d2fe] font-medium">
+                      Dynamic QR
                     </span>
                   </div>
                 </div>
-              </div>
 
-              <div className="pt-4 border-t border-zinc-100 mt-4">
-                <Link
-                  href="/products"
-                  className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white py-2 text-xs font-medium transition-colors cursor-pointer"
-                >
-                  <span>Open Product Catalog</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </Link>
+                <div className="pt-3 border-t border-[#e2e8f0] mt-3">
+                  <Link
+                    href="/products"
+                    className="flex w-full items-center justify-center gap-1.5 rounded-[3px] border border-[#14532d] bg-[#15803d] hover:bg-[#166534] text-white py-2 text-xs font-medium transition-colors cursor-pointer"
+                  >
+                    <span>Open Product Catalog</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Bottom Dock Links (matching Framework, Server, Direct, ORM, MCP, API Keys in Image 1) */}
-          <div className="pt-2">
-            <div className="text-[11px] font-mono text-zinc-400 uppercase tracking-wider mb-3">
-              FAST ACCESS QUICK MODULES
+          {/* Fast Access Quick Modules */}
+          <div className="rounded-[3px] border border-[#cbd5e1] bg-white overflow-hidden">
+            <div className="border-b border-[#60acd6] bg-[#83c7ed] px-3.5 py-1.5">
+              <div className="text-xs font-medium text-[#0f172a]">
+                Fast Access Quick Modules
+              </div>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <div className="p-3.5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
               {[
-                { title: "Products", subtitle: "Manage 1,248 items", icon: Boxes, href: "/products" },
-                { title: "Categories", subtitle: "Tax & tax-slabs", icon: FolderTree, href: "/categories" },
-                { title: "Variants", subtitle: "Sizes, units, packs", icon: Layers, href: "/variants" },
-                { title: "POS Terminal", subtitle: "Cashier billing lane", icon: CreditCard, href: "/pos" },
-                { title: "Stock Audit", subtitle: "Inventory reconciliation", icon: HardDrive, href: "/inventory" },
-                { title: "Receipts", subtitle: "Thermal template setup", icon: Printer, href: "/settings" },
+                { title: "Products", subtitle: "Manage catalog items", icon: Boxes, href: "/products", cardCls: "border-[#bae6fd] bg-[#eef7fc] hover:bg-[#dff1fb]", iconCls: "text-[#0369a1]" },
+                { title: "Categories", subtitle: "Groups & tax slabs", icon: FolderTree, href: "/categories", cardCls: "border-[#e5d288] bg-[#fcf3cf] hover:bg-[#faecc0]", iconCls: "text-[#78350f]" },
+                { title: "Variants", subtitle: "Sizes, colors, designs", icon: Layers, href: "/variants", cardCls: "border-[#c7d2fe] bg-[#e6e8fa] hover:bg-[#dadcf7]", iconCls: "text-[#312e81]" },
+                { title: "POS Terminal", subtitle: "Cashier billing lane", icon: CreditCard, href: "/pos", cardCls: "border-[#99d8b5] bg-[#ddf7ec] hover:bg-[#ceefe2]", iconCls: "text-[#15803d]" },
+                { title: "Stock Audit", subtitle: "Inventory stock check", icon: HardDrive, href: "/inventory", cardCls: "border-[#fed7aa] bg-[#fde7d6] hover:bg-[#fbd7bc]", iconCls: "text-[#b85418]" },
+                { title: "Receipts", subtitle: "Thermal printer setup", icon: Printer, href: "/settings", cardCls: "border-[#fecdd3] bg-[#f6dfe1] hover:bg-[#f0cdd0]", iconCls: "text-[#991b1b]" },
               ].map((item) => (
                 <Link
                   key={item.title}
                   href={item.href}
-                  className="group flex flex-col p-4 rounded-xl border border-zinc-200 bg-white hover:border-zinc-300 hover:shadow-xs transition-all text-left cursor-pointer"
+                  className={`group flex flex-col p-3 rounded-[3px] border ${item.cardCls} transition-colors text-left cursor-pointer`}
                 >
-                  <item.icon className="h-5 w-5 text-zinc-500 group-hover:text-emerald-600 transition-colors mb-2" />
-                  <span className="text-xs font-semibold text-zinc-900 group-hover:text-emerald-700 transition-colors">
+                  <item.icon className={`h-5 w-5 ${item.iconCls} mb-2`} />
+                  <span className="text-xs font-medium text-[#0f172a]">
                     {item.title}
                   </span>
-                  <span className="text-[10px] text-zinc-400 mt-0.5 leading-tight">
+                  <span className="text-[10px] text-[#475569] mt-0.5 leading-tight">
                     {item.subtitle}
                   </span>
                 </Link>

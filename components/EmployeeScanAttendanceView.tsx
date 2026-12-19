@@ -247,28 +247,28 @@ export default function EmployeeScanAttendanceView() {
   };
 
   return (
-    <div className="flex flex-1 min-h-0 md:h-screen flex-col bg-zinc-50 font-sans text-zinc-900 select-none">
+    <div className="flex flex-1 min-h-0 md:h-screen flex-col bg-[#f3f5f8] font-sans text-[#0f172a] select-none">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       {/* Top Header Bar */}
-      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-4">
+      <div className="border-b border-[#96410f] bg-[#b85418] text-white px-4 sm:px-6 py-2.5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <Link
               href="/employees"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900 transition-colors"
+              className="flex h-8 w-8 items-center justify-center rounded border border-[#cbd5e1] bg-white text-[#b85418] hover:bg-white transition-colors"
             >
               <ArrowLeft className="h-4 w-4" />
             </Link>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200">
+                <div className="flex h-8 w-8 items-center justify-center rounded bg-white/85 text-[#0f172a] border border-[#cbd5e1]">
                   <QrCode className="h-4 w-4" />
                 </div>
-                <h1 className="text-lg font-bold tracking-tight text-zinc-900">
+                <h1 className="text-lg font-medium tracking-tight text-white">
                   Scan QR Attendance
                 </h1>
-                <span className="rounded bg-emerald-100/70 border border-emerald-200/80 px-2 py-0.5 text-[10px] font-mono font-semibold text-emerald-800">
+                <span className="rounded border border-[#cbd5e1] bg-white/85 px-2 py-0.5 text-[10px] font-mono font-medium text-[#b85418]">
                   OPTICAL SCANNER
                 </span>
               </div>
@@ -278,15 +278,15 @@ export default function EmployeeScanAttendanceView() {
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/employees/attendance"
-              className="flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 shadow-xs"
+              className="flex items-center gap-1.5 rounded border border-[#cbd5e1] bg-[#eef7fc] px-3 py-1.5 text-xs font-medium text-[#b85418] hover:bg-[#f1f5f9] shadow-xs"
             >
-              <Calendar className="h-3.5 w-3.5 text-zinc-500" />
+              <Calendar className="h-3.5 w-3.5 text-[#0f172a]" />
               <span>Attendance Sheet</span>
             </Link>
 
             <Link
               href="/employees/id-cards"
-              className="flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 shadow-xs"
+              className="flex items-center gap-1.5 rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-medium text-[#0f172a] hover:bg-[#f1f5f9] shadow-xs"
             >
               <span>Employee Badges</span>
             </Link>
@@ -299,36 +299,37 @@ export default function EmployeeScanAttendanceView() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full">
           {/* Left Column: Camera Viewfinder (7 cols) */}
           <div className="lg:col-span-7 space-y-4">
-            <div className="rounded-2xl border-2 border-zinc-200 bg-white p-5 shadow-sm text-center">
-              <div className="flex items-center justify-between border-b border-zinc-100 pb-3 mb-4">
+            <div className="rounded-[3px] border border-[#cbd5e1] bg-white shadow-xs overflow-hidden text-center">
+              <div className="flex items-center justify-between border-b border-[#cbd5e1] bg-[#83c7ed] text-[#0f172a] px-5 py-2.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Camera className="h-4 w-4 text-emerald-600" />
-                  <span className="text-xs font-bold text-zinc-800 uppercase tracking-wider">
+                  <Camera className="h-4 w-4 text-[#0f172a]" />
+                  <span className="text-xs font-medium text-[#0f172a] uppercase tracking-wider">
                     Optical QR Code Scanner
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className={`h-2 w-2 rounded-full ${scannerActive ? "bg-emerald-500 animate-pulse" : "bg-zinc-300"}`} />
-                  <span className="text-[11px] font-mono text-zinc-500">
+                  <span className={`h-2 w-2 rounded-full ${scannerActive ? "bg-[#15803d]" : "bg-[#8ba9cc]"}`} />
+                  <span className="text-[11px] font-mono text-[#475569]">
                     {scannerActive ? "CAMERA LIVE" : "CAMERA PAUSED"}
                   </span>
                 </div>
               </div>
 
+              <div className="p-5">
               {/* QR Reader Box */}
-              <div className="relative mx-auto w-full max-w-md aspect-square rounded-xl border-2 border-dashed border-zinc-300 bg-zinc-950 flex flex-col items-center justify-center overflow-hidden shadow-inner">
+              <div className="relative mx-auto w-full max-w-md aspect-square rounded-[3px] border-2 border-dashed border-[#cbd5e1] bg-[#142235] flex flex-col items-center justify-center overflow-hidden shadow-inner">
                 <div id="qr-reader-container" className="h-full w-full" />
 
                 {!scannerActive && (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-900/95 text-white p-6 z-10">
-                    <QrCode className="h-14 w-14 text-emerald-500 mb-3 animate-pulse" />
-                    <h3 className="text-sm font-bold">Camera Scanner Ready</h3>
-                    <p className="text-xs text-zinc-400 mt-1 max-w-xs text-center">
+                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#142235]/95 text-white p-6 z-10">
+                    <QrCode className="h-14 w-14 text-[#72ba8e] mb-3" />
+                    <h3 className="text-sm font-medium">Camera Scanner Ready</h3>
+                    <p className="text-xs text-[#bfd0e2] mt-1 max-w-xs text-center">
                       Click below to activate device webcam or phone camera to scan employee badges.
                     </p>
                     <button
                       onClick={startScanner}
-                      className="mt-4 flex items-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-emerald-700 shadow-md cursor-pointer transition-all active:scale-95"
+                      className="mt-4 flex items-center gap-2 rounded border border-[#14532d] bg-[#15803d] px-5 py-2.5 text-xs font-medium text-white hover:bg-[#166534] shadow-md cursor-pointer transition-all active:scale-95"
                     >
                       <Camera className="h-4 w-4" />
                       <span>Start Camera Scanner</span>
@@ -342,14 +343,14 @@ export default function EmployeeScanAttendanceView() {
                 {scannerActive ? (
                   <button
                     onClick={stopScanner}
-                    className="flex items-center gap-1.5 rounded-md border border-zinc-300 bg-white px-4 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 cursor-pointer shadow-xs"
+                    className="flex items-center gap-1.5 rounded border border-[#cbd5e1] bg-[#f4f5f7] px-4 py-2 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] cursor-pointer shadow-xs"
                   >
                     <span>Pause Camera</span>
                   </button>
                 ) : (
                   <button
                     onClick={startScanner}
-                    className="flex items-center gap-1.5 rounded-md bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer shadow-xs"
+                    className="flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] px-4 py-2 text-xs font-medium text-white hover:bg-[#166534] cursor-pointer shadow-xs"
                   >
                     <Camera className="h-4 w-4" />
                     <span>Turn On Camera</span>
@@ -358,17 +359,18 @@ export default function EmployeeScanAttendanceView() {
               </div>
 
               {scannerError && (
-                <div className="mt-3 flex items-center gap-2 rounded-lg bg-amber-50 border border-amber-200 p-2.5 text-xs text-amber-800 text-left">
-                  <AlertCircle className="h-4 w-4 text-amber-600 shrink-0" />
+                <div className="mt-3 flex items-center gap-2 rounded-[3px] bg-[#fcf3cf] border border-[#e7ce7e] p-2.5 text-xs text-[#78350f] text-left">
+                  <AlertCircle className="h-4 w-4 text-[#946a1c] shrink-0" />
                   <span>{scannerError}</span>
                 </div>
               )}
+              </div>
             </div>
 
             {/* Manual 8-Digit ID Input Fallback */}
-            <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-xs">
-              <div className="flex items-center gap-2 mb-2 text-xs font-semibold text-zinc-700">
-                <Keyboard className="h-3.5 w-3.5 text-zinc-400" />
+            <div className="rounded-[3px] border border-[#cbd5e1] bg-white p-4 shadow-xs">
+              <div className="flex items-center gap-2 mb-2 text-xs font-medium text-[#0f172a]">
+                <Keyboard className="h-3.5 w-3.5 text-[#475569]" />
                 <span>Manual 8-Digit Employee ID Entry (Scanner Backup)</span>
               </div>
               <form onSubmit={handleManualSubmit} className="flex gap-2">
@@ -378,12 +380,12 @@ export default function EmployeeScanAttendanceView() {
                   placeholder="Enter 8-digit numeric ID, e.g. 84920153"
                   value={manualIdInput}
                   onChange={(e) => setManualIdInput(e.target.value.replace(/[^0-9]/g, ""))}
-                  className="flex-1 rounded-md border border-zinc-300 px-3 py-1.5 text-xs font-mono font-bold text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                  className="flex-1 rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-mono font-medium text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                 />
                 <button
                   type="submit"
                   disabled={manualProcessing || manualIdInput.length !== 8}
-                  className="rounded-md bg-emerald-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer shadow-xs"
+                  className="rounded border border-[#14532d] bg-[#15803d] px-4 py-1.5 text-xs font-medium text-white hover:bg-[#166534] disabled:opacity-50 cursor-pointer shadow-xs"
                 >
                   {manualProcessing ? "Marking..." : "Mark Present"}
                 </button>
@@ -395,15 +397,15 @@ export default function EmployeeScanAttendanceView() {
           <div className="lg:col-span-5 space-y-4">
             {/* Last Scanned Employee Spotlight Banner */}
             {lastScannedEmployee ? (
-              <div className="rounded-2xl border-2 border-emerald-500 bg-emerald-50/50 p-5 shadow-md animate-in zoom-in-95 duration-200">
-                <div className="flex items-center justify-between pb-3 border-b border-emerald-200">
+              <div className="rounded-[3px] border-2 border-[#99d8b5] bg-[#ddf7ec] p-5 shadow-xs animate-in zoom-in-95 duration-200">
+                <div className="flex items-center justify-between pb-3 border-b border-[#99d8b5]">
                   <div className="flex flex-wrap items-center gap-2">
-                    <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-                    <span className="text-xs font-bold text-emerald-950 uppercase tracking-wider">
+                    <CheckCircle2 className="h-5 w-5 text-[#0e6b4c]" />
+                    <span className="text-xs font-medium text-[#0e6b4c] uppercase tracking-wider">
                       ATTENDANCE RECORDED!
                     </span>
                   </div>
-                  <span className="font-mono text-xs font-bold text-emerald-800">
+                  <span className="font-mono text-xs font-medium text-[#0e6b4c]">
                     {lastScanTime}
                   </span>
                 </div>
@@ -413,57 +415,58 @@ export default function EmployeeScanAttendanceView() {
                     <img
                       src={lastScannedEmployee.profilePicUrl}
                       alt={lastScannedEmployee.name}
-                      className="h-14 w-14 rounded-full object-cover border-2 border-emerald-500 shrink-0"
+                      className="h-14 w-14 rounded-full object-cover border-2 border-[#99d8b5] shrink-0"
                     />
                   ) : (
-                    <div className="h-14 w-14 rounded-full bg-emerald-200 text-emerald-900 font-bold flex items-center justify-center text-xl shrink-0">
+                    <div className="h-14 w-14 rounded-full bg-[#d9f0e0] text-[#0e6b4c] border border-[#99d8b5] font-medium flex items-center justify-center text-xl shrink-0">
                       {lastScannedEmployee.name.charAt(0).toUpperCase()}
                     </div>
                   )}
                   <div>
-                    <h3 className="text-sm font-bold text-zinc-900">
+                    <h3 className="text-sm font-medium text-[#0f172a]">
                       {lastScannedEmployee.name}
                     </h3>
                     <div className="mt-0.5 flex items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-zinc-800 bg-white px-1.5 py-0.2 rounded border border-emerald-300">
+                      <span className="font-mono text-xs font-medium text-[#0f172a] bg-white px-1.5 py-0.2 rounded border border-[#99d8b5]">
                         ID: {lastScannedEmployee.employeeId}
                       </span>
-                      <span className="text-xs text-zinc-600 font-medium">
+                      <span className="text-xs text-[#334155] font-medium">
                         {lastScannedEmployee.role}
                       </span>
                     </div>
-                    <span className="text-[11px] text-zinc-500 block mt-0.5">
+                    <span className="text-[11px] text-[#475569] block mt-0.5">
                       {lastScannedEmployee.store}
                     </span>
                   </div>
                 </div>
 
-                <div className="mt-3 rounded-lg bg-emerald-100/70 p-2 text-center text-xs font-bold text-emerald-900">
+                <div className="mt-3 rounded border border-[#99d8b5] bg-[#ddf7ec] p-2 text-center text-xs font-medium text-[#0e6b4c]">
                   STATUS: PRESENT FOR TODAY ({todayDate})
                 </div>
               </div>
             ) : (
-              <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-6 text-center text-zinc-400">
-                <UserCheck className="h-10 w-10 mx-auto mb-2 opacity-50" />
-                <h4 className="text-xs font-semibold text-zinc-700">Waiting for QR scan...</h4>
-                <p className="text-[11px] text-zinc-400 mt-1">
+              <div className="rounded-[3px] border border-dashed border-[#cbd5e1] bg-white p-6 text-center text-[#475569]">
+                <UserCheck className="h-10 w-10 mx-auto mb-2 opacity-60" />
+                <h4 className="text-xs font-medium text-[#0f172a]">Waiting for QR scan...</h4>
+                <p className="text-[11px] text-[#475569] mt-1">
                   Point employee badge QR code at the camera.
                 </p>
               </div>
             )}
 
             {/* Today's Scanned Log Feed */}
-            <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-xs">
-              <div className="flex items-center justify-between border-b border-zinc-100 pb-2 mb-3">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-zinc-800">
-                  <Clock className="h-3.5 w-3.5 text-emerald-600" />
+            <div className="rounded-[3px] border border-[#cbd5e1] bg-white shadow-xs overflow-hidden">
+              <div className="flex items-center justify-between border-b border-[#cbd5e1] bg-[#83c7ed] text-[#0f172a] px-4 py-2.5">
+                <div className="flex items-center gap-1.5 text-xs font-medium text-[#0f172a]">
+                  <Clock className="h-3.5 w-3.5 text-[#0f172a]" />
                   <span>Scanned Today ({scannedTodayList.length})</span>
                 </div>
-                <span className="font-mono text-[10px] text-zinc-400">{todayDate}</span>
+                <span className="font-mono text-[10px] text-[#475569]">{todayDate}</span>
               </div>
 
+              <div className="p-4">
               {scannedTodayList.length === 0 ? (
-                <p className="text-xs text-zinc-400 italic text-center py-4">
+                <p className="text-xs text-[#475569] italic text-center py-4">
                   No staff members scanned today yet.
                 </p>
               ) : (
@@ -471,31 +474,31 @@ export default function EmployeeScanAttendanceView() {
                   {scannedTodayList.map((item) => (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between rounded-lg border border-zinc-100 bg-zinc-50/80 p-2 text-xs"
+                      className="flex items-center justify-between rounded border border-[#cbd5e1] bg-[#f4f5f7] p-2 text-xs"
                     >
                       <div className="flex flex-wrap items-center gap-2">
                         {item.profilePicUrl ? (
-                          <img src={item.profilePicUrl} alt="" className="h-7 w-7 rounded-full object-cover shrink-0" />
+                          <img src={item.profilePicUrl} alt="" className="h-7 w-7 rounded-full object-cover shrink-0 border border-[#cbd5e1]" />
                         ) : (
-                          <div className="h-7 w-7 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center text-[10px] shrink-0">
+                          <div className="h-7 w-7 rounded-full bg-[#eef7fc] text-[#b85418] border border-[#cbd5e1] font-medium flex items-center justify-center text-[10px] shrink-0">
                             {item.employeeName?.charAt(0) || "E"}
                           </div>
                         )}
                         <div>
-                          <span className="font-semibold text-zinc-900 block truncate max-w-[140px]">
+                          <span className="font-medium text-[#0f172a] block truncate max-w-[140px]">
                             {item.employeeName}
                           </span>
-                          <span className="font-mono text-[10px] text-zinc-400">
+                          <span className="font-mono text-[10px] text-[#475569]">
                             ID: {item.employeeId}
                           </span>
                         </div>
                       </div>
 
                       <div className="text-right">
-                        <span className="rounded bg-emerald-100 text-emerald-800 px-1.5 py-0.2 text-[9px] font-bold">
+                        <span className="rounded bg-[#ddf7ec] border border-[#99d8b5] text-[#0e6b4c] px-1.5 py-0.2 text-[9px] font-medium">
                           PRESENT
                         </span>
-                        <span className="block text-[10px] font-mono text-zinc-400 mt-0.5">
+                        <span className="block text-[10px] font-mono text-[#475569] mt-0.5">
                           {item.markedAt ? new Date(item.markedAt).toLocaleTimeString() : ""}
                         </span>
                       </div>
@@ -503,6 +506,7 @@ export default function EmployeeScanAttendanceView() {
                   ))}
                 </div>
               )}
+              </div>
             </div>
           </div>
         </div>

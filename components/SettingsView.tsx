@@ -83,6 +83,12 @@ export default function SettingsView() {
   const [savingTab, setSavingTab] = useState<SettingsTab | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
+  // Profile logo chooser state (uploads to ImageKit only on Save)
+  const [pendingProfileLogoFile, setPendingProfileLogoFile] = useState<File | null>(null);
+  const [profileLogoPreviewUrl, setProfileLogoPreviewUrl] = useState<string>("");
+  const [uploadingProfileLogo, setUploadingProfileLogo] = useState(false);
+  const profileLogoInputRef = useRef<HTMLInputElement>(null);
+
   // Thermal logo chooser state (uploads to ImageKit only on Save)
   const [pendingLogoFile, setPendingLogoFile] = useState<File | null>(null);
   const [logoPreviewUrl, setLogoPreviewUrl] = useState<string>("");
@@ -160,34 +166,11 @@ export default function SettingsView() {
     }
   };
 
-  const handleSaveProfile = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!profile.businessName.trim()) {
-      setToast({ type: "error", message: "Business Name is required." });
-      return;
-    }
-
-    setSavingTab("profile");
-    try {
-      await saveProfileSettings({
-        ...profile,
-        businessName: profile.businessName.trim(),
-        mobile: profile.mobile.trim(),
-        email: profile.email.trim(),
-        gstNumber: profile.gstNumber.trim().toUpperCase(),
-      });
-      setToast({ type: "success", message: "Profile details saved successfully!" });
-    } catch {
-      setToast({
-        type: "error",
-        message: "Saved locally, but failed to sync with Firestore. Check connection.",
-      });
-    } finally {
-      setSavingTab(null);
-    }
-  };
-
-  const handleLogoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  /** Validate image selection and generate a local data-URL preview before upload. */
+  const readLogoSelection = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    onValid: (file: File, previewUrl: string) => void
+  ) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
@@ -204,12 +187,97 @@ export default function SettingsView() {
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === "string") {
-        setLogoPreviewUrl(reader.result);
+        onValid(file, reader.result);
       }
     };
     reader.readAsDataURL(file);
-    setPendingLogoFile(file);
-    setThermal((prev) => ({ ...prev, showLogo: true }));
+  };
+
+  /** Compress large raster logos if needed and upload to ImageKit under /logos. */
+  const uploadLogoAsset = async (file: File, prefix: string): Promise<string> => {
+    let fileToUpload: File = file;
+    if (file.size > 300 * 1024 && file.type !== "image/svg+xml") {
+      const compressed = await compressImageTo60KB(file);
+      fileToUpload = new File([compressed.blob], compressed.fileName, {
+        type: compressed.blob.type || "image/webp",
+      });
+    }
+    const ext = fileToUpload.name.split(".").pop() || "png";
+    const uploaded = await uploadFileToImageKit(
+      fileToUpload,
+      "/logos",
+      `${prefix}_${Date.now()}.${ext}`
+    );
+    return uploaded.url;
+  };
+
+  const handleProfileLogoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    readLogoSelection(e, (file, previewUrl) => {
+      setPendingProfileLogoFile(file);
+      setProfileLogoPreviewUrl(previewUrl);
+    });
+  };
+
+  const handleRemoveProfileLogo = () => {
+    setPendingProfileLogoFile(null);
+    setProfileLogoPreviewUrl("");
+    setProfile((prev) => ({ ...prev, logoUrl: "" }));
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!profile.businessName.trim()) {
+      setToast({ type: "error", message: "Business Name is required." });
+      return;
+    }
+
+    setSavingTab("profile");
+    const hadPendingLogo = Boolean(pendingProfileLogoFile);
+    try {
+      let nextLogoUrl = profile.logoUrl?.trim() || "";
+      if (pendingProfileLogoFile) {
+        setUploadingProfileLogo(true);
+        nextLogoUrl = await uploadLogoAsset(pendingProfileLogoFile, "business_logo");
+        setPendingProfileLogoFile(null);
+        setProfileLogoPreviewUrl("");
+      }
+
+      const nextProfile: ProfileSettings = {
+        ...profile,
+        businessName: profile.businessName.trim(),
+        logoUrl: nextLogoUrl,
+        mobile: profile.mobile.trim(),
+        email: profile.email.trim(),
+        gstNumber: profile.gstNumber.trim().toUpperCase(),
+      };
+      setProfile(nextProfile);
+      await saveProfileSettings(nextProfile);
+      setToast({
+        type: "success",
+        message: hadPendingLogo
+          ? "Logo uploaded to ImageKit and profile details saved!"
+          : "Profile details saved successfully!",
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to save profile details.";
+      setToast({
+        type: "error",
+        message: hadPendingLogo
+          ? `Logo upload failed: ${msg}`
+          : "Saved locally, but failed to sync with Firestore. Check connection.",
+      });
+    } finally {
+      setUploadingProfileLogo(false);
+      setSavingTab(null);
+    }
+  };
+
+  const handleLogoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    readLogoSelection(e, (file, previewUrl) => {
+      setPendingLogoFile(file);
+      setLogoPreviewUrl(previewUrl);
+      setThermal((prev) => ({ ...prev, showLogo: true }));
+    });
   };
 
   const handleRemoveLogo = () => {
@@ -228,25 +296,11 @@ export default function SettingsView() {
 
       if (pendingLogoFile) {
         setUploadingLogo(true);
-        let fileToUpload: File = pendingLogoFile;
-
-        if (pendingLogoFile.size > 300 * 1024 && pendingLogoFile.type !== "image/svg+xml") {
-          const compressed = await compressImageTo60KB(pendingLogoFile);
-          fileToUpload = new File([compressed.blob], compressed.fileName, {
-            type: compressed.blob.type || "image/webp",
-          });
-        }
-
-        const ext = fileToUpload.name.split(".").pop() || "png";
-        const uploaded = await uploadFileToImageKit(
-          fileToUpload,
-          "/logos",
-          `thermal_logo_${Date.now()}.${ext}`
-        );
+        const uploadedUrl = await uploadLogoAsset(pendingLogoFile, "thermal_logo");
 
         nextThermal = {
           ...nextThermal,
-          logoUrl: uploaded.url,
+          logoUrl: uploadedUrl,
           showLogo: true,
         };
         setThermal(nextThermal);
@@ -298,87 +352,95 @@ export default function SettingsView() {
   const previewAddress = formatBusinessAddressLine(profile);
 
   return (
-    <div className="min-h-full bg-zinc-50/50 text-zinc-900">
+    <div className="min-h-full bg-[#f3f5f8] text-[#0f172a]">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
-      {/* Page Header */}
-      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-4">
-        <div className="w-full flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      {/* Page Header — Classic Copper Title Bar */}
+      <div className="border-b border-[#96410f] bg-[#b85418] text-white px-4 sm:px-6 py-2">
+        <div className="w-full flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
           <div>
-            <div className="flex items-center gap-2 text-xs text-zinc-500 mb-1">
+            <div className="flex items-center gap-2 text-[11px] text-white/80 mb-0.5">
               <span>Configuration</span>
-              <span>/</span>
-              <span className="font-medium text-zinc-800">Settings</span>
+              <span className="text-white/50">/</span>
+              <span className="font-medium text-white">Settings</span>
             </div>
-            <h1 className="text-xl font-bold tracking-tight text-zinc-900">Settings</h1>
+            <h1 className="text-base font-medium tracking-tight text-white">Settings</h1>
           </div>
 
           {/* Connected Printer Indicator */}
-          <div className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs">
+          <div
+            className={`flex items-center gap-2 rounded-[3px] border px-3 py-1.5 text-xs ${
+              printerState.isConnected
+                ? "border-[#99d8b5] bg-[#ddf7ec] text-[#0e6b4c]"
+                : "border-[#d67a42] bg-[#9e4510] text-white"
+            }`}
+          >
             {printerState.isConnected ? (
               <>
                 {printerState.method === "bluetooth" ? (
-                  <Bluetooth className="h-4 w-4 text-emerald-600" />
+                  <Bluetooth className="h-4 w-4 text-[#157444]" />
                 ) : (
-                  <Usb className="h-4 w-4 text-emerald-600" />
+                  <Usb className="h-4 w-4 text-[#157444]" />
                 )}
                 <div>
-                  <div className="font-semibold text-zinc-800">{printerState.deviceName}</div>
-                  <div className="text-[10px] text-emerald-700 font-mono">
+                  <div className="font-medium text-[#0e6b4c]">{printerState.deviceName}</div>
+                  <div className="text-[10px] text-[#157444] font-mono">
                     Connected ({printerState.method === "bluetooth" ? "Web Bluetooth" : "WebUSB"})
                   </div>
                 </div>
               </>
             ) : (
               <>
-                <Printer className="h-4 w-4 text-zinc-400" />
+                <Printer className="h-4 w-4 text-white/85" />
                 <div>
-                  <div className="font-medium text-zinc-700">No Hardware Printer Connected</div>
-                  <div className="text-[10px] text-zinc-400">Use Connect Printer in top header</div>
+                  <div className="font-medium text-white">No Hardware Printer Connected</div>
+                  <div className="text-[10px] text-white/75">Use Connect Printer in top header</div>
                 </div>
               </>
             )}
           </div>
         </div>
+      </div>
 
-        {/* Navigation Tabs */}
-        <div className="w-full mt-4 flex items-center gap-2 border-t border-zinc-100 pt-3 overflow-x-auto">
+      {/* Navigation Tabs Strip */}
+      <div className="border-b border-[#cbd5e1] bg-[#f4f5f7] px-4 sm:px-6 py-2">
+        <div className="w-full flex items-center gap-2 overflow-x-auto">
           <button
             type="button"
             onClick={() => setActiveTab("profile")}
-            className={`flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all cursor-pointer shrink-0 ${
+            className={`flex items-center gap-2 rounded-[3px] px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer shrink-0 ${
               activeTab === "profile"
-                ? "bg-emerald-600 text-white shadow-xs"
-                : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-900"
+                ? "border border-[#60acd6] bg-[#83c7ed] text-[#0f172a]"
+                : "border border-[#cbd5e1] bg-white text-[#334155] hover:bg-[#eef7fc]"
             }`}
           >
-            <Building2 className="h-4 w-4" />
+            <Building2 className="h-3.5 w-3.5" />
             <span>Profile Details</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("thermal")}
-            className={`flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all cursor-pointer shrink-0 ${
+            className={`flex items-center gap-2 rounded-[3px] px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer shrink-0 ${
               activeTab === "thermal"
-                ? "bg-emerald-600 text-white shadow-xs"
-                : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-900"
+                ? "border border-[#60acd6] bg-[#83c7ed] text-[#0f172a]"
+                : "border border-[#cbd5e1] bg-white text-[#334155] hover:bg-[#eef7fc]"
             }`}
           >
-            <Printer className="h-4 w-4" />
+            <Printer className="h-3.5 w-3.5" />
             <span>Thermal Printer</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("invoice")}
-            className={`flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all cursor-pointer shrink-0 ${
+            className={`flex items-center gap-2 rounded-[3px] px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer shrink-0 ${
               activeTab === "invoice"
-                ? "bg-emerald-600 text-white shadow-xs"
-                : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-900"
+                ? "border border-[#60acd6] bg-[#83c7ed] text-[#0f172a]"
+                : "border border-[#cbd5e1] bg-white text-[#334155] hover:bg-[#eef7fc]"
             }`}
           >
-            <FileText className="h-4 w-4" />
+            <FileText className="h-3.5 w-3.5" />
             <span>Invoice</span>
           </button>
 
@@ -386,13 +448,13 @@ export default function SettingsView() {
             <button
               type="button"
               onClick={() => setActiveTab("email")}
-              className={`flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all cursor-pointer shrink-0 ${
+              className={`flex items-center gap-2 rounded-[3px] px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer shrink-0 ${
                 activeTab === "email"
-                  ? "bg-emerald-600 text-white shadow-xs"
-                  : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-900"
+                  ? "border border-[#60acd6] bg-[#83c7ed] text-[#0f172a]"
+                  : "border border-[#cbd5e1] bg-white text-[#334155] hover:bg-[#eef7fc]"
               }`}
             >
-              <KeyRound className="h-4 w-4" />
+              <KeyRound className="h-3.5 w-3.5" />
               <span>Admin OTP &amp; Email</span>
             </button>
           )}
@@ -400,10 +462,10 @@ export default function SettingsView() {
       </div>
 
       {/* Tab Content */}
-      <div className="w-full p-4 sm:p-6">
+      <div className="w-full p-4 sm:p-5">
         {loading && (
-          <div className="mb-4 flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3.5 py-2 text-xs text-zinc-500">
-            <RefreshCw className="h-3.5 w-3.5 animate-spin text-emerald-600" />
+          <div className="mb-4 flex items-center gap-2 rounded-[3px] border border-[#cbd5e1] bg-white px-3.5 py-2 text-xs text-[#334155]">
+            <RefreshCw className="h-3.5 w-3.5 animate-spin text-[#15803d]" />
             <span>Syncing saved configuration from Firestore...</span>
           </div>
         )}
@@ -412,31 +474,109 @@ export default function SettingsView() {
         {activeTab === "profile" && (
           <form
             onSubmit={handleSaveProfile}
-            className="rounded-2xl border border-zinc-200 bg-white shadow-xs overflow-hidden"
+            className="rounded-[3px] border border-[#cbd5e1] bg-white overflow-hidden"
           >
-            <div className="border-b border-zinc-100 px-6 py-4 bg-zinc-50/60 flex items-center justify-between">
+            <div className="border-b border-[#60acd6] px-5 py-2.5 bg-[#83c7ed] flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200/60">
+                <div className="flex h-8 w-8 items-center justify-center rounded-[3px] bg-white text-[#0f172a] border border-[#60acd6]">
                   <Building2 className="h-4 w-4" />
                 </div>
                 <div>
-                  <h2 className="text-sm font-bold text-zinc-900">Business Profile Details</h2>
-                  <p className="text-xs text-zinc-500">
+                  <h2 className="text-sm font-medium text-[#0f172a]">Business Profile Details</h2>
+                  <p className="text-[11px] text-[#0f172a]/75">
                     Used across the application header, thermal receipts, and A4 tax invoices
                   </p>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+              <span className="inline-flex items-center gap-1 rounded-[3px] bg-[#ddf7ec] border border-[#99d8b5] px-2.5 py-0.5 text-[11px] font-medium text-[#0e6b4c]">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 Verified Store Profile
               </span>
             </div>
 
-            <div className="p-6 space-y-5 text-xs">
+            <div className="p-5 space-y-4 text-xs">
+              {/* Business Header Logo */}
+              <div className="rounded-[3px] border border-[#cbd5e1] bg-[#f8fafc] p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <label className="block font-medium text-[#991b1b]">Business Header Logo</label>
+                    <p className="text-[11px] text-[#475569]">
+                      Choose a logo image to display in the top-left header. Uploads to ImageKit when you click Save.
+                    </p>
+                  </div>
+                  {(profileLogoPreviewUrl || profile.logoUrl) && (
+                    <button
+                      type="button"
+                      onClick={handleRemoveProfileLogo}
+                      disabled={!isEditable}
+                      className="inline-flex items-center gap-1 rounded-[3px] border border-[#e2b4b4] bg-[#f6dfe1] px-2.5 py-1 text-[11px] font-medium text-[#8b1e2b] hover:bg-[#f0cdd0] transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      <span>Remove</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                  <div className="flex h-16 w-28 shrink-0 items-center justify-center rounded-[3px] border border-dashed border-[#cbd5e1] bg-white p-1.5 overflow-hidden">
+                    {profileLogoPreviewUrl || profile.logoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={profileLogoPreviewUrl || profile.logoUrl}
+                        alt="Business header logo"
+                        className="max-h-full max-w-full object-contain"
+                      />
+                    ) : (
+                      <div className="flex flex-col items-center text-[#64748b]">
+                        <ImageIcon className="h-5 w-5" />
+                        <span className="text-[9px] mt-0.5">No Logo</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex-1 min-w-0 space-y-1.5">
+                    <input
+                      ref={profileLogoInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleProfileLogoFileChange}
+                      className="hidden"
+                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => profileLogoInputRef.current?.click()}
+                        disabled={!isEditable}
+                        className="inline-flex items-center gap-1.5 rounded-[3px] border border-[#99d8b5] bg-[#eefcf3] px-3 py-1.5 text-xs font-medium text-[#157444] hover:bg-[#ddf7ec] transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        <Upload className="h-3.5 w-3.5 text-[#157444]" />
+                        <span>{profileLogoPreviewUrl || profile.logoUrl ? "Change Logo" : "Choose Logo"}</span>
+                      </button>
+
+                      {pendingProfileLogoFile && (
+                        <span className="inline-flex items-center rounded-[3px] bg-[#fcf3cf] border border-[#e7ce7e] px-2.5 py-0.5 text-[10px] font-medium text-[#78350f]">
+                          Selected: {pendingProfileLogoFile.name} (Click Save to upload)
+                        </span>
+                      )}
+                      {!pendingProfileLogoFile && profile.logoUrl && (
+                        <span className="inline-flex items-center rounded-[3px] bg-[#ddf7ec] border border-[#99d8b5] px-2.5 py-0.5 text-[10px] font-medium text-[#0e6b4c]">
+                          Saved in ImageKit
+                        </span>
+                      )}
+                    </div>
+                    {profile.logoUrl && !pendingProfileLogoFile && (
+                      <p className="text-[10px] font-mono text-[#475569] truncate" title={profile.logoUrl}>
+                        {profile.logoUrl}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1.5">
-                    Business Name <span className="text-rose-500">*</span>
+                  <label className="block font-medium text-[#991b1b] mb-1">
+                    Business Name <span className="text-[#991b1b]">*</span>
                   </label>
                   <input
                     type="text"
@@ -444,12 +584,12 @@ export default function SettingsView() {
                     value={profile.businessName}
                     onChange={(e) => setProfile({ ...profile, businessName: e.target.value })}
                     placeholder="Madhu Creations"
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                    className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1.5">
+                  <label className="block font-medium text-[#991b1b] mb-1">
                     Tagline / Business Category
                   </label>
                   <input
@@ -457,15 +597,15 @@ export default function SettingsView() {
                     value={profile.tagline}
                     onChange={(e) => setProfile({ ...profile, tagline: e.target.value })}
                     placeholder="Fashion & Apparel Superstore"
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                    className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1.5">
+                  <label className="block font-medium text-[#991b1b] mb-1">
                     <span className="inline-flex items-center gap-1.5">
-                      <Phone className="h-3.5 w-3.5 text-zinc-400" />
-                      Mobile Number <span className="text-rose-500">*</span>
+                      <Phone className="h-3.5 w-3.5 text-[#991b1b]" />
+                      Mobile Number <span className="text-[#991b1b]">*</span>
                     </span>
                   </label>
                   <input
@@ -474,14 +614,14 @@ export default function SettingsView() {
                     value={profile.mobile}
                     onChange={(e) => setProfile({ ...profile, mobile: e.target.value })}
                     placeholder="+91 9618123450"
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                    className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1.5">
+                  <label className="block font-medium text-[#991b1b] mb-1">
                     <span className="inline-flex items-center gap-1.5">
-                      <Mail className="h-3.5 w-3.5 text-zinc-400" />
+                      <Mail className="h-3.5 w-3.5 text-[#991b1b]" />
                       Email Address
                     </span>
                   </label>
@@ -490,12 +630,12 @@ export default function SettingsView() {
                     value={profile.email}
                     onChange={(e) => setProfile({ ...profile, email: e.target.value })}
                     placeholder="support@madhucreations.com"
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                    className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1.5">
+                  <label className="block font-medium text-[#991b1b] mb-1">
                     GST Number (GSTIN)
                   </label>
                   <input
@@ -503,14 +643,14 @@ export default function SettingsView() {
                     value={profile.gstNumber}
                     onChange={(e) => setProfile({ ...profile, gstNumber: e.target.value.toUpperCase() })}
                     placeholder="36ABCDE1234F1Z5"
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs font-mono uppercase text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                    className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-mono uppercase text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1.5">
+                  <label className="block font-medium text-[#991b1b] mb-1">
                     <span className="inline-flex items-center gap-1.5">
-                      <MapPin className="h-3.5 w-3.5 text-zinc-400" />
+                      <MapPin className="h-3.5 w-3.5 text-[#991b1b]" />
                       Street / Store Address
                     </span>
                   </label>
@@ -519,71 +659,77 @@ export default function SettingsView() {
                     value={profile.address}
                     onChange={(e) => setProfile({ ...profile, address: e.target.value })}
                     placeholder="Main Road, Retail Outlet"
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                    className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1.5">City</label>
+                  <label className="block font-medium text-[#991b1b] mb-1">City</label>
                   <input
                     type="text"
                     value={profile.city}
                     onChange={(e) => setProfile({ ...profile, city: e.target.value })}
                     placeholder="Secunderabad"
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                    className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1.5">State</label>
+                  <label className="block font-medium text-[#991b1b] mb-1">State</label>
                   <input
                     type="text"
                     value={profile.state}
                     onChange={(e) => setProfile({ ...profile, state: e.target.value })}
                     placeholder="Telangana"
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                    className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1.5">State Code</label>
+                  <label className="block font-medium text-[#991b1b] mb-1">State Code</label>
                   <input
                     type="text"
                     value={profile.stateCode}
                     onChange={(e) => setProfile({ ...profile, stateCode: e.target.value })}
                     placeholder="36"
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                    className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1.5">Pincode</label>
+                  <label className="block font-medium text-[#991b1b] mb-1">Pincode</label>
                   <input
                     type="text"
                     value={profile.pincode}
                     onChange={(e) => setProfile({ ...profile, pincode: e.target.value })}
                     placeholder="500003"
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                    className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
               </div>
             </div>
 
             {/* Bottom Save Bar */}
-            <div className="border-t border-zinc-100 bg-zinc-50/70 px-6 py-4 flex items-center justify-between">
-              <span className="text-[11px] text-zinc-500">
+            <div className="border-t border-[#cbd5e1] bg-[#f4f5f7] px-5 py-3 flex items-center justify-between">
+              <span className="text-[11px] text-[#475569]">
                 All receipts, invoices, and store headers update immediately after saving.
               </span>
               <button
                 type="submit"
-                disabled={savingTab === "profile" || !isEditable}
-                className="flex items-center gap-2 rounded-lg bg-[#107548] hover:bg-[#0d603a] px-5 py-2 text-xs font-semibold text-white shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
+                disabled={savingTab === "profile" || uploadingProfileLogo || !isEditable}
+                className="flex items-center gap-2 rounded-[3px] border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-5 py-1.5 text-xs font-medium text-white transition-colors disabled:opacity-50 cursor-pointer"
               >
-                {savingTab === "profile" ? (
+                {savingTab === "profile" || uploadingProfileLogo ? (
                   <RefreshCw className="h-3.5 w-3.5 animate-spin" />
                 ) : (
                   <Save className="h-3.5 w-3.5" />
                 )}
-                <span>{savingTab === "profile" ? "Saving..." : "Save"}</span>
+                <span>
+                  {uploadingProfileLogo
+                    ? "Uploading Logo..."
+                    : savingTab === "profile"
+                      ? "Saving..."
+                      : "Save"}
+                </span>
               </button>
             </div>
           </form>
@@ -591,37 +737,37 @@ export default function SettingsView() {
 
         {/* ================= TAB 2: THERMAL PRINTER ================= */}
         {activeTab === "thermal" && (
-          <form onSubmit={handleSaveThermal} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <form onSubmit={handleSaveThermal} className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             {/* Left 2 Columns: Configuration */}
-            <div className="lg:col-span-2 rounded-2xl border border-zinc-200 bg-white shadow-xs overflow-hidden flex flex-col justify-between">
+            <div className="lg:col-span-2 rounded-[3px] border border-[#cbd5e1] bg-white overflow-hidden flex flex-col justify-between">
               <div>
-                <div className="border-b border-zinc-100 px-6 py-4 bg-zinc-50/60 flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200/60">
+                <div className="border-b border-[#60acd6] px-5 py-2.5 bg-[#83c7ed] flex items-center gap-2.5">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-[3px] bg-white text-[#0f172a] border border-[#60acd6]">
                     <Printer className="h-4 w-4" />
                   </div>
                   <div>
-                    <h2 className="text-sm font-bold text-zinc-900">Thermal Printer Print Details</h2>
-                    <p className="text-xs text-zinc-500">
+                    <h2 className="text-sm font-medium text-[#0f172a]">Thermal Printer Print Details</h2>
+                    <p className="text-[11px] text-[#0f172a]/75">
                       Select which business & bill details appear on thermal POS receipts
                     </p>
                   </div>
                 </div>
 
-                <div className="p-6 space-y-6 text-xs">
+                <div className="p-5 space-y-5 text-xs">
                   {/* Hardware Paper & Cutter */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1.5">Paper Roll Width</label>
+                      <label className="block font-medium text-[#991b1b] mb-1.5">Paper Roll Width</label>
                       <div className="flex gap-2">
                         {(["80mm", "58mm"] as PaperWidth[]).map((width) => (
                           <button
                             key={width}
                             type="button"
                             onClick={() => setThermal({ ...thermal, paperWidth: width })}
-                            className={`flex-1 rounded-lg border py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                            className={`flex-1 rounded-[3px] border py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                               thermal.paperWidth === width
-                                ? "border-emerald-500 bg-emerald-50 text-emerald-700"
-                                : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
+                                ? "border-[#99d8b5] bg-[#ddf7ec] text-[#0e6b4c]"
+                                : "border-[#cbd5e1] bg-[#f8fafc] text-[#334155] hover:bg-[#eef7fc]"
                             }`}
                           >
                             {width === "80mm" ? "80mm (Standard)" : "58mm (Compact)"}
@@ -631,7 +777,7 @@ export default function SettingsView() {
                     </div>
 
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1.5">Auto-Cutter Action</label>
+                      <label className="block font-medium text-[#991b1b] mb-1.5">Auto-Cutter Action</label>
                       <SearchableDropdown
                         value={thermal.autoCutter}
                         onChange={(val) =>
@@ -647,12 +793,12 @@ export default function SettingsView() {
                     </div>
                   </div>
 
-                  {/* Thermal Receipt Logo (Choose -> Upload to ImageKit & Save URL on Save) */}
-                  <div className="rounded-xl border border-zinc-200 bg-zinc-50/60 p-4 space-y-3">
+                  {/* Thermal Receipt Logo */}
+                  <div className="rounded-[3px] border border-[#cbd5e1] bg-[#f8fafc] p-4 space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <div>
-                        <label className="block font-semibold text-zinc-800">Receipt Logo</label>
-                        <p className="text-[11px] text-zinc-500">
+                        <label className="block font-medium text-[#991b1b]">Receipt Logo</label>
+                        <p className="text-[11px] text-[#475569]">
                           Choose a logo image to preview; it uploads to ImageKit when you click Save.
                         </p>
                       </div>
@@ -661,7 +807,7 @@ export default function SettingsView() {
                           type="button"
                           onClick={handleRemoveLogo}
                           disabled={!isEditable}
-                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-100 transition-colors cursor-pointer disabled:opacity-50"
+                          className="inline-flex items-center gap-1 rounded-[3px] border border-[#e2b4b4] bg-[#f6dfe1] px-2.5 py-1 text-[11px] font-medium text-[#8b1e2b] hover:bg-[#f0cdd0] transition-colors cursor-pointer disabled:opacity-50"
                         >
                           <Trash2 className="h-3 w-3" />
                           <span>Remove</span>
@@ -670,7 +816,7 @@ export default function SettingsView() {
                     </div>
 
                     <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                      <div className="flex h-16 w-28 shrink-0 items-center justify-center rounded-lg border border-dashed border-zinc-300 bg-white p-1.5 overflow-hidden">
+                      <div className="flex h-16 w-28 shrink-0 items-center justify-center rounded-[3px] border border-dashed border-[#cbd5e1] bg-white p-1.5 overflow-hidden">
                         {logoPreviewUrl || thermal.logoUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
@@ -679,7 +825,7 @@ export default function SettingsView() {
                             className="max-h-full max-w-full object-contain"
                           />
                         ) : (
-                          <div className="flex flex-col items-center text-zinc-400">
+                          <div className="flex flex-col items-center text-[#64748b]">
                             <ImageIcon className="h-5 w-5" />
                             <span className="text-[9px] mt-0.5">No Logo</span>
                           </div>
@@ -699,25 +845,25 @@ export default function SettingsView() {
                             type="button"
                             onClick={() => logoInputRef.current?.click()}
                             disabled={!isEditable}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 transition-colors cursor-pointer disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 rounded-[3px] border border-[#99d8b5] bg-[#eefcf3] px-3 py-1.5 text-xs font-medium text-[#157444] hover:bg-[#ddf7ec] transition-colors cursor-pointer disabled:opacity-50"
                           >
-                            <Upload className="h-3.5 w-3.5 text-emerald-600" />
+                            <Upload className="h-3.5 w-3.5 text-[#157444]" />
                             <span>{logoPreviewUrl || thermal.logoUrl ? "Change Logo" : "Choose Logo"}</span>
                           </button>
 
                           {pendingLogoFile && (
-                            <span className="inline-flex items-center rounded-full bg-amber-100 border border-amber-200 px-2.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                            <span className="inline-flex items-center rounded-[3px] bg-[#fcf3cf] border border-[#e7ce7e] px-2.5 py-0.5 text-[10px] font-medium text-[#78350f]">
                               Selected: {pendingLogoFile.name} (Click Save to upload)
                             </span>
                           )}
                           {!pendingLogoFile && thermal.logoUrl && (
-                            <span className="inline-flex items-center rounded-full bg-emerald-100 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-800">
+                            <span className="inline-flex items-center rounded-[3px] bg-[#ddf7ec] border border-[#99d8b5] px-2.5 py-0.5 text-[10px] font-medium text-[#0e6b4c]">
                               Saved in ImageKit
                             </span>
                           )}
                         </div>
                         {thermal.logoUrl && !pendingLogoFile && (
-                          <p className="text-[10px] font-mono text-zinc-500 truncate" title={thermal.logoUrl}>
+                          <p className="text-[10px] font-mono text-[#475569] truncate" title={thermal.logoUrl}>
                             {thermal.logoUrl}
                           </p>
                         )}
@@ -727,7 +873,7 @@ export default function SettingsView() {
 
                   {/* Custom Receipt Header Title */}
                   <div>
-                    <label className="block font-semibold text-zinc-700 mb-1.5">
+                    <label className="block font-medium text-[#991b1b] mb-1">
                       Receipt Header Title (Optional Override)
                     </label>
                     <input
@@ -735,13 +881,13 @@ export default function SettingsView() {
                       value={thermal.headerTitle}
                       onChange={(e) => setThermal({ ...thermal, headerTitle: e.target.value })}
                       placeholder={`Leave blank to use "${profile.businessName || "Madhu Creations"}"`}
-                      className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                      className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                     />
                   </div>
 
                   {/* Selectable Fields on Thermal Receipt */}
                   <div>
-                    <label className="block font-semibold text-zinc-700 mb-2">
+                    <label className="block font-medium text-[#991b1b] mb-2">
                       Select Details to Include on Thermal Print
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -762,10 +908,10 @@ export default function SettingsView() {
                         return (
                           <label
                             key={item.key}
-                            className={`flex items-center justify-between rounded-lg border px-3 py-2 cursor-pointer transition-colors ${
+                            className={`flex items-center justify-between rounded-[3px] border px-3 py-2 cursor-pointer transition-colors ${
                               checked
-                                ? "border-emerald-300 bg-emerald-50/40 text-zinc-900"
-                                : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
+                                ? "border-[#99d8b5] bg-[#ddf7ec] text-[#0e6b4c]"
+                                : "border-[#cbd5e1] bg-white text-[#334155] hover:bg-[#eef7fc]"
                             }`}
                           >
                             <span className="font-medium">{item.label}</span>
@@ -775,7 +921,7 @@ export default function SettingsView() {
                               onChange={(e) =>
                                 setThermal({ ...thermal, [item.key]: e.target.checked })
                               }
-                              className="h-4 w-4 accent-emerald-600 rounded cursor-pointer"
+                              className="h-4 w-4 accent-[#15803d] rounded-[3px] cursor-pointer"
                             />
                           </label>
                         );
@@ -784,10 +930,10 @@ export default function SettingsView() {
                   </div>
 
                   {/* Auto-print toggle */}
-                  <label className="flex items-center justify-between rounded-lg border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 cursor-pointer">
+                  <label className="flex items-center justify-between rounded-[3px] border border-[#cbd5e1] bg-[#f8fafc] px-3.5 py-2.5 cursor-pointer">
                     <div>
-                      <div className="font-semibold text-zinc-800">Auto-print thermal receipt on POS bill settle</div>
-                      <div className="text-[11px] text-zinc-500">
+                      <div className="font-medium text-[#0f172a]">Auto-print thermal receipt on POS bill settle</div>
+                      <div className="text-[11px] text-[#475569]">
                         Automatically sends ESC/POS receipt to connected printer when settling a bill
                       </div>
                     </div>
@@ -795,56 +941,56 @@ export default function SettingsView() {
                       type="checkbox"
                       checked={thermal.autoPrintOnSettle}
                       onChange={(e) => setThermal({ ...thermal, autoPrintOnSettle: e.target.checked })}
-                      className="h-4 w-4 accent-emerald-600 rounded cursor-pointer"
+                      className="h-4 w-4 accent-[#15803d] rounded-[3px] cursor-pointer"
                     />
                   </label>
 
                   {/* Footer Copy */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1.5">Footer Greeting</label>
+                      <label className="block font-medium text-[#991b1b] mb-1">Footer Greeting</label>
                       <input
                         type="text"
                         value={thermal.footerGreeting}
                         onChange={(e) => setThermal({ ...thermal, footerGreeting: e.target.value })}
                         placeholder="THANK YOU FOR YOUR VISIT!"
-                        className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                        className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1.5">Terminal Footer Tag</label>
+                      <label className="block font-medium text-[#991b1b] mb-1">Terminal Footer Tag</label>
                       <input
                         type="text"
                         value={thermal.terminalTag}
                         onChange={(e) => setThermal({ ...thermal, terminalTag: e.target.value })}
                         placeholder="*** MADHU CREATIONS POS ***"
-                        className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                        className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-zinc-700 mb-1.5">Exchange / Return Policy Note</label>
+                    <label className="block font-medium text-[#991b1b] mb-1">Exchange / Return Policy Note</label>
                     <input
                       type="text"
                       value={thermal.returnPolicy}
                       onChange={(e) => setThermal({ ...thermal, returnPolicy: e.target.value })}
                       placeholder="Goods once sold can be exchanged within 7 days with original receipt."
-                      className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                      className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                     />
                   </div>
                 </div>
               </div>
 
               {/* Bottom Save Bar */}
-              <div className="border-t border-zinc-100 bg-zinc-50/70 px-6 py-4 flex items-center justify-between">
-                <span className="text-[11px] text-zinc-500">
+              <div className="border-t border-[#cbd5e1] bg-[#f4f5f7] px-5 py-3 flex items-center justify-between">
+                <span className="text-[11px] text-[#475569]">
                   Applies to WebUSB, Web Bluetooth, and browser thermal prints.
                 </span>
                 <button
                   type="submit"
                   disabled={savingTab === "thermal" || !isEditable}
-                  className="flex items-center gap-2 rounded-lg bg-[#107548] hover:bg-[#0d603a] px-5 py-2 text-xs font-semibold text-white shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
+                  className="flex items-center gap-2 rounded-[3px] border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-5 py-1.5 text-xs font-medium text-white transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   {savingTab === "thermal" ? (
                     <RefreshCw className="h-3.5 w-3.5 animate-spin" />
@@ -863,19 +1009,20 @@ export default function SettingsView() {
             </div>
 
             {/* Right Column: Live Thermal Print Preview */}
-            <div className="rounded-2xl border border-zinc-200 bg-white shadow-xs p-5 h-fit">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-zinc-800">
-                  <Receipt className="h-4 w-4 text-emerald-600" />
+            <div className="rounded-[3px] border border-[#cbd5e1] bg-white overflow-hidden h-fit">
+              <div className="flex items-center justify-between border-b border-[#60acd6] bg-[#83c7ed] px-4 py-2.5">
+                <div className="flex items-center gap-1.5 text-xs font-medium text-[#0f172a]">
+                  <Receipt className="h-4 w-4 text-[#0f172a]" />
                   <span>Live Thermal Print Preview</span>
                 </div>
-                <span className="rounded bg-zinc-100 px-2 py-0.5 text-[10px] font-mono text-zinc-600">
+                <span className="rounded-[3px] border border-[#60acd6] bg-white px-2 py-0.5 text-[10px] font-mono text-[#0f172a]">
                   {thermal.paperWidth}
                 </span>
               </div>
+              <div className="p-5">
 
               <div
-                className={`mx-auto rounded-lg border border-dashed border-zinc-300 bg-zinc-50/80 p-4 font-mono text-[10px] text-zinc-800 leading-relaxed ${
+                className={`mx-auto rounded-[3px] border border-dashed border-[#cbd5e1] bg-[#f8fafc] p-4 font-mono text-[10px] text-zinc-800 leading-relaxed ${
                   thermal.paperWidth === "58mm" ? "max-w-[230px]" : "max-w-[300px]"
                 }`}
               >
@@ -963,6 +1110,7 @@ export default function SettingsView() {
                   <div className="text-[8px] text-zinc-500 pt-0.5">{thermal.terminalTag}</div>
                 </div>
               </div>
+              </div>
             </div>
           </form>
         )}
@@ -971,100 +1119,100 @@ export default function SettingsView() {
         {activeTab === "invoice" && (
           <form
             onSubmit={handleSaveInvoice}
-            className="rounded-2xl border border-zinc-200 bg-white shadow-xs overflow-hidden"
+            className="rounded-[3px] border border-[#cbd5e1] bg-white overflow-hidden"
           >
-            <div className="border-b border-zinc-100 px-6 py-4 bg-zinc-50/60 flex items-center justify-between">
+            <div className="border-b border-[#60acd6] px-5 py-2.5 bg-[#83c7ed] flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200/60">
+                <div className="flex h-8 w-8 items-center justify-center rounded-[3px] bg-white text-[#0f172a] border border-[#60acd6]">
                   <FileText className="h-4 w-4" />
                 </div>
                 <div>
-                  <h2 className="text-sm font-bold text-zinc-900">A4 Invoice Configuration</h2>
-                  <p className="text-xs text-zinc-500">
+                  <h2 className="text-sm font-medium text-[#0f172a]">A4 Invoice Configuration</h2>
+                  <p className="text-[11px] text-[#0f172a]/75">
                     Customize numbering prefix, GST labels, bank details, display blocks, and terms on A4 invoices
                   </p>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-[10px] font-mono font-semibold text-zinc-700">
-                <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+              <span className="inline-flex items-center gap-1 rounded-[3px] bg-white border border-[#60acd6] px-2.5 py-0.5 text-[10px] font-mono font-medium text-[#0f172a]">
+                <CheckCircle2 className="h-3 w-3 text-[#15803d]" />
                 A4 Portrait
               </span>
             </div>
 
-            <div className="p-6 space-y-6 text-xs">
+            <div className="p-5 space-y-5 text-xs">
               {/* General Invoice Fields */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1.5">Invoice Heading</label>
+                  <label className="block font-medium text-[#991b1b] mb-1">Invoice Heading</label>
                   <input
                     type="text"
                     value={invoice.invoiceHeading}
                     onChange={(e) => setInvoice({ ...invoice, invoiceHeading: e.target.value })}
                     placeholder="TAX INVOICE"
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs font-semibold text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                    className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-medium text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1.5">Bill / Invoice Prefix</label>
+                  <label className="block font-medium text-[#991b1b] mb-1">Bill / Invoice Prefix</label>
                   <input
                     type="text"
                     value={invoice.invoicePrefix}
                     onChange={(e) => setInvoice({ ...invoice, invoicePrefix: e.target.value })}
                     placeholder="MC-"
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                    className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1.5">GST Breakdown Label</label>
+                  <label className="block font-medium text-[#991b1b] mb-1">GST Breakdown Label</label>
                   <input
                     type="text"
                     value={invoice.gstLabel}
                     onChange={(e) => setInvoice({ ...invoice, gstLabel: e.target.value })}
                     placeholder="GST (CGST 9% + SGST 9%)"
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                    className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1.5">Invoice Subtitle</label>
+                  <label className="block font-medium text-[#991b1b] mb-1">Invoice Subtitle</label>
                   <input
                     type="text"
                     value={invoice.subtitle}
                     onChange={(e) => setInvoice({ ...invoice, subtitle: e.target.value })}
                     placeholder="Premium Retail Solutions & Fashion Hub"
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                    className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1.5">Default Store Label</label>
+                  <label className="block font-medium text-[#991b1b] mb-1">Default Store Label</label>
                   <input
                     type="text"
                     value={invoice.defaultStoreLabel}
                     onChange={(e) => setInvoice({ ...invoice, defaultStoreLabel: e.target.value })}
                     placeholder="Main Branch"
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                    className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1.5">Terminal / Counter Name</label>
+                  <label className="block font-medium text-[#991b1b] mb-1">Terminal / Counter Name</label>
                   <input
                     type="text"
                     value={invoice.terminalName}
                     onChange={(e) => setInvoice({ ...invoice, terminalName: e.target.value })}
                     placeholder="Counter #01"
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                    className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
               </div>
 
               {/* Invoice Section Visibility Toggles */}
               <div>
-                <label className="block font-semibold text-zinc-700 mb-2">
-                  Invoice Sections & Columns to Display
+                <label className="block font-medium text-[#991b1b] mb-2">
+                  Invoice Sections &amp; Columns to Display
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   {[
@@ -1082,10 +1230,10 @@ export default function SettingsView() {
                     return (
                       <label
                         key={item.key}
-                        className={`flex items-center justify-between rounded-lg border px-3 py-2 cursor-pointer transition-colors ${
+                        className={`flex items-center justify-between rounded-[3px] border px-3 py-2 cursor-pointer transition-colors ${
                           checked
-                            ? "border-emerald-300 bg-emerald-50/40 text-zinc-900"
-                            : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
+                            ? "border-[#99d8b5] bg-[#ddf7ec] text-[#0e6b4c]"
+                            : "border-[#cbd5e1] bg-white text-[#334155] hover:bg-[#eef7fc]"
                         }`}
                       >
                         <span className="font-medium">{item.label}</span>
@@ -1095,7 +1243,7 @@ export default function SettingsView() {
                           onChange={(e) =>
                             setInvoice({ ...invoice, [item.key]: e.target.checked })
                           }
-                          className="h-4 w-4 accent-emerald-600 rounded cursor-pointer"
+                          className="h-4 w-4 accent-[#15803d] rounded-[3px] cursor-pointer"
                         />
                       </label>
                     );
@@ -1104,49 +1252,49 @@ export default function SettingsView() {
               </div>
 
               {/* Bank & UPI Details */}
-              <div className="rounded-xl border border-zinc-200 bg-zinc-50/60 p-4 space-y-3">
-                <div className="font-semibold text-zinc-800">
-                  Bank & UPI Details (shown when &ldquo;Bank &amp; UPI Payment Details&rdquo; is enabled)
+              <div className="rounded-[3px] border border-[#cbd5e1] bg-[#f8fafc] p-4 space-y-3">
+                <div className="font-medium text-[#0f172a]">
+                  Bank &amp; UPI Details (shown when &ldquo;Bank &amp; UPI Payment Details&rdquo; is enabled)
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                   <div>
-                    <label className="block text-[11px] font-medium text-zinc-600 mb-1">Bank Name</label>
+                    <label className="block text-[11px] font-medium text-[#991b1b] mb-1">Bank Name</label>
                     <input
                       type="text"
                       value={invoice.bankName}
                       onChange={(e) => setInvoice({ ...invoice, bankName: e.target.value })}
                       placeholder="HDFC Bank"
-                      className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                      className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-zinc-600 mb-1">Account Number</label>
+                    <label className="block text-[11px] font-medium text-[#991b1b] mb-1">Account Number</label>
                     <input
                       type="text"
                       value={invoice.accountNumber}
                       onChange={(e) => setInvoice({ ...invoice, accountNumber: e.target.value })}
                       placeholder="50200012345678"
-                      className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                      className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-zinc-600 mb-1">IFSC Code</label>
+                    <label className="block text-[11px] font-medium text-[#991b1b] mb-1">IFSC Code</label>
                     <input
                       type="text"
                       value={invoice.ifscCode}
                       onChange={(e) => setInvoice({ ...invoice, ifscCode: e.target.value.toUpperCase() })}
                       placeholder="HDFC0001234"
-                      className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-mono uppercase text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                      className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-mono uppercase text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-zinc-600 mb-1">Merchant UPI ID</label>
+                    <label className="block text-[11px] font-medium text-[#991b1b] mb-1">Merchant UPI ID</label>
                     <input
                       type="text"
                       value={invoice.upiId}
                       onChange={(e) => setInvoice({ ...invoice, upiId: e.target.value })}
                       placeholder="madhucreations@okhdfcbank"
-                      className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                      className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                     />
                   </div>
                 </div>
@@ -1155,26 +1303,26 @@ export default function SettingsView() {
               {/* Signatory & Terms */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="md:col-span-2">
-                  <label className="block font-semibold text-zinc-700 mb-1.5">
+                  <label className="block font-medium text-[#991b1b] mb-1">
                     Terms &amp; Conditions (one per line)
                   </label>
                   <textarea
                     rows={4}
                     value={invoice.termsAndConditions}
                     onChange={(e) => setInvoice({ ...invoice, termsAndConditions: e.target.value })}
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                    className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-2 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1.5">Signatory Label</label>
+                  <label className="block font-medium text-[#991b1b] mb-1">Signatory Label</label>
                   <input
                     type="text"
                     value={invoice.signatoryLabel}
                     onChange={(e) => setInvoice({ ...invoice, signatoryLabel: e.target.value })}
                     placeholder="Authorized Signatory"
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                    className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
-                  <p className="text-[11px] text-zinc-400 mt-1.5">
+                  <p className="text-[11px] text-[#475569] mt-1.5">
                     Displayed below the signature line at the bottom right of printed A4 invoices.
                   </p>
                 </div>
@@ -1182,14 +1330,14 @@ export default function SettingsView() {
             </div>
 
             {/* Bottom Save Bar */}
-            <div className="border-t border-zinc-100 bg-zinc-50/70 px-6 py-4 flex items-center justify-between">
-              <span className="text-[11px] text-zinc-500">
+            <div className="border-t border-[#cbd5e1] bg-[#f4f5f7] px-5 py-3 flex items-center justify-between">
+              <span className="text-[11px] text-[#475569]">
                 Changes immediately apply to all future A4 invoice prints &amp; bill numbers.
               </span>
               <button
                 type="submit"
                 disabled={savingTab === "invoice" || !isEditable}
-                className="flex items-center gap-2 rounded-lg bg-[#107548] hover:bg-[#0d603a] px-5 py-2 text-xs font-semibold text-white shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
+                className="flex items-center gap-2 rounded-[3px] border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-5 py-1.5 text-xs font-medium text-white transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {savingTab === "invoice" ? (
                   <RefreshCw className="h-3.5 w-3.5 animate-spin" />
@@ -1206,29 +1354,107 @@ export default function SettingsView() {
         {activeTab === "email" && isAdmin && (
           <form
             onSubmit={handleSaveEmailConfig}
-            className="rounded-2xl border border-zinc-200 bg-white shadow-xs overflow-hidden"
+            className="rounded-[3px] border border-[#cbd5e1] bg-white overflow-hidden"
           >
-            <div className="border-b border-zinc-100 px-6 py-4 bg-zinc-50/60 flex items-center justify-between">
+            <div className="border-b border-[#60acd6] px-5 py-2.5 bg-[#83c7ed] flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200/60">
+                <div className="flex h-8 w-8 items-center justify-center rounded-[3px] bg-white text-[#0f172a] border border-[#60acd6]">
                   <KeyRound className="h-4 w-4" />
                 </div>
                 <div>
-                  <h2 className="text-sm font-bold text-zinc-900">Admin OTP &amp; Nodemailer SMTP</h2>
-                  <p className="text-xs text-zinc-500">
+                  <h2 className="text-sm font-medium text-[#0f172a]">Admin OTP &amp; Nodemailer SMTP</h2>
+                  <p className="text-[11px] text-[#0f172a]/75">
                     Used when Staff select a past or future billing date in POS Terminal
                   </p>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+              <span className="inline-flex items-center gap-1 rounded-[3px] bg-[#e6e8fa] border border-[#c7cbe8] px-2.5 py-0.5 text-[11px] font-medium text-[#312e81]">
                 Super Admin Only
               </span>
             </div>
 
-            <div className="p-6 space-y-4 text-xs">
+            <div className="p-5 space-y-4 text-xs">
+              {/* Business Header Logo */}
+              <div className="rounded-[3px] border border-[#cbd5e1] bg-[#f8fafc] p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <label className="block font-medium text-[#991b1b]">Business Header Logo</label>
+                    <p className="text-[11px] text-[#475569]">
+                      Choose a logo image to display in the top-left header. Uploads to ImageKit when you click Save.
+                    </p>
+                  </div>
+                  {(profileLogoPreviewUrl || profile.logoUrl) && (
+                    <button
+                      type="button"
+                      onClick={handleRemoveProfileLogo}
+                      disabled={!isEditable}
+                      className="inline-flex items-center gap-1 rounded-[3px] border border-[#e2b4b4] bg-[#f6dfe1] px-2.5 py-1 text-[11px] font-medium text-[#8b1e2b] hover:bg-[#f0cdd0] transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      <span>Remove</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                  <div className="flex h-16 w-28 shrink-0 items-center justify-center rounded-[3px] border border-dashed border-[#cbd5e1] bg-white p-1.5 overflow-hidden">
+                    {profileLogoPreviewUrl || profile.logoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={profileLogoPreviewUrl || profile.logoUrl}
+                        alt="Business header logo"
+                        className="max-h-full max-w-full object-contain"
+                      />
+                    ) : (
+                      <div className="flex flex-col items-center text-[#64748b]">
+                        <ImageIcon className="h-5 w-5" />
+                        <span className="text-[9px] mt-0.5">No Logo</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex-1 min-w-0 space-y-1.5">
+                    <input
+                      ref={profileLogoInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleProfileLogoFileChange}
+                      className="hidden"
+                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => profileLogoInputRef.current?.click()}
+                        disabled={!isEditable}
+                        className="inline-flex items-center gap-1.5 rounded-[3px] border border-[#99d8b5] bg-[#eefcf3] px-3 py-1.5 text-xs font-medium text-[#157444] hover:bg-[#ddf7ec] transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        <Upload className="h-3.5 w-3.5 text-[#157444]" />
+                        <span>{profileLogoPreviewUrl || profile.logoUrl ? "Change Logo" : "Choose Logo"}</span>
+                      </button>
+
+                      {pendingProfileLogoFile && (
+                        <span className="inline-flex items-center rounded-[3px] bg-[#fcf3cf] border border-[#e7ce7e] px-2.5 py-0.5 text-[10px] font-medium text-[#78350f]">
+                          Selected: {pendingProfileLogoFile.name} (Click Save to upload)
+                        </span>
+                      )}
+                      {!pendingProfileLogoFile && profile.logoUrl && (
+                        <span className="inline-flex items-center rounded-[3px] bg-[#ddf7ec] border border-[#99d8b5] px-2.5 py-0.5 text-[10px] font-medium text-[#0e6b4c]">
+                          Saved in ImageKit
+                        </span>
+                      )}
+                    </div>
+                    {profile.logoUrl && !pendingProfileLogoFile && (
+                      <p className="text-[10px] font-mono text-[#475569] truncate" title={profile.logoUrl}>
+                        {profile.logoUrl}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1.5">
+                  <label className="block font-medium text-[#991b1b] mb-1">
                     Admin OTP Email Address *
                   </label>
                   <input
@@ -1237,15 +1463,15 @@ export default function SettingsView() {
                     value={emailConfig.adminEmail}
                     onChange={(e) => setEmailConfig({ ...emailConfig, adminEmail: e.target.value })}
                     placeholder="admin@yourdomain.com"
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                    className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
-                  <p className="text-[11px] text-zinc-400 mt-1">
+                  <p className="text-[11px] text-[#475569] mt-1">
                     OTP codes for past/future POS billing dates are sent to this email.
                   </p>
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1.5">
+                  <label className="block font-medium text-[#991b1b] mb-1">
                     SMTP Host
                   </label>
                   <input
@@ -1253,12 +1479,12 @@ export default function SettingsView() {
                     value={emailConfig.smtpHost}
                     onChange={(e) => setEmailConfig({ ...emailConfig, smtpHost: e.target.value })}
                     placeholder="smtp.gmail.com"
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                    className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1.5">
+                  <label className="block font-medium text-[#991b1b] mb-1">
                     SMTP Port &amp; SSL
                   </label>
                   <div className="flex items-center gap-3">
@@ -1268,16 +1494,16 @@ export default function SettingsView() {
                       onChange={(e) =>
                         setEmailConfig({ ...emailConfig, smtpPort: parseInt(e.target.value, 10) || 465 })
                       }
-                      className="w-28 rounded-lg border border-zinc-300 px-3 py-2 text-xs font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                      className="w-28 rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                     />
-                    <label className="flex items-center gap-1.5 text-xs text-zinc-700 cursor-pointer">
+                    <label className="flex items-center gap-1.5 text-xs text-[#334155] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={emailConfig.smtpSecure}
                         onChange={(e) =>
                           setEmailConfig({ ...emailConfig, smtpSecure: e.target.checked })
                         }
-                        className="h-3.5 w-3.5 rounded border-zinc-300 text-emerald-600"
+                        className="h-3.5 w-3.5 accent-[#15803d] rounded-[3px] border-[#cbd5e1]"
                       />
                       <span>Use SSL/TLS (port 465)</span>
                     </label>
@@ -1285,7 +1511,7 @@ export default function SettingsView() {
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1.5">
+                  <label className="block font-medium text-[#991b1b] mb-1">
                     SMTP User (Sender Email) *
                   </label>
                   <input
@@ -1293,12 +1519,12 @@ export default function SettingsView() {
                     value={emailConfig.smtpUser}
                     onChange={(e) => setEmailConfig({ ...emailConfig, smtpUser: e.target.value })}
                     placeholder="yourgmail@gmail.com"
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                    className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1.5">
+                  <label className="block font-medium text-[#991b1b] mb-1">
                     SMTP Password / App Password *
                   </label>
                   <input
@@ -1306,12 +1532,12 @@ export default function SettingsView() {
                     value={emailConfig.smtpPass}
                     onChange={(e) => setEmailConfig({ ...emailConfig, smtpPass: e.target.value })}
                     placeholder="16-char Google App Password"
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                    className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1.5">
+                  <label className="block font-medium text-[#991b1b] mb-1">
                     From Display Header (Optional)
                   </label>
                   <input
@@ -1319,21 +1545,21 @@ export default function SettingsView() {
                     value={emailConfig.smtpFrom}
                     onChange={(e) => setEmailConfig({ ...emailConfig, smtpFrom: e.target.value })}
                     placeholder='"Madhu Creations" <yourgmail@gmail.com>'
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                    className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
               </div>
             </div>
 
-            <div className="border-t border-zinc-100 bg-zinc-50/70 px-6 py-4 flex items-center justify-between">
-              <span className="text-[11px] text-zinc-500">
+            <div className="border-t border-[#cbd5e1] bg-[#f4f5f7] px-5 py-3 flex items-center justify-between">
+              <span className="text-[11px] text-[#475569]">
                 Or configure <code>SMTP_HOST</code>, <code>SMTP_USER</code>, <code>SMTP_PASS</code>, and{" "}
                 <code>ADMIN_OTP_EMAIL</code> in <code>.env</code>.
               </span>
               <button
                 type="submit"
                 disabled={savingTab === "email"}
-                className="flex items-center gap-2 rounded-lg bg-[#107548] hover:bg-[#0d603a] px-5 py-2 text-xs font-semibold text-white shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
+                className="flex items-center gap-2 rounded-[3px] border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-5 py-1.5 text-xs font-medium text-white transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {savingTab === "email" ? (
                   <RefreshCw className="h-3.5 w-3.5 animate-spin" />

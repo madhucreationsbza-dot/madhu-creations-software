@@ -213,12 +213,12 @@ export default function SearchableDropdown({
           <div
             ref={menuRef}
             style={menuStyle}
-            className={`rounded-xl border border-zinc-200 bg-white shadow-2xl ring-1 ring-black/5 overflow-hidden font-sans ${dropdownClassName}`}
+            className={`rounded-[3px] border border-[#cbd5e1] bg-white shadow-lg overflow-hidden font-sans ${dropdownClassName}`}
           >
             {/* Sticky Search Bar */}
-            <div className="p-2 border-b border-zinc-100 bg-zinc-50/80">
+            <div className="p-2 border-b border-[#e2e8f0] bg-[#f8fafc]">
               <div className="relative">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#64748b]" />
                 <input
                   ref={searchInputRef}
                   type="text"
@@ -253,7 +253,7 @@ export default function SearchableDropdown({
                       }
                     }
                   }}
-                  className="w-full rounded-lg border border-zinc-200 bg-white pl-8 pr-7 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-[#107548] focus:outline-hidden focus:ring-1 focus:ring-emerald-500/20"
+                  className="w-full rounded-[3px] border border-[#cbd5e1] bg-white pl-8 pr-7 py-1.5 text-xs text-[#0f172a] placeholder:text-[#94a3b8] focus:border-[#0284c7] focus:outline-hidden"
                 />
                 {searchQuery && (
                   <button
@@ -278,7 +278,7 @@ export default function SearchableDropdown({
                 <button
                   type="button"
                   onClick={() => selectValue(searchQuery.trim())}
-                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-[#107548] bg-emerald-50/70 hover:bg-emerald-50 transition-colors cursor-pointer"
+                  className="flex w-full items-center gap-2 rounded-[3px] px-2.5 py-1.5 text-left text-xs font-medium text-[#157444] bg-[#eefcf3] hover:bg-[#ddf7ec] transition-colors cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">Use &ldquo;{searchQuery.trim()}&rdquo;</span>
@@ -287,7 +287,7 @@ export default function SearchableDropdown({
 
               {filteredOptions.length === 0 ? (
                 !showCustomCreate && (
-                  <div className="py-5 text-center text-xs text-zinc-400">
+                  <div className="py-5 text-center text-xs text-[#64748b]">
                     No matching options
                   </div>
                 )
@@ -304,27 +304,27 @@ export default function SearchableDropdown({
                       onClick={() => {
                         if (!opt.disabled) selectValue(opt.value);
                       }}
-                      className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs transition-colors ${
+                      className={`flex w-full items-center justify-between rounded-[3px] px-2.5 py-1.5 text-left text-xs transition-colors ${
                         opt.disabled
                           ? "opacity-45 cursor-not-allowed text-zinc-400"
                           : isSelected
-                            ? "bg-emerald-50 text-[#107548] font-semibold cursor-pointer"
+                            ? "bg-[#ddf1fb] text-[#0f172a] font-medium cursor-pointer"
                             : isHighlighted
-                              ? "bg-zinc-100/80 text-zinc-900 cursor-pointer"
-                              : "text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900 cursor-pointer"
+                              ? "bg-[#eef7fc] text-[#0f172a] cursor-pointer"
+                              : "text-[#334155] hover:bg-[#f8fafc] hover:text-[#0f172a] cursor-pointer"
                       }`}
                     >
                       <div className="flex flex-col truncate pr-2">
                         <span className="truncate">{opt.label}</span>
                         {opt.sublabel && (
-                          <span className="text-[10px] text-zinc-400 font-normal truncate">
+                          <span className="text-[10px] text-[#64748b] font-normal truncate">
                             {opt.sublabel}
                           </span>
                         )}
                       </div>
 
                       {isSelected && (
-                        <Check className="h-3.5 w-3.5 text-[#107548] shrink-0 ml-1" />
+                        <Check className="h-3.5 w-3.5 text-[#15803d] shrink-0 ml-1" />
                       )}
                     </button>
                   );
@@ -355,21 +355,21 @@ export default function SearchableDropdown({
           }
           onTriggerKeyDown?.(e);
         }}
-        className={`flex w-full items-center justify-between rounded-lg border border-zinc-200 bg-white ${sizeClasses} text-left transition-all ${
+        className={`flex w-full items-center justify-between rounded-[3px] border border-[#cbd5e1] bg-white ${sizeClasses} text-left transition-all ${
           disabled
-            ? "opacity-50 cursor-not-allowed bg-zinc-50"
-            : "hover:border-zinc-300 cursor-pointer"
-        } ${isOpen ? "border-[#107548] ring-2 ring-emerald-500/15" : ""} ${triggerClassName}`}
+            ? "opacity-50 cursor-not-allowed bg-[#f8fafc]"
+            : "hover:border-[#94a3b8] cursor-pointer"
+        } ${isOpen ? "border-[#0284c7]" : ""} ${triggerClassName}`}
       >
         <span
           className={`truncate pr-2 ${
-            hasDisplayValue ? "text-zinc-900 font-medium" : "text-zinc-400"
+            hasDisplayValue ? "text-[#0f172a] font-medium" : "text-[#94a3b8]"
           }`}
         >
           {displayLabel}
         </span>
 
-        <div className="flex items-center gap-1 shrink-0 text-zinc-400">
+        <div className="flex items-center gap-1 shrink-0 text-[#64748b]">
           {allowClear && hasDisplayValue && value !== "" && !disabled && (
             <span
               role="button"
@@ -378,7 +378,7 @@ export default function SearchableDropdown({
                 e.stopPropagation();
                 onChange("");
               }}
-              className="p-0.5 hover:text-zinc-700 cursor-pointer rounded"
+              className="p-0.5 hover:text-[#0f172a] cursor-pointer rounded"
               title="Clear selection"
             >
               <X className="h-3 w-3" />
@@ -386,7 +386,7 @@ export default function SearchableDropdown({
           )}
           <ChevronDown
             className={`h-3.5 w-3.5 transition-transform duration-150 ${
-              isOpen ? "rotate-180 text-[#107548]" : ""
+              isOpen ? "rotate-180 text-[#b85418]" : ""
             }`}
           />
         </div>

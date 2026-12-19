@@ -340,25 +340,25 @@ export default function CustomerBulkUploadModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#14345c]/35 backdrop-blur-xs p-4 animate-in fade-in duration-150">
       <div 
-        className="w-full max-w-4xl max-h-[92vh] flex flex-col rounded-2xl border border-zinc-200 bg-white shadow-2xl overflow-hidden text-zinc-900"
+        className="w-full max-w-4xl max-h-[92vh] flex flex-col rounded-[3px] border border-[#cbd5e1] bg-white shadow-xl overflow-hidden text-[#0f172a]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-zinc-200 px-6 py-4 bg-zinc-50/70">
+        <div className="flex items-center justify-between border-b border-[#96410f] bg-[#b85418] text-white px-6 py-3.5">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/60 shadow-2xs">
+            <div className="flex h-10 w-10 items-center justify-center rounded-[3px] bg-white text-[#b85418] border border-[#cbd5e1] shadow-2xs">
               <UploadCloud className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-zinc-900 tracking-tight flex items-center gap-2">
+              <h2 className="text-base font-medium text-white tracking-tight flex items-center gap-2">
                 Bulk Customer Import
-                <span className="rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-mono px-2 py-0.5 font-semibold">
+                <span className="rounded bg-white/85 text-[#b85418] border border-[#cbd5e1] text-[10px] font-mono px-2 py-0.5 font-medium">
                   Excel / CSV
                 </span>
               </h2>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-white/85">
                 Upload customer spreadsheets or load 50 pre-built demo customer profiles in 1 click
               </p>
             </div>
@@ -367,18 +367,18 @@ export default function CustomerBulkUploadModal({
           <button
             onClick={onClose}
             disabled={isUploading}
-            className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 transition-colors cursor-pointer"
+            className="rounded p-1.5 text-white/85 hover:bg-white/15 hover:text-white transition-colors cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Modal Scroll Content */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-5">
+        <div className="flex-1 overflow-y-auto p-6 space-y-5 bg-[#f3f5f8]">
           {/* Quick Actions Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl border border-zinc-200 bg-zinc-50/60">
-            <div className="flex items-center gap-2 text-xs text-zinc-600">
-              <Sparkles className="h-4 w-4 text-emerald-600" />
+          <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-[3px] border border-[#cbd5e1] bg-[#f4f5f7]">
+            <div className="flex items-center gap-2 text-xs text-[#334155]">
+              <Sparkles className="h-4 w-4 text-[#b85418]" />
               <span>Need sample data? Download the pre-formatted Excel template or quick-load 50 demo records:</span>
             </div>
 
@@ -387,9 +387,9 @@ export default function CustomerBulkUploadModal({
                 type="button"
                 onClick={handleDownloadSample}
                 disabled={isDownloadingSample}
-                className="flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 shadow-2xs transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] shadow-2xs transition-colors cursor-pointer"
               >
-                <Download className="h-3.5 w-3.5 text-emerald-600" />
+                <Download className="h-3.5 w-3.5 text-[#b85418]" />
                 <span>{isDownloadingSample ? "Downloading..." : "Download Sample Excel"}</span>
               </button>
 
@@ -397,7 +397,7 @@ export default function CustomerBulkUploadModal({
                 type="button"
                 onClick={handleLoad50DemoData}
                 disabled={isUploading}
-                className="flex items-center gap-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 text-xs font-medium shadow-xs transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 rounded border border-[#cbd5e1] bg-[#eef7fc] hover:bg-[#eef7fc] text-[#b85418] px-3 py-1.5 text-xs font-medium shadow-2xs transition-colors cursor-pointer"
               >
                 <Users className="h-3.5 w-3.5" />
                 <span>Quick-Load 50 Demo Customers</span>
@@ -410,7 +410,7 @@ export default function CustomerBulkUploadModal({
             onDragOver={(e) => e.preventDefault()}
             onDrop={handleDrop}
             onClick={() => fileInputRef.current?.click()}
-            className="relative flex flex-col items-center justify-center p-8 border-2 border-dashed border-zinc-200 rounded-xl bg-zinc-50/50 hover:bg-zinc-50 hover:border-emerald-500 transition-all cursor-pointer group text-center"
+            className="relative flex flex-col items-center justify-center p-8 border-2 border-dashed border-[#cbd5e1] rounded-[3px] bg-white hover:bg-[#eef7fc] hover:border-[#0284c7] transition-all cursor-pointer group text-center"
           >
             <input
               ref={fileInputRef}
@@ -419,20 +419,20 @@ export default function CustomerBulkUploadModal({
               onChange={handleFileChange}
               className="hidden"
             />
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 group-hover:scale-105 transition-transform mb-3 border border-emerald-200/50">
+            <div className="flex h-12 w-12 items-center justify-center rounded-[3px] bg-[#eef7fc] text-[#b85418] group-hover:scale-105 transition-transform mb-3 border border-[#cbd5e1]">
               <FileSpreadsheet className="h-6 w-6" />
             </div>
-            <p className="text-sm font-semibold text-zinc-800">
+            <p className="text-sm font-medium text-[#0f172a]">
               {selectedFile ? selectedFile.name : "Choose an Excel (.xlsx, .xls) or CSV file"}
             </p>
-            <p className="text-xs text-zinc-500 mt-1">
+            <p className="text-xs text-[#475569] mt-1">
               Drag and drop your spreadsheet here or click to browse from computer
             </p>
           </div>
 
           {/* Error Notice */}
           {parsingError && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-700 flex items-center gap-2">
+            <div className="rounded-[3px] border border-[#e2b4b4] bg-[#f6dfe1] p-3.5 text-xs text-[#8b1e2b] flex items-center gap-2">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{parsingError}</span>
             </div>
@@ -440,19 +440,19 @@ export default function CustomerBulkUploadModal({
 
           {/* Upload Progress Bar */}
           {isUploading && (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 space-y-2">
-              <div className="flex items-center justify-between text-xs font-medium text-emerald-900">
+            <div className="rounded-[3px] border border-[#99d8b5] bg-[#ddf7ec] p-4 space-y-2">
+              <div className="flex items-center justify-between text-xs font-medium text-[#0e6b4c]">
                 <span className="flex items-center gap-2">
-                  <RefreshCw className="h-3.5 w-3.5 animate-spin text-emerald-600" />
+                  <RefreshCw className="h-3.5 w-3.5 animate-spin text-[#2e6f52]" />
                   {uploadProgress.stage}
                 </span>
                 <span className="font-mono">
                   {uploadProgress.current} / {uploadProgress.total} ({Math.round((uploadProgress.current / (uploadProgress.total || 1)) * 100)}%)
                 </span>
               </div>
-              <div className="w-full bg-emerald-200/60 rounded-full h-2 overflow-hidden">
+              <div className="w-full bg-[#d9f0e0] rounded-full h-2 overflow-hidden">
                 <div 
-                  className="bg-emerald-600 h-2 rounded-full transition-all duration-200"
+                  className="bg-[#15803d] h-2 rounded-full transition-all duration-200"
                   style={{ width: `${Math.round((uploadProgress.current / (uploadProgress.total || 1)) * 100)}%` }}
                 />
               </div>
@@ -464,37 +464,37 @@ export default function CustomerBulkUploadModal({
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                  <h3 className="text-xs font-bold text-zinc-900 uppercase tracking-wider">
+                  <ShieldCheck className="h-4 w-4 text-[#0e6b4c]" />
+                  <h3 className="text-xs font-medium text-[#0f172a] uppercase tracking-wider">
                     Ready to Import: {parsedCustomers.length} Customers
                   </h3>
                 </div>
-                <span className="text-[11px] text-zinc-500">Previewing first 10 rows</span>
+                <span className="text-[11px] text-[#475569]">Previewing first 10 rows</span>
               </div>
 
-              <div className="border border-zinc-200 rounded-xl overflow-hidden bg-white max-h-60 overflow-y-auto">
+              <div className="border border-[#cbd5e1] rounded-[3px] overflow-hidden bg-white max-h-60 overflow-y-auto">
                 <table className="w-full text-left text-xs border-collapse font-mono">
-                  <thead className="sticky top-0 bg-zinc-50 border-b border-zinc-200 text-[10px] text-zinc-500 uppercase tracking-wider">
+                  <thead className="sticky top-0 bg-[#83c7ed] text-[#0f172a] border-b border-[#60acd6] text-[10px] text-[#113147] uppercase tracking-wider">
                     <tr>
-                      <th className="py-2 px-3">Code</th>
-                      <th className="py-2 px-3 font-sans">Name</th>
-                      <th className="py-2 px-3">Mobile</th>
-                      <th className="py-2 px-3 font-sans">City</th>
-                      <th className="py-2 px-3">Card No</th>
-                      <th className="py-2 px-3">Op Credit</th>
+                      <th className="py-2 px-3 border-r border-[#6eb8e1]">Code</th>
+                      <th className="py-2 px-3 font-sans border-r border-[#6eb8e1]">Name</th>
+                      <th className="py-2 px-3 border-r border-[#6eb8e1]">Mobile</th>
+                      <th className="py-2 px-3 font-sans border-r border-[#6eb8e1]">City</th>
+                      <th className="py-2 px-3 border-r border-[#6eb8e1]">Card No</th>
+                      <th className="py-2 px-3 border-r border-[#6eb8e1]">Op Credit</th>
                       <th className="py-2 px-3 font-sans">Group</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-100">
+                  <tbody className="divide-y divide-[#dbe6f0]">
                     {parsedCustomers.slice(0, 10).map((c, i) => (
-                      <tr key={i} className="hover:bg-zinc-50/80">
-                        <td className="py-2 px-3 font-semibold text-zinc-800">{c.customerCode}</td>
-                        <td className="py-2 px-3 font-sans text-zinc-900">{c.customerName}</td>
-                        <td className="py-2 px-3 text-zinc-600">{c.mobile}</td>
-                        <td className="py-2 px-3 font-sans text-zinc-700">{c.city}</td>
-                        <td className="py-2 px-3 text-zinc-600">{c.cardNo || "—"}</td>
-                        <td className="py-2 px-3 text-emerald-700 font-semibold">₹{c.opCreditBalance}</td>
-                        <td className="py-2 px-3 font-sans text-zinc-500">{c.group}</td>
+                      <tr key={i} className={`${i % 2 === 0 ? "bg-white" : "bg-[#f7fbfe]"} hover:bg-[#eef7fc]`}>
+                        <td className="py-2 px-3 font-medium text-[#0f172a] border-r border-[#dbe6f0]">{c.customerCode}</td>
+                        <td className="py-2 px-3 font-sans text-[#0f172a] border-r border-[#dbe6f0]">{c.customerName}</td>
+                        <td className="py-2 px-3 text-[#334155] border-r border-[#dbe6f0]">{c.mobile}</td>
+                        <td className="py-2 px-3 font-sans text-[#334155] border-r border-[#dbe6f0]">{c.city}</td>
+                        <td className="py-2 px-3 text-[#475569] border-r border-[#dbe6f0]">{c.cardNo || "—"}</td>
+                        <td className="py-2 px-3 text-[#0e6b4c] font-medium border-r border-[#dbe6f0]">₹{c.opCreditBalance}</td>
+                        <td className="py-2 px-3 font-sans text-[#475569]">{c.group}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -505,8 +505,8 @@ export default function CustomerBulkUploadModal({
         </div>
 
         {/* Modal Footer */}
-        <div className="flex items-center justify-between border-t border-zinc-200 bg-zinc-50/50 px-6 py-3.5">
-          <div className="text-xs text-zinc-500">
+        <div className="flex items-center justify-between border-t border-[#cbd5e1] bg-[#f4f5f7] px-6 py-3.5">
+          <div className="text-xs text-[#475569]">
             {parsedCustomers.length > 0 
               ? `${parsedCustomers.length} customer records prepared for Firestore batch write`
               : "Select a file or click 'Quick-Load 50 Demo Customers' to proceed"}
@@ -517,7 +517,7 @@ export default function CustomerBulkUploadModal({
               type="button"
               onClick={onClose}
               disabled={isUploading}
-              className="rounded-lg border border-zinc-200 bg-white px-4 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-50 transition-colors cursor-pointer"
+              className="rounded border border-[#cbd5e1] bg-white px-4 py-1.5 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] transition-colors cursor-pointer"
             >
               Cancel
             </button>
@@ -525,7 +525,7 @@ export default function CustomerBulkUploadModal({
               type="button"
               onClick={handleUploadToFirestore}
               disabled={isUploading || parsedCustomers.length === 0}
-              className="flex items-center gap-1.5 rounded-lg bg-[#107548] px-5 py-1.5 text-xs font-medium text-white shadow-xs hover:bg-[#0d603a] disabled:opacity-40 transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] px-5 py-1.5 text-xs font-medium text-white shadow-xs hover:bg-[#166534] disabled:opacity-40 transition-colors cursor-pointer"
             >
               {isUploading ? (
                 <RefreshCw className="h-3.5 w-3.5 animate-spin" />

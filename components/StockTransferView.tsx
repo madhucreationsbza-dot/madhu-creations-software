@@ -325,21 +325,21 @@ export default function StockTransferView() {
   });
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 md:h-full md:overflow-hidden bg-white select-none">
+    <div className="flex-1 flex flex-col min-h-0 md:h-full md:overflow-hidden bg-[#f3f5f8] text-[#0f172a] select-none">
       {/* Top Header Bar */}
-      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div className="border-b border-[#96410f] bg-[#b85418] text-white px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs text-zinc-500 mb-1">
+          <div className="flex items-center gap-2 text-xs text-[#35547a] mb-0.5">
             <span>Stock Manager</span>
-            <span className="text-zinc-300">/</span>
-            <span className="font-semibold text-zinc-800">Stock Transfer</span>
-            <span className="rounded border border-emerald-500/30 bg-emerald-50 px-1.5 py-0.2 text-[10px] font-mono font-medium text-emerald-700">
+            <span className="text-[#7fa0c7]">/</span>
+            <span className="font-medium text-white">Stock Transfer</span>
+            <span className="rounded border border-[#cbd5e1] bg-white/85 px-1.5 py-0.2 text-[10px] font-mono font-medium text-[#b85418]">
               {transfers.length} Challans
             </span>
           </div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-lg font-bold text-zinc-900 tracking-tight">Stock Transfer & E-Way Delivery Challans</h1>
-            <span className="rounded-full bg-zinc-100 border border-zinc-200 px-2 py-0.5 text-[11px] font-mono font-semibold text-zinc-700">
+            <h1 className="text-base sm:text-lg font-medium text-white tracking-tight">Stock Transfer & E-Way Delivery Challans</h1>
+            <span className="rounded border border-[#cbd5e1] bg-[#eef7fc] px-2 py-0.5 text-[11px] font-mono font-medium text-[#b85418]">
               {transfers.filter((t) => t.status === "In Transit").length} in transit
             </span>
           </div>
@@ -353,15 +353,15 @@ export default function StockTransferView() {
               setToast({ type: "info", message: "Stock transfers refreshed" });
             }}
             title="Refresh from Firebase"
-            className="flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 shadow-2xs transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 rounded border border-[#cbd5e1] bg-white hover:bg-[#f1f5f9] px-3 py-1.5 text-xs font-medium text-[#0f172a] shadow-2xs transition-colors cursor-pointer"
           >
-            <RefreshCw className={`h-3.5 w-3.5 text-zinc-500 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`h-3.5 w-3.5 text-[#366db0] ${loading ? "animate-spin" : ""}`} />
             <span className="hidden sm:inline">Refresh</span>
           </button>
 
           <button
             onClick={() => setModalOpen(true)}
-            className="flex items-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0e633d] px-3.5 py-1.5 text-xs font-medium text-white shadow-xs transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-3.5 py-1.5 text-xs font-medium text-white shadow-xs transition-colors cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Create Transfer</span>
@@ -370,16 +370,16 @@ export default function StockTransferView() {
       </div>
 
       {/* Table Toolbar */}
-      <div className="flex flex-wrap items-center justify-between border-b border-zinc-200 px-4 py-2 bg-white text-xs gap-3">
+      <div className="flex flex-wrap items-center justify-between border-b border-[#cbd5e1] px-4 py-2 bg-[#f4f5f7] text-xs gap-3">
         <div className="flex items-center gap-2 flex-1 max-w-sm">
           <div className="relative w-full">
-            <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-zinc-400" />
+            <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#5c7899]" />
             <input
               type="text"
               placeholder="Search by transfer ID, vehicle number, or e-way bill..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-md border border-zinc-200 bg-zinc-50/70 pl-8 pr-3 py-1.5 text-xs text-zinc-800 focus:border-emerald-500 focus:bg-white focus:outline-hidden"
+              className="w-full rounded border border-[#cbd5e1] bg-white pl-8 pr-3 py-1.5 text-xs text-[#0f172a] placeholder:text-[#738aa6] focus:border-[#0284c7] focus:outline-hidden"
             />
           </div>
         </div>
@@ -390,10 +390,10 @@ export default function StockTransferView() {
             <button
               key={st}
               onClick={() => setStatusFilter(st)}
-              className={`rounded-md px-2.5 py-1 capitalize cursor-pointer transition-colors ${
+              className={`rounded border px-2.5 py-1 capitalize cursor-pointer transition-colors ${
                 statusFilter === st
-                  ? "bg-zinc-900 text-white font-semibold"
-                  : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200/70"
+                  ? "border-[#14532d] bg-[#15803d] text-white font-medium"
+                  : "border-[#cbd5e1] bg-white text-[#2a4a6e] hover:bg-[#eef7fc]"
               }`}
             >
               {st}
@@ -403,73 +403,73 @@ export default function StockTransferView() {
       </div>
 
       {/* Transfers Data Table */}
-      <div className="flex-1 md:overflow-auto bg-white">
+      <div className="flex-1 min-h-0 md:m-3 md:rounded-[3px] md:border md:border-[#cbd5e1] md:bg-white md:shadow-xs md:overflow-auto">
         {loading ? (
-          <div className="flex flex-col items-center justify-center h-64 gap-3 text-zinc-400">
-            <RefreshCw className="h-6 w-6 animate-spin text-emerald-600" />
+          <div className="flex flex-col items-center justify-center h-64 gap-3 text-[#5c7899]">
+            <RefreshCw className="h-6 w-6 animate-spin text-[#366db0]" />
             <span className="text-xs">Loading stock transfer challans...</span>
           </div>
         ) : filteredTransfers.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-72 text-center p-6">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-400 mb-3 border border-zinc-200">
+            <div className="flex h-12 w-12 items-center justify-center rounded-[3px] bg-[#eef7fc] text-[#b85418] mb-3 border border-[#cbd5e1]">
               <Truck className="h-6 w-6" />
             </div>
-            <h3 className="text-sm font-semibold text-zinc-800">No stock transfers found</h3>
-            <p className="text-xs text-zinc-500 max-w-xs mt-1">
+            <h3 className="text-sm font-medium text-[#0f172a]">No stock transfers found</h3>
+            <p className="text-xs text-[#4f6a8a] max-w-xs mt-1">
               Click 'Create Transfer' above to dispatch stock between any warehouse or retail store.
             </p>
           </div>
         ) : (
           <>
           {/* Mobile Card View */}
-          <div className="md:hidden p-3 space-y-2.5 bg-zinc-50/40">
+          <div className="md:hidden p-3 space-y-2.5 bg-[#f3f5f8]">
             {filteredTransfers.map((t) => (
-              <div key={t.id} className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-2xs space-y-2.5">
+              <div key={t.id} className="rounded-[3px] border border-[#cbd5e1] bg-white p-3.5 shadow-2xs space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <span className="rounded bg-zinc-100 px-2 py-0.5 border border-zinc-200 font-mono text-xs font-semibold text-zinc-900">
+                    <span className="rounded bg-[#f0f4f8] px-2 py-0.5 border border-[#c5d4e4] font-mono text-xs font-medium text-[#0f172a]">
                       {t.transferNumber}
                     </span>
-                    <p className="text-[11px] font-mono text-zinc-500 mt-1">{t.transferDate}</p>
+                    <p className="text-[11px] font-mono text-[#5c7899] mt-1">{t.transferDate}</p>
                   </div>
                   <span className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-medium ${
                     t.status === "In Transit"
-                      ? "bg-blue-50 text-blue-700 border-blue-200"
+                      ? "bg-[#eef7fc] text-[#b85418] border-[#cbd5e1]"
                       : t.status === "Completed"
-                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                        : "bg-zinc-100 text-zinc-600 border-zinc-200"
+                        ? "bg-[#ddf7ec] text-[#0e6b4c] border-[#99d8b5]"
+                        : "bg-[#f6dfe1] text-[#8b1e2b] border-[#e2b4b4]"
                   }`}>
                     {t.status}
                   </span>
                 </div>
 
-                <div className="rounded-lg bg-zinc-50 border border-zinc-100 px-2.5 py-2 space-y-1 text-xs">
+                <div className="rounded bg-[#f4f5f7] border border-[#d5e3f2] px-2.5 py-2 space-y-1 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-zinc-500">From:</span>
-                    <span className="font-medium text-zinc-900 truncate">{t.sourceName}</span>
+                    <span className="text-[#4f6a8a]">From:</span>
+                    <span className="font-medium text-[#0f172a] truncate">{t.sourceName}</span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-zinc-500">To:</span>
-                    <span className="font-medium text-zinc-900 truncate">{t.destinationName}</span>
+                    <span className="text-[#4f6a8a]">To:</span>
+                    <span className="font-medium text-[#0e6b4c] truncate">{t.destinationName}</span>
                   </div>
                 </div>
 
                 <div className="flex items-center justify-between text-xs pt-1">
                   <div>
-                    <span className="font-semibold text-zinc-900">{t.totalQuantity} units</span>
-                    <span className="text-zinc-500 ml-1">({t.items.length} SKUs)</span>
+                    <span className="font-medium text-[#0f172a]">{t.totalQuantity} units</span>
+                    <span className="text-[#4f6a8a] ml-1">({t.items.length} SKUs)</span>
                   </div>
-                  <div className="text-[11px] font-mono text-zinc-500">
+                  <div className="text-[11px] font-mono text-[#4f6a8a]">
                     {t.vehicleNumber || t.eWayBill ? `${t.vehicleNumber || ""} ${t.eWayBill ? `• ${t.eWayBill}` : ""}` : "No transit ref"}
                   </div>
                 </div>
 
-                <div className="flex items-center justify-end gap-1.5 pt-2 border-t border-zinc-100">
+                <div className="flex items-center justify-end gap-1.5 pt-2 border-t border-[#dbe6f0]">
                   {t.status === "In Transit" && (
                     <button
                       type="button"
                       onClick={() => handleUpdateTransferStatus(t.id, "Completed")}
-                      className="rounded-lg bg-emerald-600 text-white px-2.5 py-1 text-xs font-medium cursor-pointer"
+                      className="rounded border border-[#99d8b5] bg-[#ddf7ec] hover:bg-[#cdebd5] text-[#0e6b4c] px-2.5 py-1 text-xs font-medium cursor-pointer"
                     >
                       Mark Completed
                     </button>
@@ -477,7 +477,7 @@ export default function StockTransferView() {
                   <button
                     type="button"
                     onClick={() => handleDeleteTransfer(t.id, t.transferNumber)}
-                    className="rounded-lg p-1.5 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                    className="rounded p-1.5 text-[#5c7899] hover:text-[#8b1e2b] hover:bg-[#f6dfe1] cursor-pointer"
                     title="Delete transfer record"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -488,104 +488,104 @@ export default function StockTransferView() {
           </div>
 
           <table className="hidden md:table w-full min-w-[950px] text-left text-xs border-collapse">
-            <thead className="sticky top-0 bg-zinc-50 border-b border-zinc-200 text-zinc-500 font-medium whitespace-nowrap z-10">
+            <thead className="sticky top-0 bg-[#83c7ed] text-[#0f172a] border-b border-[#60acd6] text-[#113147] font-medium whitespace-nowrap z-10">
               <tr>
-                <th className="w-10 px-3 py-2 text-center border-r border-zinc-200/60">
-                  <input type="checkbox" className="rounded border-zinc-300 text-emerald-600 cursor-pointer" />
+                <th className="w-10 px-3 py-2 text-center border-r border-[#6eb8e1]">
+                  <input type="checkbox" className="rounded border-[#cbd5e1] text-[#366db0] cursor-pointer" />
                 </th>
-                <th className="w-32 px-3.5 py-2 font-mono text-[11px] border-r border-zinc-200/60 uppercase tracking-wider text-zinc-600">
-                  challan_no <span className="text-[10px] text-zinc-400 font-sans lowercase">code</span>
+                <th className="w-32 px-3.5 py-2 font-mono text-[11px] border-r border-[#6eb8e1] uppercase tracking-wider">
+                  challan_no <span className="text-[10px] text-[#3b6680] font-sans lowercase font-normal">code</span>
                 </th>
-                <th className="px-3.5 py-2 font-mono text-[11px] border-r border-zinc-200/60 uppercase tracking-wider text-zinc-600">
-                  source ➔ destination <span className="text-[10px] text-zinc-400 font-sans lowercase">route</span>
+                <th className="px-3.5 py-2 font-mono text-[11px] border-r border-[#6eb8e1] uppercase tracking-wider">
+                  source ➔ destination <span className="text-[10px] text-[#3b6680] font-sans lowercase font-normal">route</span>
                 </th>
-                <th className="px-3.5 py-2 font-mono text-[11px] border-r border-zinc-200/60 uppercase tracking-wider text-zinc-600">
-                  items_dispatched <span className="text-[10px] text-zinc-400 font-sans lowercase">volume</span>
+                <th className="px-3.5 py-2 font-mono text-[11px] border-r border-[#6eb8e1] uppercase tracking-wider">
+                  items_dispatched <span className="text-[10px] text-[#3b6680] font-sans lowercase font-normal">volume</span>
                 </th>
-                <th className="w-32 px-3.5 py-2 font-mono text-[11px] border-r border-zinc-200/60 uppercase tracking-wider text-zinc-600">
-                  transport / vehicle <span className="text-[10px] text-zinc-400 font-sans lowercase">reg</span>
+                <th className="w-32 px-3.5 py-2 font-mono text-[11px] border-r border-[#6eb8e1] uppercase tracking-wider">
+                  transport / vehicle <span className="text-[10px] text-[#3b6680] font-sans lowercase font-normal">reg</span>
                 </th>
-                <th className="w-28 px-3.5 py-2 font-mono text-[11px] border-r border-zinc-200/60 uppercase tracking-wider text-zinc-600">
-                  date <span className="text-[10px] text-zinc-400 font-sans lowercase">dispatch</span>
+                <th className="w-28 px-3.5 py-2 font-mono text-[11px] border-r border-[#6eb8e1] uppercase tracking-wider">
+                  date <span className="text-[10px] text-[#3b6680] font-sans lowercase font-normal">dispatch</span>
                 </th>
-                <th className="w-28 px-3.5 py-2 font-mono text-[11px] border-r border-zinc-200/60 uppercase tracking-wider text-zinc-600">
-                  transit_status <span className="text-[10px] text-zinc-400 font-sans lowercase">state</span>
+                <th className="w-28 px-3.5 py-2 font-mono text-[11px] border-r border-[#6eb8e1] uppercase tracking-wider">
+                  transit_status <span className="text-[10px] text-[#3b6680] font-sans lowercase font-normal">state</span>
                 </th>
-                <th className="px-3.5 py-2 font-mono text-[11px] text-right uppercase tracking-wider text-zinc-600">
+                <th className="px-3.5 py-2 font-mono text-[11px] text-right uppercase tracking-wider">
                   actions
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100 font-mono text-[11px] text-zinc-700">
-              {filteredTransfers.map((t) => (
-                <tr key={t.id} className="hover:bg-zinc-50/80 transition-colors">
-                  <td className="px-3 py-2 text-center border-r border-zinc-200/60">
-                    <input type="checkbox" className="rounded border-zinc-300 text-emerald-600 cursor-pointer" />
+            <tbody className="divide-y divide-[#dbe6f0] font-mono text-[11px] text-[#0f172a]">
+              {filteredTransfers.map((t, idx) => (
+                <tr key={t.id} className={`${idx % 2 === 0 ? "bg-white" : "bg-[#f7fbfe]"} hover:bg-[#eef7fc] transition-colors`}>
+                  <td className="px-3 py-2 text-center border-r border-[#dbe6f0]">
+                    <input type="checkbox" className="rounded border-[#cbd5e1] text-[#366db0] cursor-pointer" />
                   </td>
 
                   {/* Transfer No */}
-                  <td className="px-3.5 py-2 border-r border-zinc-200/60 font-semibold text-zinc-900">
-                    <span className="rounded bg-zinc-100 px-2 py-0.5 border border-zinc-200">
+                  <td className="px-3.5 py-2 border-r border-[#dbe6f0] font-medium text-[#0f172a]">
+                    <span className="rounded bg-[#f0f4f8] px-2 py-0.5 border border-[#c5d4e4]">
                       {t.transferNumber}
                     </span>
                   </td>
 
                   {/* Route: Source -> Destination */}
-                  <td className="px-3.5 py-2 border-r border-zinc-200/60 font-sans">
-                    <div className="flex items-center gap-1.5 text-zinc-900 font-medium">
+                  <td className="px-3.5 py-2 border-r border-[#dbe6f0] font-sans">
+                    <div className="flex items-center gap-1.5 text-[#0f172a] font-medium">
                       <span className="flex items-center gap-1">
-                        {t.sourceType === "warehouse" ? <Warehouse className="h-3.5 w-3.5 text-zinc-500" /> : <Store className="h-3.5 w-3.5 text-emerald-600" />}
+                        {t.sourceType === "warehouse" ? <Warehouse className="h-3.5 w-3.5 text-[#312e81]" /> : <Store className="h-3.5 w-3.5 text-[#b85418]" />}
                         <span>{t.sourceName}</span>
                       </span>
-                      <ArrowRight className="h-3 w-3 text-zinc-400" />
-                      <span className="flex items-center gap-1 font-semibold text-emerald-800">
-                        {t.destinationType === "warehouse" ? <Warehouse className="h-3.5 w-3.5 text-zinc-500" /> : <Store className="h-3.5 w-3.5 text-emerald-600" />}
+                      <ArrowRight className="h-3 w-3 text-[#7fa0c7]" />
+                      <span className="flex items-center gap-1 font-medium text-[#0e6b4c]">
+                        {t.destinationType === "warehouse" ? <Warehouse className="h-3.5 w-3.5 text-[#312e81]" /> : <Store className="h-3.5 w-3.5 text-[#0e6b4c]" />}
                         <span>{t.destinationName}</span>
                       </span>
                     </div>
                   </td>
 
                   {/* Items Dispatched */}
-                  <td className="px-3.5 py-2 border-r border-zinc-200/60 font-sans">
+                  <td className="px-3.5 py-2 border-r border-[#dbe6f0] font-sans">
                     <div className="flex flex-col">
-                      <span className="font-semibold text-zinc-900 font-mono">
+                      <span className="font-medium text-[#0f172a] font-mono">
                         {t.totalQuantity} units ({t.items.length} {t.items.length === 1 ? "SKU" : "SKUs"})
                       </span>
-                      <span className="text-[10px] text-zinc-500 truncate max-w-xs font-mono">
+                      <span className="text-[10px] text-[#4f6a8a] truncate max-w-xs font-mono">
                         {t.items.map((i) => `${i.productTitle} (${i.quantity})`).join(", ")}
                       </span>
                     </div>
                   </td>
 
                   {/* Vehicle / Waybill */}
-                  <td className="px-3.5 py-2 border-r border-zinc-200/60 font-mono text-zinc-800">
+                  <td className="px-3.5 py-2 border-r border-[#dbe6f0] font-mono text-[#0f172a]">
                     <div className="flex flex-col">
-                      <span className="font-semibold">{t.vehicleNumber || "Local Transfer"}</span>
-                      {t.eWayBill && <span className="text-[10px] text-zinc-400">E-Way: {t.eWayBill}</span>}
+                      <span className="font-medium">{t.vehicleNumber || "Local Transfer"}</span>
+                      {t.eWayBill && <span className="text-[10px] text-[#5c7899]">E-Way: {t.eWayBill}</span>}
                     </div>
                   </td>
 
                   {/* Date */}
-                  <td className="px-3.5 py-2 border-r border-zinc-200/60 font-mono text-zinc-600">
+                  <td className="px-3.5 py-2 border-r border-[#dbe6f0] font-mono text-[#3a5472]">
                     {t.transferDate}
                   </td>
 
                   {/* Status */}
-                  <td className="px-3.5 py-2 border-r border-zinc-200/60">
+                  <td className="px-3.5 py-2 border-r border-[#dbe6f0]">
                     {t.status === "In Transit" && (
-                      <span className="inline-flex items-center gap-1 rounded bg-blue-50 text-blue-700 border border-blue-200 px-1.5 py-0.5 text-[10px] font-sans font-medium">
+                      <span className="inline-flex items-center gap-1 rounded bg-[#eef7fc] text-[#b85418] border border-[#cbd5e1] px-1.5 py-0.5 text-[10px] font-sans font-medium">
                         <Truck className="h-3 w-3" />
                         <span>In Transit</span>
                       </span>
                     )}
                     {t.status === "Completed" && (
-                      <span className="inline-flex items-center gap-1 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-sans font-medium">
+                      <span className="inline-flex items-center gap-1 rounded bg-[#ddf7ec] text-[#0e6b4c] border border-[#99d8b5] px-1.5 py-0.5 text-[10px] font-sans font-medium">
                         <CheckCircle2 className="h-3 w-3" />
                         <span>Delivered</span>
                       </span>
                     )}
                     {t.status === "Cancelled" && (
-                      <span className="inline-flex items-center gap-1 rounded bg-rose-50 text-rose-700 border border-rose-200 px-1.5 py-0.5 text-[10px] font-sans font-medium">
+                      <span className="inline-flex items-center gap-1 rounded bg-[#f6dfe1] text-[#8b1e2b] border border-[#e2b4b4] px-1.5 py-0.5 text-[10px] font-sans font-medium">
                         <span>Cancelled</span>
                       </span>
                     )}
@@ -597,14 +597,14 @@ export default function StockTransferView() {
                       {t.status === "In Transit" && (
                         <button
                           onClick={() => handleUpdateTransferStatus(t.id, "Completed")}
-                          className="rounded bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 text-[10px] font-medium hover:bg-emerald-100 transition-colors cursor-pointer"
+                          className="rounded bg-[#ddf7ec] text-[#0e6b4c] border border-[#99d8b5] px-2 py-0.5 text-[10px] font-medium hover:bg-[#cdebd5] transition-colors cursor-pointer"
                         >
                           Mark Delivered
                         </button>
                       )}
                       <button
                         onClick={() => handleDeleteTransfer(t.id, t.transferNumber)}
-                        className="rounded p-1 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                        className="rounded p-1 text-[#5c7899] hover:text-[#8b1e2b] hover:bg-[#f6dfe1] transition-colors cursor-pointer"
                         title="Delete challan"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -620,35 +620,35 @@ export default function StockTransferView() {
       </div>
 
       {/* Pagination Footer */}
-      <div className="border-t border-zinc-200 px-4 py-2 bg-zinc-50 flex items-center justify-between text-xs text-zinc-500 font-mono">
+      <div className="border-t border-[#cbd5e1] px-4 py-2 bg-[#f4f5f7] flex items-center justify-between text-xs text-[#456080] font-mono">
         <div className="flex items-center gap-3">
           <span>{PAGE_SIZE} rows / page</span>
-          <span className="text-zinc-300">|</span>
-          <span className="text-emerald-700 font-semibold">{transfers.length} total transfers recorded</span>
+          <span className="text-[#b9cde2]">|</span>
+          <span className="text-[#0e6b4c] font-medium">{transfers.length} total transfers recorded</span>
         </div>
 
-        <div className="flex items-center gap-2 font-sans text-xs text-zinc-600">
+        <div className="flex items-center gap-2 font-sans text-xs text-[#456080]">
           <span>Compliant with Indian GST E-way delivery requirements</span>
         </div>
       </div>
 
       {/* CREATE TRANSFER MODAL */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-          <div className="w-full max-w-lg rounded-xl bg-white shadow-2xl border border-zinc-200 overflow-hidden flex flex-col">
-            <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3.5 bg-zinc-50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#14263b]/35 backdrop-blur-xs p-4 animate-in fade-in duration-150">
+          <div className="w-full max-w-lg rounded-[3px] bg-white shadow-xl border border-[#cbd5e1] overflow-hidden flex flex-col">
+            <div className="flex items-center justify-between border-b border-[#96410f] px-5 py-3.5 bg-[#b85418] text-white">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <div className="flex h-8 w-8 items-center justify-center rounded bg-[#eef7fc] text-[#b85418] border border-[#cbd5e1]">
                   <Truck className="h-4 w-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-zinc-900">New Stock Transfer Challan</h3>
-                  <p className="text-[11px] text-zinc-500">Dispatch stock between warehouses and retail stores</p>
+                  <h3 className="text-sm font-medium text-white">New Stock Transfer Challan</h3>
+                  <p className="text-[11px] text-[#3f5e84]">Dispatch stock between warehouses and retail stores</p>
                 </div>
               </div>
               <button
                 onClick={() => setModalOpen(false)}
-                className="rounded-md p-1 text-zinc-400 hover:bg-zinc-200/60 hover:text-zinc-700 cursor-pointer"
+                className="rounded p-1 text-white/85 hover:bg-white/15 hover:text-white cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -657,7 +657,7 @@ export default function StockTransferView() {
             <form onSubmit={handleCreateTransfer} className="p-5 space-y-4 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="block text-xs font-semibold text-zinc-700">Source Location</label>
+                  <label className="block text-xs font-medium text-[#991b1b]">Source Location</label>
                   <SearchableDropdown
                     value={sourceName}
                     onChange={(val) => setSourceName(val)}
@@ -670,7 +670,7 @@ export default function StockTransferView() {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block text-xs font-semibold text-zinc-700">Destination Location</label>
+                  <label className="block text-xs font-medium text-[#991b1b]">Destination Location</label>
                   <SearchableDropdown
                     value={destinationName}
                     onChange={(val) => setDestinationName(val)}
@@ -686,22 +686,22 @@ export default function StockTransferView() {
               {/* Transit Details */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="block text-xs font-semibold text-zinc-700">Vehicle / Driver Reg No</label>
+                  <label className="block text-xs font-medium text-[#991b1b]">Vehicle / Driver Reg No</label>
                   <input
                     type="text"
                     value={vehicleNo}
                     onChange={(e) => setVehicleNo(e.target.value)}
-                    className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 uppercase font-mono focus:border-emerald-500 focus:outline-hidden"
+                    className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-2 text-xs text-[#0f172a] uppercase font-mono focus:border-[#0284c7] focus:outline-hidden"
                     placeholder="e.g. AP-16-TX-9982"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-xs font-semibold text-zinc-700">E-Way Bill No (Optional)</label>
+                  <label className="block text-xs font-medium text-[#991b1b]">E-Way Bill No (Optional)</label>
                   <input
                     type="text"
                     value={eWayBill}
                     onChange={(e) => setEWayBill(e.target.value)}
-                    className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 font-mono focus:border-emerald-500 focus:outline-hidden"
+                    className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-2 text-xs text-[#0f172a] font-mono focus:border-[#0284c7] focus:outline-hidden"
                     placeholder="e.g. 241908221804"
                   />
                 </div>
@@ -709,9 +709,9 @@ export default function StockTransferView() {
 
               {/* Items */}
               <div className="space-y-2">
-                <label className="block text-xs font-semibold text-zinc-700">Stock Items to Transfer</label>
+                <label className="block text-xs font-medium text-[#991b1b]">Stock Items to Transfer</label>
                 {catalogProducts.length > 0 ? (
-                  <div className="space-y-2 border border-zinc-200 rounded-lg p-3 bg-zinc-50/50">
+                  <div className="space-y-2 border border-[#cbd5e1] rounded p-3 bg-[#f4f5f7]">
                     {lineItems.map((item, idx) => (
                       <div key={idx} className="flex items-center gap-2">
                         <SearchableDropdown
@@ -751,41 +751,41 @@ export default function StockTransferView() {
                             updated[idx].quantity = val;
                             setLineItems(updated);
                           }}
-                          className="w-20 rounded-md border border-zinc-300 bg-white px-2 py-1.5 text-xs font-mono font-semibold"
+                          className="w-20 rounded border border-[#cbd5e1] bg-white px-2 py-1.5 text-xs font-mono font-medium text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                           placeholder="Qty"
                         />
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="text-zinc-500 italic">No products available in catalog.</p>
+                  <p className="text-[#5c7899] italic">No products available in catalog.</p>
                 )}
               </div>
 
               {/* Notes */}
               <div className="space-y-1">
-                <label className="block text-xs font-semibold text-zinc-700">Dispatch Notes</label>
+                <label className="block text-xs font-medium text-[#991b1b]">Dispatch Notes</label>
                 <textarea
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   rows={2}
-                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                  className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-2 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   placeholder="e.g. Fragile merchandise handled with care"
                 />
               </div>
 
-              <div className="pt-2 flex items-center justify-end gap-2">
+              <div className="pt-2 flex items-center justify-end gap-2 border-t border-[#dbe6f0]">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-lg border border-zinc-200 bg-white px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+                  className="rounded border border-[#cbd5e1] bg-[#f4f5f7] hover:bg-[#eef7fc] px-3.5 py-2 text-xs font-medium text-[#334155] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingTransfer}
-                  className="flex items-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0e633d] px-4 py-2 text-xs font-semibold text-white shadow-xs disabled:opacity-50 cursor-pointer"
+                  className="flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-4 py-2 text-xs font-medium text-white shadow-xs disabled:opacity-50 cursor-pointer"
                 >
                   {savingTransfer ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
                   <span>{savingTransfer ? "Dispatching..." : "Dispatch Transfer"}</span>

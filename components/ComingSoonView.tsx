@@ -60,213 +60,201 @@ export default function ComingSoonView({
   );
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 md:h-[calc(100vh-3rem)] md:overflow-y-auto bg-zinc-50/50">
-      {/* Sub-header Navigation / Breadcrumb Bar */}
-      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-xs text-zinc-500 mb-1">
-            <span>{category}</span>
-            <span className="text-zinc-300">/</span>
-            <span className="font-semibold text-zinc-800">{moduleName}</span>
-            <span className="rounded border border-emerald-500/30 bg-emerald-50 px-1.5 py-0.2 text-[10px] font-mono font-medium text-emerald-700">
-              {badge}
-            </span>
-          </div>
-          <h1 className="text-lg font-bold text-zinc-900 tracking-tight">{moduleName}</h1>
+    <div className="flex-1 flex flex-col min-h-0 md:h-[calc(100vh-3rem)] md:overflow-y-auto bg-[#f3f5f8] text-[#0f172a] font-sans">
+      {/* Classic Burnt Copper Header Bar */}
+      <div className="border-b border-[#96410f] bg-[#b85418] px-4 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-3 text-white shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="text-sm font-medium text-white tracking-tight">{moduleName}</h1>
+          <span className="rounded-[3px] border border-[#d67a42] bg-[#9e4510] px-2 py-0.5 text-[10px] font-medium text-white">
+            {category} · {badge}
+          </span>
         </div>
 
         {/* View Mode Switcher and Quick Actions */}
-        <div className="flex items-center gap-2">
-          {/* Supabase segmented tab pills */}
-          <div className="flex rounded-lg border border-zinc-200 bg-zinc-100 p-0.5 text-xs">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex rounded-[3px] border border-[#d67a42] bg-[#9e4510] p-0.5 text-xs">
             <button
               onClick={() => setActiveTab("overview")}
-              className={`rounded-md px-3 py-1 font-medium transition-all cursor-pointer ${
+              className={`rounded-[2px] px-2.5 py-1 font-medium transition-all cursor-pointer ${
                 activeTab === "overview"
-                  ? "bg-white text-zinc-900 shadow-xs"
-                  : "text-zinc-600 hover:text-zinc-900"
+                  ? "bg-white text-[#0f172a]"
+                  : "text-white/90 hover:text-white"
               }`}
             >
-              Overview & Architecture
+              Overview
             </button>
             <button
               onClick={() => setActiveTab("table")}
-              className={`rounded-md px-3 py-1 font-medium transition-all cursor-pointer ${
+              className={`rounded-[2px] px-2.5 py-1 font-medium transition-all cursor-pointer ${
                 activeTab === "table"
-                  ? "bg-white text-zinc-900 shadow-xs"
-                  : "text-zinc-600 hover:text-zinc-900"
+                  ? "bg-white text-[#0f172a]"
+                  : "text-white/90 hover:text-white"
               }`}
             >
-              Table Preview (Studio View)
+              Table Preview
             </button>
           </div>
 
-          <button className="flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 shadow-xs transition-colors cursor-pointer">
-            <Download className="h-3.5 w-3.5 text-zinc-500" />
-            <span>Export Schema</span>
+          <button className="flex items-center gap-1.5 rounded-[3px] border border-[#cbd5e1] bg-white px-2.5 py-1 text-xs font-medium text-[#1e293b] hover:bg-[#f1f5f9] transition-colors cursor-pointer">
+            <Download className="h-3.5 w-3.5 text-[#475569]" />
+            <span>Export</span>
           </button>
 
-          <button className="flex items-center gap-1.5 rounded-lg bg-[#107548] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#0e633d] shadow-xs transition-colors cursor-pointer">
+          <button className="flex items-center gap-1.5 rounded-[3px] border border-[#14532d] bg-[#15803d] px-3 py-1 text-xs font-medium text-white hover:bg-[#166534] transition-colors cursor-pointer">
             <Plus className="h-3.5 w-3.5" />
-            <span>Add New Entry</span>
+            <span>Add Entry</span>
           </button>
         </div>
       </div>
 
       {/* Main Content Body */}
       {activeTab === "overview" ? (
-        /* Image 1 Design: Dot Matrix Canvas + Architectural Cards */
-        <div className="flex-1 p-6 relative bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:16px_16px] overflow-auto">
-          {/* Status & Metrics Strip */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-            <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-2xs">
-              <div className="text-[10px] font-mono font-medium text-zinc-400 uppercase tracking-wider mb-1">
+        <div className="flex-1 p-4 overflow-auto">
+          {/* Colorful Soft Pastel Metrics Strip */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+            <div className="rounded-[3px] border border-[#bae6fd] bg-[#eef7fc] p-3">
+              <div className="text-[10px] font-medium text-[#991b1b] uppercase tracking-wider mb-1">
                 ENDPOINT ROUTE
               </div>
-              <div className="font-mono text-xs font-semibold text-zinc-800 truncate">{path}</div>
-              <div className="text-[11px] text-zinc-500 mt-2 flex items-center gap-1">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 inline-block"></span>
-                <span>Active Routing Listener</span>
+              <div className="text-xs font-medium text-[#0f172a] truncate">{path}</div>
+              <div className="text-[11px] text-[#0369a1] mt-1.5 flex items-center gap-1">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#15803d] inline-block"></span>
+                <span>Active Listener</span>
               </div>
             </div>
 
-            <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-2xs">
-              <div className="text-[10px] font-mono font-medium text-zinc-400 uppercase tracking-wider mb-1">
+            <div className="rounded-[3px] border border-[#99d8b5] bg-[#ddf7ec] p-3">
+              <div className="text-[10px] font-medium text-[#991b1b] uppercase tracking-wider mb-1">
                 STORAGE STATUS
               </div>
-              <div className="text-xs font-semibold text-zinc-800">IndexedDB + Cloud Sync</div>
-              <div className="text-[11px] text-zinc-500 mt-2">Offline-first local cache</div>
+              <div className="text-xs font-medium text-[#0e6b4c]">IndexedDB + Cloud Sync</div>
+              <div className="text-[11px] text-[#157444] mt-1.5">Offline-first local cache</div>
             </div>
 
-            <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-2xs">
-              <div className="text-[10px] font-mono font-medium text-zinc-400 uppercase tracking-wider mb-1">
+            <div className="rounded-[3px] border border-[#c7d2fe] bg-[#e6e8fa] p-3">
+              <div className="text-[10px] font-medium text-[#991b1b] uppercase tracking-wider mb-1">
                 CACHE REPLICAS
               </div>
-              <div className="text-xs font-semibold text-zinc-800">Local POS Cache (Active)</div>
-              <div className="text-[11px] text-zinc-500 mt-2">Zero billing latency</div>
+              <div className="text-xs font-medium text-[#312e81]">Local POS Cache (Active)</div>
+              <div className="text-[11px] text-[#4338ca] mt-1.5">Zero billing latency</div>
             </div>
 
-            <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-2xs">
-              <div className="text-[10px] font-mono font-medium text-zinc-400 uppercase tracking-wider mb-1">
+            <div className="rounded-[3px] border border-[#e5d288] bg-[#fcf3cf] p-3">
+              <div className="text-[10px] font-medium text-[#991b1b] uppercase tracking-wider mb-1">
                 HARDWARE PRINTER
               </div>
-              <div className="text-xs font-semibold text-zinc-800">ESC/POS Thermal 80mm</div>
-              <div className="text-[11px] text-emerald-600 mt-2 flex items-center gap-1 font-medium">
+              <div className="text-xs font-medium text-[#78350f]">ESC/POS Thermal 80mm</div>
+              <div className="text-[11px] text-[#157444] mt-1.5 flex items-center gap-1 font-medium">
                 <CheckCircle2 className="h-3 w-3" />
                 <span>Auto-cutter Enabled</span>
               </div>
             </div>
           </div>
 
-          {/* Central Feature Card Matching Supabase Canvas Node (Image 1) */}
-          <div className="flex flex-col items-center justify-center py-10">
-            {/* Supabase Database Node Mockup (Korean flag / Node in Image 1) */}
-            <div className="relative group w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-md transition-all hover:shadow-lg hover:border-zinc-300">
-              <div className="flex items-start justify-between">
+          {/* Central Desktop Module Window */}
+          <div className="flex flex-col items-center justify-center py-8">
+            <div className="relative group w-full max-w-md rounded-[3px] border border-[#cbd5e1] bg-white overflow-hidden">
+              <div className="border-b border-[#60acd6] bg-[#83c7ed] px-4 py-1.5 flex items-center justify-between text-[#0f172a]">
+                <span className="text-xs font-medium">{moduleName} Node</span>
+                <span className="rounded-[3px] border border-[#cbd5e1] bg-white px-2 py-0.5 text-[10px] font-medium">
+                  🇮🇳 Hyderabad
+                </span>
+              </div>
+              <div className="p-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
-                    <Database className="h-6 w-6" />
+                  <div className="flex h-10 w-10 items-center justify-center rounded-[3px] bg-[#eef7fc] text-[#0369a1] border border-[#83c7ed]">
+                    <Database className="h-5 w-5" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-semibold text-zinc-900">{moduleName} Node</h3>
-                    <p className="text-xs text-zinc-500">Retail Microservice · Main Production</p>
+                    <h3 className="text-sm font-medium text-[#0f172a]">{moduleName}</h3>
+                    <p className="text-xs text-[#475569]">Retail Microservice · Production</p>
                   </div>
                 </div>
-                {/* Location Badge */}
-                <div className="flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-medium text-zinc-700">
-                  <span>🇮🇳</span>
-                  <span>India (Hyderabad)</span>
-                </div>
-              </div>
 
-              {/* Hardware Performance Metrics from Screenshot */}
-              <div className="mt-5 pt-4 border-t border-zinc-100 flex items-center justify-between text-[11px] font-mono text-zinc-500">
-                <span>CPU 1.8%</span>
-                <span className="text-zinc-300">·</span>
-                <span>DISK 12%</span>
-                <span className="text-zinc-300">·</span>
-                <span>RAM 38%</span>
-                <span className="text-zinc-300">·</span>
-                <span className="text-emerald-600 font-medium">Synced: 0ms</span>
+                <div className="mt-4 pt-3 border-t border-[#e2e8f0] flex items-center justify-between text-[11px] text-[#475569]">
+                  <span>CPU 1.8%</span>
+                  <span className="text-[#94a3b8]">·</span>
+                  <span>DISK 12%</span>
+                  <span className="text-[#94a3b8]">·</span>
+                  <span>RAM 38%</span>
+                  <span className="text-[#94a3b8]">·</span>
+                  <span className="text-[#15803d] font-medium">Synced: 0ms</span>
+                </div>
               </div>
             </div>
 
-            {/* Coming Soon Announcement Callout */}
-            <div className="mt-8 text-center max-w-md">
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-zinc-600 shadow-2xs mb-3">
-                <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-                <span>Module Interface in Staging</span>
+            <div className="mt-6 text-center max-w-md">
+              <div className="inline-flex items-center gap-1.5 rounded-[3px] border border-[#e5d288] bg-[#fcf3cf] px-3 py-1 text-xs font-medium text-[#78350f] mb-2.5">
+                <Sparkles className="h-3.5 w-3.5 text-[#b85418]" />
+                <span>Module Interface Ready</span>
               </div>
-              <h2 className="text-base font-semibold text-zinc-900">
-                {moduleName} Management is Ready for Data
+              <h2 className="text-sm font-medium text-[#0f172a]">
+                {moduleName} ({itemCount} Records)
               </h2>
-              <p className="text-xs text-zinc-500 mt-1.5 leading-relaxed">
-                The core layout, breadcrumbs, hardware printer bridge, and navigation routes are configured. Switch to the <strong>Table Preview</strong> tab above to view the live schema and sample rows.
+              <p className="text-xs text-[#475569] mt-1 leading-relaxed">
+                {description} Switch to the <span className="font-medium text-[#0f172a]">Table Preview</span> tab above to view the schema and sample rows.
               </p>
             </div>
           </div>
         </div>
       ) : (
-        /* Image 2 Design: Supabase Table Editor View */
-        <div className="flex-1 flex flex-col bg-white md:overflow-hidden">
-          {/* Table Editor Toolbar matching Image 2 */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-4 py-2.5 bg-white text-xs">
-            {/* Search filter input */}
+        <div className="flex-1 flex flex-col bg-white m-3 rounded-[3px] border border-[#cbd5e1] overflow-hidden">
+          {/* Table Editor Toolbar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#cbd5e1] px-3.5 py-2 bg-[#f8fafc] text-xs">
             <div className="flex items-center gap-2 flex-1 max-w-md">
               <div className="relative w-full">
-                <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-zinc-400" />
+                <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-[#64748b]" />
                 <input
                   type="text"
                   placeholder="Filter by id, title, category, or status..."
                   value={searchFilter}
                   onChange={(e) => setSearchFilter(e.target.value)}
-                  className="w-full rounded-md border border-zinc-200 bg-zinc-50/70 pl-8 pr-3 py-1.5 text-xs text-zinc-800 focus:border-emerald-500 focus:bg-white focus:outline-hidden"
+                  className="w-full h-8 rounded-[3px] border border-[#cbd5e1] bg-white pl-8 pr-3 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                 />
               </div>
             </div>
 
-            {/* Filter actions matching Image 2 */}
             <div className="flex flex-wrap items-center gap-2">
-              <button className="flex items-center gap-1 rounded-md border border-zinc-200 px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer">
-                <ListFilter className="h-3.5 w-3.5 text-zinc-500" />
+              <button className="flex items-center gap-1 rounded-[3px] border border-[#cbd5e1] bg-white px-2.5 py-1 text-xs font-medium text-[#1e293b] hover:bg-[#f1f5f9] cursor-pointer">
+                <ListFilter className="h-3.5 w-3.5 text-[#475569]" />
                 <span>Sort</span>
               </button>
-              <div className="flex items-center gap-1 rounded-md border border-zinc-200 px-2 py-1 text-[11px] text-zinc-600">
-                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-zinc-200 text-[10px] font-bold">2</span>
-                <span>RLS policies</span>
+              <div className="flex items-center gap-1 rounded-[3px] border border-[#cbd5e1] bg-white px-2 py-1 text-[11px] text-[#475569]">
+                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#eef7fc] border border-[#83c7ed] text-[10px] font-medium text-[#0f172a]">2</span>
+                <span>Policies</span>
               </div>
-              <div className="flex items-center gap-1 rounded-md border border-zinc-200 px-2 py-1 text-[11px] text-zinc-600">
+              <div className="flex items-center gap-1 rounded-[3px] border border-[#cbd5e1] bg-white px-2 py-1 text-[11px] text-[#475569]">
                 <span>Role</span>
-                <span className="font-mono font-medium text-zinc-800">retail_admin</span>
+                <span className="font-medium text-[#991b1b]">retail_admin</span>
               </div>
-              <button className="flex items-center gap-1 rounded-md bg-[#107548] px-2.5 py-1 text-xs font-medium text-white hover:bg-[#0e633d] cursor-pointer">
+              <button className="flex items-center gap-1 rounded-[3px] border border-[#14532d] bg-[#15803d] px-2.5 py-1 text-xs font-medium text-white hover:bg-[#166534] cursor-pointer">
                 <Plus className="h-3.5 w-3.5" />
                 <span>Insert Row</span>
               </button>
             </div>
           </div>
 
-          {/* Data Table */}
-          <div className="flex-1 md:overflow-auto">
+          {/* Data Table with Sky Cyan thead + Slate Empty Floor */}
+          <div className="flex-1 md:overflow-auto bg-[#949da8]">
             {/* Mobile Card View */}
-            <div className="md:hidden p-3 space-y-2.5 bg-zinc-50/40">
+            <div className="md:hidden p-3 space-y-2.5">
               {filteredData.map((row, idx) => (
-                <div key={idx} className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-2xs space-y-1.5 text-xs">
+                <div key={idx} className="rounded-[3px] border border-[#cbd5e1] bg-white p-3 space-y-1.5 text-xs">
                   {columns.map((col) => (
-                    <div key={col} className="flex items-center justify-between gap-2 py-0.5 border-b border-zinc-100 last:border-b-0">
-                      <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">{col}</span>
+                    <div key={col} className="flex items-center justify-between gap-2 py-0.5 border-b border-[#e2e8f0] last:border-b-0">
+                      <span className="text-[10px] uppercase tracking-wider text-[#991b1b] font-medium">{col}</span>
                       {col === "status" ? (
-                        <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium ${
+                        <span className={`inline-flex items-center px-1.5 py-0.5 rounded-[3px] text-[10px] font-medium border ${
                           row[col] === "In Stock"
-                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200/60"
+                            ? "bg-[#ddf7ec] text-[#157444] border-[#99d8b5]"
                             : row[col] === "Low Stock"
-                              ? "bg-amber-50 text-amber-700 border border-amber-200/60"
-                              : "bg-rose-50 text-rose-700 border border-rose-200/60"
+                              ? "bg-[#fcf3cf] text-[#78350f] border-[#e5d288]"
+                              : "bg-[#f6dfe1] text-[#8b1e2b] border-[#e2b4b4]"
                         }`}>
                           {row[col]}
                         </span>
                       ) : (
-                        <span className="font-mono text-zinc-800 truncate max-w-[60%] text-right">{row[col] || "—"}</span>
+                        <span className="text-[#0f172a] truncate max-w-[60%] text-right">{row[col] || "—"}</span>
                       )}
                     </div>
                   ))}
@@ -274,37 +262,36 @@ export default function ComingSoonView({
               ))}
             </div>
 
-            <table className="hidden md:table w-full text-left text-xs border-collapse">
-              <thead className="sticky top-0 bg-zinc-50/90 backdrop-blur-xs border-b border-zinc-200 text-zinc-500 font-medium">
+            <table className="hidden md:table w-full text-left text-xs border-collapse bg-white">
+              <thead className="sticky top-0 bg-[#83c7ed] border-b border-[#60acd6] text-[#0f172a] font-medium">
                 <tr>
-                  <th className="w-10 px-3 py-2 text-center border-r border-zinc-200/60">
-                    <input type="checkbox" className="rounded border-zinc-300 text-emerald-600 cursor-pointer" />
+                  <th className="w-10 px-3 py-2 text-center border-r border-[#6eb8e1]">
+                    <input type="checkbox" className="rounded border-[#64748b] cursor-pointer" />
                   </th>
                   {columns.map((col) => (
-                    <th key={col} className="px-3.5 py-2 font-mono text-[11px] border-r border-zinc-200/60 uppercase tracking-wider text-zinc-600">
+                    <th key={col} className="px-3 py-2 text-[11px] border-r border-[#6eb8e1] uppercase tracking-wider font-medium">
                       <div className="flex items-center justify-between">
                         <span>{col}</span>
-                        <span className="text-[10px] text-zinc-400 font-sans lowercase">text</span>
                       </div>
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-100 font-mono text-[11px] text-zinc-700">
+              <tbody className="divide-y divide-[#d8e3ec] text-[11px] text-[#0f172a]">
                 {filteredData.map((row, idx) => (
-                  <tr key={idx} className="hover:bg-zinc-50/80 transition-colors">
-                    <td className="px-3 py-2 text-center border-r border-zinc-200/60">
-                      <input type="checkbox" className="rounded border-zinc-300 text-emerald-600 cursor-pointer" />
+                  <tr key={idx} className={`${idx % 2 === 0 ? "bg-white" : "bg-[#eef7fc]"} hover:bg-[#dff1fb] transition-colors`}>
+                    <td className="px-3 py-2 text-center border-r border-[#e2e8f0]">
+                      <input type="checkbox" className="rounded border-[#94a3b8] cursor-pointer" />
                     </td>
                     {columns.map((col) => (
-                      <td key={col} className="px-3.5 py-2 border-r border-zinc-200/60 truncate max-w-[200px]">
+                      <td key={col} className="px-3 py-2 border-r border-[#e2e8f0] truncate max-w-[200px]">
                         {col === "status" ? (
-                          <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-sans font-medium ${
-                            row[col] === "In Stock" 
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200/60" 
+                          <span className={`inline-flex items-center px-1.5 py-0.5 rounded-[3px] text-[10px] font-medium border ${
+                            row[col] === "In Stock"
+                              ? "bg-[#ddf7ec] text-[#157444] border-[#99d8b5]"
                               : row[col] === "Low Stock"
-                              ? "bg-amber-50 text-amber-700 border border-amber-200/60"
-                              : "bg-rose-50 text-rose-700 border border-rose-200/60"
+                                ? "bg-[#fcf3cf] text-[#78350f] border-[#e5d288]"
+                                : "bg-[#f6dfe1] text-[#8b1e2b] border-[#e2b4b4]"
                           }`}>
                             {row[col]}
                           </span>
@@ -319,18 +306,18 @@ export default function ComingSoonView({
             </table>
           </div>
 
-          {/* Pagination bar matching Image 2 */}
-          <div className="border-t border-zinc-200 px-4 py-2 bg-zinc-50 flex items-center justify-between text-xs text-zinc-500">
+          {/* Pagination footer bar */}
+          <div className="border-t border-[#cbd5e1] px-4 py-2 bg-[#f4f5f7] flex items-center justify-between text-xs text-[#475569]">
             <div className="flex items-center gap-3">
               <span>Page 1 of 1</span>
-              <span className="text-zinc-300">|</span>
+              <span className="text-[#cbd5e1]">|</span>
               <span>100 rows</span>
-              <span className="text-zinc-300">|</span>
+              <span className="text-[#cbd5e1]">|</span>
               <span>{filteredData.length} records displayed</span>
             </div>
-            <div className="flex items-center gap-1 font-mono text-[11px]">
-              <span className="rounded px-2 py-0.5 bg-white border border-zinc-200 text-zinc-700 cursor-pointer">Data View</span>
-              <span className="rounded px-2 py-0.5 text-zinc-500 hover:text-zinc-800 cursor-pointer">Definition</span>
+            <div className="flex items-center gap-1 text-[11px]">
+              <span className="rounded-[3px] px-2 py-0.5 bg-white border border-[#cbd5e1] text-[#0f172a] font-medium cursor-pointer">Data View</span>
+              <span className="rounded-[3px] px-2 py-0.5 text-[#475569] hover:text-[#0f172a] cursor-pointer">Definition</span>
             </div>
           </div>
         </div>

@@ -343,22 +343,22 @@ export default function StaffManagementView() {
   }, []);
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 md:h-full md:overflow-hidden bg-white select-none">
+    <div className="flex-1 flex flex-col min-h-0 md:h-full md:overflow-hidden bg-[#f3f5f8] text-[#0f172a] select-none">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       {/* Header */}
-      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div className="border-b border-[#96410f] bg-[#b85418] text-white px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs text-zinc-500 mb-1">
+          <div className="flex items-center gap-2 text-xs text-white/85 mb-0.5">
             <span>Access Control</span>
-            <span className="text-zinc-300">/</span>
-            <span className="font-semibold text-zinc-800">Staff</span>
+            <span className="text-[#8ba9cc]">/</span>
+            <span className="font-medium text-white">Staff</span>
           </div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-lg font-bold text-zinc-900 tracking-tight">
+            <h1 className="text-lg font-medium text-white tracking-tight">
               Staff Access &amp; Permissions
             </h1>
-            <span className="rounded-full bg-zinc-100 border border-zinc-200 px-2 py-0.5 text-[11px] font-mono font-semibold text-zinc-700">
+            <span className="rounded border border-[#cbd5e1] bg-white/85 px-2 py-0.5 text-[11px] font-mono font-medium text-[#b85418]">
               {staffList.length} {staffList.length === 1 ? "account" : "accounts"}
             </span>
           </div>
@@ -368,15 +368,15 @@ export default function StaffManagementView() {
           <button
             type="button"
             onClick={() => void loadStaff()}
-            className="flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 shadow-2xs transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-medium text-[#0f172a] hover:bg-[#f1f5f9] shadow-2xs transition-colors cursor-pointer"
           >
-            <RefreshCw className={`h-3.5 w-3.5 text-zinc-500 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`h-3.5 w-3.5 text-[#0f172a] ${loading ? "animate-spin" : ""}`} />
             <span>Refresh</span>
           </button>
           <button
             type="button"
             onClick={openAddModal}
-            className="flex items-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0e633d] px-3.5 py-1.5 text-xs font-medium text-white shadow-xs transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-3.5 py-1.5 text-xs font-medium text-white shadow-xs transition-colors cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Add Staff</span>
@@ -385,39 +385,39 @@ export default function StaffManagementView() {
       </div>
 
       {/* Search Bar */}
-      <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-2 bg-white text-xs">
+      <div className="flex items-center justify-between border-b border-[#cbd5e1] px-4 py-2 bg-[#f4f5f7] text-xs">
         <div className="relative w-full max-w-sm">
-          <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-zinc-400" />
+          <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#475569]" />
           <input
             type="text"
             placeholder="Search staff by name or mobile..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full rounded-md border border-zinc-200 bg-zinc-50/70 pl-8 pr-3 py-1.5 text-xs text-zinc-800 focus:border-emerald-500 focus:bg-white focus:outline-hidden"
+            className="w-full rounded border border-[#cbd5e1] bg-white pl-8 pr-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
           />
         </div>
       </div>
 
       {/* Staff Table */}
-      <div className="flex-1 md:overflow-auto bg-white">
+      <div className="flex-1 md:overflow-auto bg-[#f3f5f8] p-3 sm:p-4">
         {loading ? (
-          <div className="flex flex-col items-center justify-center h-64 gap-3 text-zinc-400">
-            <RefreshCw className="h-6 w-6 animate-spin text-emerald-600" />
+          <div className="flex flex-col items-center justify-center h-64 gap-3 text-[#475569] rounded-[3px] border border-[#cbd5e1] bg-white">
+            <RefreshCw className="h-6 w-6 animate-spin text-[#2e6f52]" />
             <span className="text-xs">Loading staff accounts...</span>
           </div>
         ) : filteredStaff.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-72 text-center p-6">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-400 mb-3 border border-zinc-200">
+          <div className="flex flex-col items-center justify-center h-72 text-center p-6 rounded-[3px] border border-[#cbd5e1] bg-white">
+            <div className="flex h-12 w-12 items-center justify-center rounded-[3px] bg-[#eef7fc] text-[#b85418] mb-3 border border-[#cbd5e1]">
               <UserCheck className="h-6 w-6" />
             </div>
-            <h3 className="text-sm font-semibold text-zinc-800">No staff login accounts</h3>
-            <p className="text-xs text-zinc-500 max-w-xs mt-1">
+            <h3 className="text-sm font-medium text-[#0f172a]">No staff login accounts</h3>
+            <p className="text-xs text-[#475569] max-w-xs mt-1">
               Click &ldquo;Add Staff&rdquo; to create a mobile + MPIN login and select accessible pages.
             </p>
             <button
               type="button"
               onClick={openAddModal}
-              className="mt-4 flex items-center gap-1.5 rounded-lg bg-[#107548] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#0e633d] cursor-pointer"
+              className="mt-4 flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#166534] cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Add First Staff</span>
@@ -426,26 +426,26 @@ export default function StaffManagementView() {
         ) : (
           <>
           {/* Mobile Card View */}
-          <div className="md:hidden p-3 space-y-2.5 bg-zinc-50/40">
+          <div className="md:hidden space-y-2.5">
             {filteredStaff.map((staff) => {
               const entries = Object.entries(staff.permissions || {});
               return (
-                <div key={staff.id} className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-2xs space-y-2.5">
+                <div key={staff.id} className="rounded-[3px] border border-[#cbd5e1] bg-white p-3.5 shadow-xs space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-zinc-900 truncate">{staff.name}</p>
-                      <div className="flex flex-wrap items-center gap-2 mt-0.5 text-xs font-mono text-zinc-600">
+                      <p className="text-sm font-medium text-[#0f172a] truncate">{staff.name}</p>
+                      <div className="flex flex-wrap items-center gap-2 mt-0.5 text-xs font-mono text-[#334155]">
                         <span className="inline-flex items-center gap-1">
-                          <Phone className="h-3 w-3 text-zinc-400" />
+                          <Phone className="h-3 w-3 text-[#475569]" />
                           {staff.mobile}
                         </span>
-                        <span className="inline-flex items-center gap-1 rounded bg-zinc-100 border border-zinc-200 px-1.5 py-0.2 text-[10px]">
-                          <Lock className="h-2.5 w-2.5 text-zinc-400" />
+                        <span className="inline-flex items-center gap-1 rounded bg-[#f4f5f7] border border-[#cbd5e1] px-1.5 py-0.2 text-[10px]">
+                          <Lock className="h-2.5 w-2.5 text-[#475569]" />
                           ••••
                         </span>
                       </div>
                       {staff.lastLoginAt && (
-                        <p className="text-[10px] text-zinc-400 mt-0.5 font-mono">
+                        <p className="text-[10px] text-[#475569] mt-0.5 font-mono">
                           Last login: {new Date(staff.lastLoginAt).toLocaleDateString("en-IN")}
                         </p>
                       )}
@@ -453,10 +453,10 @@ export default function StaffManagementView() {
                     <button
                       type="button"
                       onClick={() => void handleToggleStatus(staff)}
-                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold border cursor-pointer shrink-0 ${
+                      className={`rounded px-2.5 py-0.5 text-[10px] font-medium border cursor-pointer shrink-0 ${
                         staff.status === "active"
-                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                          : "bg-zinc-100 text-zinc-600 border-zinc-200"
+                          ? "bg-[#ddf7ec] text-[#0e6b4c] border-[#99d8b5]"
+                          : "bg-[#f4f5f7] text-[#4d6278] border-[#cbd5e1]"
                       }`}
                     >
                       {staff.status === "active" ? "Active" : "Inactive"}
@@ -464,28 +464,28 @@ export default function StaffManagementView() {
                   </div>
 
                   {entries.length > 0 && (
-                    <div className="flex flex-wrap gap-1 pt-2 border-t border-zinc-100">
+                    <div className="flex flex-wrap gap-1 pt-2 border-t border-[#dbe6f0]">
                       {entries.map(([key, level]) => (
                         <span
                           key={key}
-                          className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-medium border ${
+                          className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-medium border ${
                             level === "edit"
-                              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                              : "bg-blue-50 text-blue-800 border-blue-200"
+                              ? "bg-[#ddf7ec] text-[#0e6b4c] border-[#99d8b5]"
+                              : "bg-[#eef7fc] text-[#b85418] border-[#cbd5e1]"
                           }`}
                         >
                           <span>{pageLabelMap[key] || key}</span>
-                          <span className="font-mono font-bold uppercase text-[9px]">({level})</span>
+                          <span className="font-mono font-medium uppercase text-[9px]">({level})</span>
                         </span>
                       ))}
                     </div>
                   )}
 
-                  <div className="flex items-center justify-end gap-1.5 pt-2 border-t border-zinc-100">
+                  <div className="flex items-center justify-end gap-1.5 pt-2 border-t border-[#dbe6f0]">
                     <button
                       type="button"
                       onClick={() => openEditModal(staff)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded border border-[#cbd5e1] bg-[#eef7fc] hover:bg-[#eef7fc] px-2.5 py-1 text-xs font-medium text-[#b85418] cursor-pointer"
                     >
                       <Edit3 className="h-3 w-3" />
                       <span>Edit</span>
@@ -493,7 +493,7 @@ export default function StaffManagementView() {
                     <button
                       type="button"
                       onClick={() => void handleDeleteStaff(staff)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded border border-[#e2b4b4] bg-[#f6dfe1] hover:bg-[#f6dfe1] px-2.5 py-1 text-xs font-medium text-[#8b1e2b] cursor-pointer"
                     >
                       <Trash2 className="h-3 w-3" />
                       <span>Delete</span>
@@ -504,58 +504,59 @@ export default function StaffManagementView() {
             })}
           </div>
 
-          <table className="hidden md:table w-full min-w-[900px] text-left text-xs border-collapse">
-            <thead className="sticky top-0 bg-zinc-50 border-b border-zinc-200 text-zinc-600 font-mono text-[11px] uppercase z-10">
+          <div className="hidden md:block rounded-[3px] border border-[#cbd5e1] bg-white overflow-x-auto shadow-xs">
+          <table className="w-full min-w-[900px] text-left text-xs border-collapse">
+            <thead className="sticky top-0 bg-[#83c7ed] text-[#0f172a] border-b border-[#60acd6] text-[#113147] font-mono text-[11px] uppercase z-10">
               <tr>
-                <th className="px-4 py-2.5 border-r border-zinc-200/60">Staff Name</th>
-                <th className="px-4 py-2.5 border-r border-zinc-200/60">Mobile Number</th>
-                <th className="px-4 py-2.5 border-r border-zinc-200/60">MPIN</th>
-                <th className="px-4 py-2.5 border-r border-zinc-200/60">Assigned Pages &amp; Access</th>
-                <th className="px-4 py-2.5 border-r border-zinc-200/60">Status</th>
+                <th className="px-4 py-2.5 border-r border-[#6eb8e1]">Staff Name</th>
+                <th className="px-4 py-2.5 border-r border-[#6eb8e1]">Mobile Number</th>
+                <th className="px-4 py-2.5 border-r border-[#6eb8e1]">MPIN</th>
+                <th className="px-4 py-2.5 border-r border-[#6eb8e1]">Assigned Pages &amp; Access</th>
+                <th className="px-4 py-2.5 border-r border-[#6eb8e1]">Status</th>
                 <th className="px-4 py-2.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100 text-xs">
-              {filteredStaff.map((staff) => {
+            <tbody className="divide-y divide-[#dbe6f0] text-xs">
+              {filteredStaff.map((staff, idx) => {
                 const entries = Object.entries(staff.permissions || {});
                 return (
-                  <tr key={staff.id} className="hover:bg-zinc-50/80 transition-colors align-top">
-                    <td className="px-4 py-3 border-r border-zinc-200/60 font-semibold text-zinc-900">
+                  <tr key={staff.id} className={`${idx % 2 === 0 ? "bg-white" : "bg-[#f7fbfe]"} hover:bg-[#eef7fc] transition-colors align-top`}>
+                    <td className="px-4 py-3 border-r border-[#dbe6f0] font-medium text-[#0f172a]">
                       <div>{staff.name}</div>
                       {staff.lastLoginAt && (
-                        <div className="text-[10px] font-normal text-zinc-400 mt-0.5 font-mono">
+                        <div className="text-[10px] font-normal text-[#475569] mt-0.5 font-mono">
                           Last login: {new Date(staff.lastLoginAt).toLocaleDateString("en-IN")}
                         </div>
                       )}
                     </td>
 
-                    <td className="px-4 py-3 border-r border-zinc-200/60 font-mono text-zinc-700">
+                    <td className="px-4 py-3 border-r border-[#dbe6f0] font-mono text-[#334155]">
                       <span className="inline-flex items-center gap-1.5">
-                        <Phone className="h-3 w-3 text-zinc-400" />
+                        <Phone className="h-3 w-3 text-[#475569]" />
                         <span>{staff.mobile}</span>
                       </span>
                     </td>
 
-                    <td className="px-4 py-3 border-r border-zinc-200/60 font-mono text-zinc-500">
-                      <span className="inline-flex items-center gap-1 rounded bg-zinc-100 border border-zinc-200 px-2 py-0.5 text-[10px]">
-                        <Lock className="h-3 w-3 text-zinc-400" />
+                    <td className="px-4 py-3 border-r border-[#dbe6f0] font-mono text-[#475569]">
+                      <span className="inline-flex items-center gap-1 rounded bg-[#f4f5f7] border border-[#cbd5e1] px-2 py-0.5 text-[10px]">
+                        <Lock className="h-3 w-3 text-[#475569]" />
                         <span>••••</span>
                       </span>
                     </td>
 
-                    <td className="px-4 py-3 border-r border-zinc-200/60">
+                    <td className="px-4 py-3 border-r border-[#dbe6f0]">
                       <div className="flex flex-wrap gap-1.5">
                         {entries.map(([key, level]) => (
                           <span
                             key={key}
-                            className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-medium border ${
+                            className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-medium border ${
                               level === "edit"
-                                ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                                : "bg-blue-50 text-blue-800 border-blue-200"
+                                ? "bg-[#ddf7ec] text-[#0e6b4c] border-[#99d8b5]"
+                                : "bg-[#eef7fc] text-[#b85418] border-[#cbd5e1]"
                             }`}
                           >
                             <span>{pageLabelMap[key] || key}</span>
-                            <span className="font-mono font-bold uppercase text-[9px]">
+                            <span className="font-mono font-medium uppercase text-[9px]">
                               ({level})
                             </span>
                           </span>
@@ -563,14 +564,14 @@ export default function StaffManagementView() {
                       </div>
                     </td>
 
-                    <td className="px-4 py-3 border-r border-zinc-200/60">
+                    <td className="px-4 py-3 border-r border-[#dbe6f0]">
                       <button
                         type="button"
                         onClick={() => void handleToggleStatus(staff)}
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold border cursor-pointer transition-colors ${
+                        className={`rounded px-2.5 py-0.5 text-[10px] font-medium border cursor-pointer transition-colors ${
                           staff.status === "active"
-                            ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
-                            : "bg-zinc-100 text-zinc-600 border-zinc-200 hover:bg-zinc-200"
+                            ? "bg-[#ddf7ec] text-[#0e6b4c] border-[#99d8b5] hover:bg-[#cdebd5]"
+                            : "bg-[#f4f5f7] text-[#4d6278] border-[#cbd5e1] hover:bg-[#eef7fc]"
                         }`}
                         title="Click to toggle active/inactive"
                       >
@@ -583,7 +584,7 @@ export default function StaffManagementView() {
                         <button
                           type="button"
                           onClick={() => openEditModal(staff)}
-                          className="rounded p-1.5 text-zinc-500 hover:text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer"
+                          className="rounded p-1.5 text-[#475569] hover:text-[#b85418] hover:bg-[#eef7fc] transition-colors cursor-pointer"
                           title="Edit staff & permissions"
                         >
                           <Edit3 className="h-3.5 w-3.5" />
@@ -591,7 +592,7 @@ export default function StaffManagementView() {
                         <button
                           type="button"
                           onClick={() => void handleDeleteStaff(staff)}
-                          className="rounded p-1.5 text-zinc-500 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                          className="rounded p-1.5 text-[#475569] hover:text-[#8b1e2b] hover:bg-[#f6dfe1] transition-colors cursor-pointer"
                           title="Delete staff"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -603,6 +604,7 @@ export default function StaffManagementView() {
               })}
             </tbody>
           </table>
+          </div>
           </>
         )}
       </div>
@@ -610,25 +612,25 @@ export default function StaffManagementView() {
       {/* Add / Edit Staff Modal */}
       {isModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#14345c]/35 backdrop-blur-xs p-4 animate-in fade-in duration-150"
           onClick={() => setIsModalOpen(false)}
         >
           <form
             onSubmit={handleSaveStaff}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-4xl max-h-[92vh] rounded-2xl border border-zinc-200 bg-white shadow-2xl overflow-hidden flex flex-col text-zinc-900"
+            className="w-full max-w-4xl max-h-[92vh] rounded-[3px] border border-[#cbd5e1] bg-white shadow-xl overflow-hidden flex flex-col text-[#0f172a]"
           >
             {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-zinc-200 bg-zinc-50 px-6 py-4 shrink-0">
+            <div className="flex items-center justify-between border-b border-[#96410f] bg-[#b85418] text-white px-6 py-3.5 shrink-0">
               <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <div className="flex h-9 w-9 items-center justify-center rounded bg-white text-[#b85418] border border-[#cbd5e1]">
                   <ShieldCheck className="h-5 w-5" />
                 </div>
                 <div>
-                  <h2 className="text-sm font-bold text-zinc-900">
+                  <h2 className="text-sm font-medium text-white">
                     {editingStaff ? `Edit Staff: ${editingStaff.name}` : "Add Staff Account"}
                   </h2>
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-xs text-white/85">
                     Set mobile + MPIN credentials and choose View or Edit access per page
                   </p>
                 </div>
@@ -636,7 +638,7 @@ export default function StaffManagementView() {
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-200 hover:text-zinc-700 cursor-pointer"
+                className="rounded p-1.5 text-white/85 hover:bg-white/15 hover:text-white cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -647,8 +649,8 @@ export default function StaffManagementView() {
               {/* Staff Details Row */}
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1">
-                    Staff Name <span className="text-rose-500">*</span>
+                  <label className="block font-medium text-[#991b1b] mb-1">
+                    Staff Name <span className="text-[#8b1e2b]">*</span>
                   </label>
                   <input
                     type="text"
@@ -656,13 +658,13 @@ export default function StaffManagementView() {
                     value={staffName}
                     onChange={(e) => setStaffName(e.target.value)}
                     placeholder="e.g. Kiran Kumar"
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                    className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-2 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1">
-                    Mobile Number <span className="text-rose-500">*</span>
+                  <label className="block font-medium text-[#991b1b] mb-1">
+                    Mobile Number <span className="text-[#8b1e2b]">*</span>
                   </label>
                   <input
                     type="tel"
@@ -670,13 +672,13 @@ export default function StaffManagementView() {
                     value={mobile}
                     onChange={(e) => setMobile(e.target.value)}
                     placeholder="10-digit mobile"
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs font-mono text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                    className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-2 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1">
-                    MPIN (4–6 Digits) {!editingStaff && <span className="text-rose-500">*</span>}
+                  <label className="block font-medium text-[#991b1b] mb-1">
+                    MPIN (4–6 Digits) {!editingStaff && <span className="text-[#8b1e2b]">*</span>}
                   </label>
                   <input
                     type="password"
@@ -686,12 +688,12 @@ export default function StaffManagementView() {
                     value={mpin}
                     onChange={(e) => setMpin(e.target.value.replace(/\D/g, "").slice(0, 6))}
                     placeholder={editingStaff ? "Leave blank to keep" : "e.g. 1234"}
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs font-mono tracking-widest text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                    className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-2 text-xs font-mono tracking-widest text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1">Account Status</label>
+                  <label className="block font-medium text-[#991b1b] mb-1">Account Status</label>
                   <SearchableDropdown
                     value={status}
                     onChange={(val) => setStatus(val as "active" | "inactive")}
@@ -705,13 +707,13 @@ export default function StaffManagementView() {
               </div>
 
               {/* Multi-Select Pages & View/Edit Access */}
-              <div className="rounded-xl border border-zinc-200 bg-zinc-50/50 p-4 space-y-3">
+              <div className="rounded-[3px] border border-[#cbd5e1] bg-[#f4f5f7] p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="font-bold text-zinc-900">
+                    <div className="font-medium text-[#0f172a]">
                       Page Access Permissions ({Object.keys(permissions).length} selected)
                     </div>
-                    <div className="text-[11px] text-zinc-500">
+                    <div className="text-[11px] text-[#475569]">
                       Select pages this staff member can open and choose <strong>View</strong> (read-only) or{" "}
                       <strong>Edit</strong> (full actions)
                     </div>
@@ -721,21 +723,21 @@ export default function StaffManagementView() {
                     <button
                       type="button"
                       onClick={() => selectAllPages("view")}
-                      className="rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-100 cursor-pointer"
+                      className="rounded border border-[#cbd5e1] bg-[#eef7fc] px-2.5 py-1 text-[11px] font-medium text-[#b85418] hover:bg-[#eef7fc] cursor-pointer"
                     >
                       Select All (View)
                     </button>
                     <button
                       type="button"
                       onClick={() => selectAllPages("edit")}
-                      className="rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100 cursor-pointer"
+                      className="rounded border border-[#99d8b5] bg-[#ddf7ec] px-2.5 py-1 text-[11px] font-medium text-[#0e6b4c] hover:bg-[#cdebd5] cursor-pointer"
                     >
                       Select All (Edit)
                     </button>
                     <button
                       type="button"
                       onClick={() => setPermissions({})}
-                      className="rounded-md border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-zinc-600 hover:bg-zinc-100 cursor-pointer"
+                      className="rounded border border-[#cbd5e1] bg-white px-2.5 py-1 text-[11px] font-medium text-[#334155] hover:bg-[#eef7fc] cursor-pointer"
                     >
                       Clear All
                     </button>
@@ -744,13 +746,13 @@ export default function StaffManagementView() {
 
                 {/* Filter Pages */}
                 <div className="relative">
-                  <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-zinc-400" />
+                  <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#475569]" />
                   <input
                     type="text"
                     placeholder="Filter pages..."
                     value={pageSearch}
                     onChange={(e) => setPageSearch(e.target.value)}
-                    className="w-full rounded-lg border border-zinc-200 bg-white pl-8 pr-3 py-1.5 text-xs focus:border-emerald-500 focus:outline-hidden"
+                    className="w-full rounded border border-[#cbd5e1] bg-white pl-8 pr-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
 
@@ -758,7 +760,7 @@ export default function StaffManagementView() {
                 <div className="space-y-4 max-h-80 overflow-y-auto pr-1">
                   {groupedPages.map(([groupName, pages]) => (
                     <div key={groupName} className="space-y-1.5">
-                      <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-400">
+                      <div className="text-[10px] font-mono font-medium uppercase tracking-wider text-[#475569]">
                         {groupName}
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -768,10 +770,10 @@ export default function StaffManagementView() {
                           return (
                             <div
                               key={page.key}
-                              className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 transition-colors ${
+                              className={`flex items-center justify-between gap-2 rounded border px-3 py-2 transition-colors ${
                                 isChecked
-                                  ? "border-emerald-300 bg-white shadow-2xs"
-                                  : "border-zinc-200 bg-white/70 hover:bg-white"
+                                  ? "border-[#99d8b5] bg-white shadow-2xs"
+                                  : "border-[#cbd5e1] bg-white/80 hover:bg-white"
                               }`}
                             >
                               <label className="flex items-start gap-2.5 cursor-pointer flex-1 min-w-0">
@@ -779,23 +781,23 @@ export default function StaffManagementView() {
                                   type="checkbox"
                                   checked={isChecked}
                                   onChange={() => togglePageSelection(page.key)}
-                                  className="mt-0.5 h-4 w-4 accent-emerald-600 rounded cursor-pointer shrink-0"
+                                  className="mt-0.5 h-4 w-4 accent-[#2e6f52] rounded cursor-pointer shrink-0"
                                 />
                                 <div className="min-w-0">
-                                  <div className="font-semibold text-zinc-900 truncate">{page.label}</div>
-                                  <div className="text-[10px] text-zinc-400 font-mono truncate">{page.key}</div>
+                                  <div className="font-medium text-[#0f172a] truncate">{page.label}</div>
+                                  <div className="text-[10px] text-[#475569] font-mono truncate">{page.key}</div>
                                 </div>
                               </label>
 
                               {isChecked && (
-                                <div className="flex items-center rounded-md border border-zinc-200 bg-zinc-100 p-0.5 shrink-0">
+                                <div className="flex items-center rounded border border-[#cbd5e1] bg-[#f3f5f8] p-0.5 shrink-0">
                                   <button
                                     type="button"
                                     onClick={() => setPageAccess(page.key, "view")}
-                                    className={`flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-semibold transition-colors cursor-pointer ${
+                                    className={`flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-medium transition-colors cursor-pointer ${
                                       assigned === "view"
-                                        ? "bg-blue-600 text-white shadow-2xs"
-                                        : "text-zinc-600 hover:text-zinc-900"
+                                        ? "bg-[#15803d] text-white shadow-2xs"
+                                        : "text-[#334155] hover:text-[#0f172a]"
                                     }`}
                                   >
                                     <Eye className="h-3 w-3" />
@@ -804,10 +806,10 @@ export default function StaffManagementView() {
                                   <button
                                     type="button"
                                     onClick={() => setPageAccess(page.key, "edit")}
-                                    className={`flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-semibold transition-colors cursor-pointer ${
+                                    className={`flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-medium transition-colors cursor-pointer ${
                                       assigned === "edit"
-                                        ? "bg-emerald-600 text-white shadow-2xs"
-                                        : "text-zinc-600 hover:text-zinc-900"
+                                        ? "bg-[#15803d] text-white shadow-2xs"
+                                        : "text-[#334155] hover:text-[#0f172a]"
                                     }`}
                                   >
                                     <Edit3 className="h-3 w-3" />
@@ -826,18 +828,18 @@ export default function StaffManagementView() {
             </div>
 
             {/* Modal Footer */}
-            <div className="border-t border-zinc-200 bg-zinc-50 px-6 py-3.5 flex items-center justify-end gap-2 shrink-0">
+            <div className="border-t border-[#cbd5e1] bg-[#f4f5f7] px-6 py-3.5 flex items-center justify-end gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="rounded-lg border border-zinc-200 bg-white px-4 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100 cursor-pointer"
+                className="rounded border border-[#cbd5e1] bg-white px-4 py-1.5 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="flex items-center gap-1.5 rounded-lg bg-[#107548] px-5 py-1.5 text-xs font-semibold text-white hover:bg-[#0d603a] disabled:opacity-50 cursor-pointer shadow-xs"
+                className="flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] px-5 py-1.5 text-xs font-medium text-white hover:bg-[#166534] disabled:opacity-50 cursor-pointer shadow-xs"
               >
                 {saving ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
                 <span>{saving ? "Saving..." : "Save Staff"}</span>

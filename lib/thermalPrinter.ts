@@ -839,6 +839,14 @@ export function buildEscPosReceipt(
   }
   b.divider("-");
 
+  if (bill.billType === "return" || bill.billType === "exchange") {
+    b.align("center")
+      .bold(true)
+      .line(bill.billType === "exchange" ? "EXCHANGE CREDIT BILL" : "RETURN BILL")
+      .bold(false)
+      .divider("-");
+  }
+
   b.align("left")
     .pair(`Bill: ${bill.billNo}`, `Date: ${dateStr}`)
     .pair(`Time: ${timeStr}`, `Lane: POS-01`);
@@ -868,6 +876,7 @@ export function buildEscPosReceipt(
 
   let totalListValue = 0;
   let itemDiscountTotal = 0;
+  let itemAdditionalTotal = 0;
 
   for (const item of bill.items) {
     const qty = Math.max(1, Number(item.quantity) || 1);
@@ -876,8 +885,10 @@ export function buildEscPosReceipt(
       typeof item.listPrice === "number" && item.listPrice > 0 ? item.listPrice : saleUnit;
     const effectiveList = Math.max(listUnit, saleUnit);
     const lineDisc = Math.max(0, effectiveList - saleUnit) * qty + (Number(item.discount) || 0);
+    const lineAddDisc = Math.max(0, Number(item.additionalDiscount) || 0);
     totalListValue += effectiveList * qty;
     itemDiscountTotal += lineDisc;
+    itemAdditionalTotal += lineAddDisc;
 
     const qtyStr = String(item.quantity);
     const rateStr = formatCleanEscValue(saleUnit);
@@ -907,29 +918,40 @@ export function buildEscPosReceipt(
         `MRP:Rs.${formatCleanEscValue(listUnit)}`,
         `Disc:-Rs.${formatCleanEscValue(lineDisc)}`,
       ];
+      if (lineAddDisc > 0) metaParts.push(`AddDis:-Rs.${formatCleanEscValue(lineAddDisc)}`);
       if (cfg.showItemBarcode && item.barcode) metaParts.push(`BC:${item.barcode}`);
       b.wrapText(`  ${metaParts.join(" ")}`);
     } else {
       b.wrapText(sanitizeAscii(rawTitle));
       b.pair(`  ${qtyStr} x ${rateStr}`, amtStr);
       b.wrapText(
-        `  MRP:Rs.${formatCleanEscValue(listUnit)} Disc:-Rs.${formatCleanEscValue(lineDisc)}`
+        `  MRP:Rs.${formatCleanEscValue(listUnit)} Disc:-Rs.${formatCleanEscValue(lineDisc)}${lineAddDisc > 0 ? ` AddDis:-Rs.${formatCleanEscValue(lineAddDisc)}` : ""}`
       );
     }
   }
 
   const grossSubtotal = Math.round((bill.grossSubtotal || totalListValue) * 100) / 100;
+  const additionalDiscount =
+    itemAdditionalTotal > 0
+      ? itemAdditionalTotal
+      : typeof bill.additionalDiscountAmount === "number"
+        ? Math.max(0, bill.additionalDiscountAmount)
+        : 0;
   const customerDiscount = Number(bill.customerDiscountAmount) || 0;
   const couponDiscount =
     typeof bill.couponDiscountAmount === "number"
       ? bill.couponDiscountAmount
       : Math.max(0, (Number(bill.discountAmount) || 0) - customerDiscount);
-  const totalDiscount = itemDiscountTotal + customerDiscount + couponDiscount;
+  const totalDiscount = itemDiscountTotal + additionalDiscount + customerDiscount + couponDiscount;
 
   b.divider("-")
     .pair("Items / Qty:", `${bill.itemCount} Items / ${bill.totalQuantity} Pcs`)
     .pair("Subtotal:", formatEscAmount(grossSubtotal))
     .pair("Item Discount:", itemDiscountTotal > 0 ? `-${formatEscAmount(itemDiscountTotal)}` : "Rs.0")
+    .pair(
+      "Additional Discount:",
+      additionalDiscount > 0 ? `-${formatEscAmount(additionalDiscount)}` : "Rs.0"
+    )
     .pair("Customer Discount:", customerDiscount > 0 ? `-${formatEscAmount(customerDiscount)}` : "Rs.0")
     .pair(
       `Coupon Disc${bill.couponCode ? ` (${bill.couponCode})` : ""}:`,
@@ -944,14 +966,36 @@ export function buildEscPosReceipt(
     );
   }
 
+  const signedTotalEsc =
+    bill.totalAmount < 0
+      ? `-${formatEscAmount(Math.abs(bill.totalAmount))}`
+      : formatEscAmount(bill.totalAmount);
+
   b.divider("=")
     .bold(true)
     .size("double-height")
-    .pair("NET PAYABLE:", formatEscAmount(bill.totalAmount))
+    .pair(
+      bill.billType === "exchange"
+        ? "EXCHANGE VALUE:"
+        : bill.billType === "return"
+          ? "RETURN TOTAL:"
+          : bill.totalAmount < 0
+            ? "REFUND TO CUST:"
+            : "NET PAYABLE:",
+      signedTotalEsc
+    )
     .size("normal")
     .bold(false)
     .align("center")
-    .line("(Inclusive of all taxes)")
+    .line(
+      bill.billType === "exchange"
+        ? `Redeemable on Mobile: ${bill.customer?.mobile || "Customer"}`
+        : bill.billType === "return"
+          ? "Stock & Barcode Restored"
+          : bill.totalAmount < 0
+            ? `Refund Paid to Customer: ${formatEscAmount(Math.abs(bill.totalAmount))}`
+            : "(Inclusive of all taxes)"
+    )
     .align("left")
     .divider("-");
 

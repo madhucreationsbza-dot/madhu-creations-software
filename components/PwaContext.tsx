@@ -221,9 +221,11 @@ export function PwaProvider({ children }: { children: ReactNode }) {
     >
       {children}
       {isUpdating && (
-        <div className="fixed bottom-4 right-4 z-[9999] flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2.5 text-xs font-semibold text-zinc-900 shadow-2xl">
-          <RefreshCw className="h-3.5 w-3.5 animate-spin text-[#107548]" />
-          <span>New update deployed — refreshing app...</span>
+        <div className="fixed top-3 inset-x-0 z-[9999] flex justify-center px-4 pointer-events-none">
+          <div className="pointer-events-auto flex items-center gap-2 rounded-[3px] border border-[#99d8b5] bg-white px-4 py-2 text-xs font-medium text-[#0f172a] shadow-lg">
+            <RefreshCw className="h-3.5 w-3.5 animate-spin text-[#15803d]" />
+            <span>New update deployed — refreshing app...</span>
+          </div>
         </div>
       )}
     </PwaContext.Provider>

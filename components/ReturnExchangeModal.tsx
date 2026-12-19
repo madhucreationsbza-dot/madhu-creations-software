@@ -432,17 +432,23 @@ export default function ReturnExchangeModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl rounded-2xl bg-white shadow-2xl border border-zinc-200 overflow-hidden flex flex-col max-h-[92vh] text-zinc-900"
+        className="w-full max-w-2xl rounded-[3px] bg-white shadow-xl border border-[#cbd5e1] overflow-hidden flex flex-col max-h-[92vh] text-[#0f172a]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-zinc-200 bg-zinc-50 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-3.5 border-b border-[#96410f] bg-[#b85418] text-white flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-xl bg-emerald-100 text-[#107548] flex items-center justify-center">
+            <div
+              className={`h-9 w-9 rounded border flex items-center justify-center ${
+                isExchange
+                  ? "bg-[#eef7fc] border-[#cbd5e1] text-[#b85418]"
+                  : "bg-[#ddf7ec] border-[#9fd4b0] text-[#0e6b4c]"
+              }`}
+            >
               {isExchange ? (
                 <ArrowLeftRight className="h-4.5 w-4.5" />
               ) : (
@@ -450,14 +456,14 @@ export default function ReturnExchangeModal({
               )}
             </div>
             <div>
-              <h3 className="text-sm font-bold text-zinc-900">
+              <h3 className="text-sm font-medium text-white">
                 {allowModeSwitch
                   ? "Return & Exchange"
                   : isExchange
                     ? "New Exchange"
                     : "New Return"}
               </h3>
-              <p className="text-[11px] text-zinc-500">
+              <p className="text-[11px] text-[#456890]">
                 Scan barcode to view details &amp; click Okay, or add quantity directly without barcode
               </p>
             </div>
@@ -465,14 +471,14 @@ export default function ReturnExchangeModal({
 
           <div className="flex items-center gap-2">
             {allowModeSwitch && (
-              <div className="inline-flex rounded-lg border border-zinc-200 bg-white p-0.5">
+              <div className="inline-flex rounded border border-[#cbd5e1] bg-white/90 p-0.5">
                 <button
                   type="button"
                   onClick={() => handleModeChange("return")}
-                  className={`inline-flex items-center gap-1 rounded-md px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1 rounded-sm px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
                     !isExchange
-                      ? "bg-[#107548] text-white"
-                      : "text-zinc-600 hover:bg-zinc-50"
+                      ? "bg-[#15803d] text-white"
+                      : "text-[#b85418] hover:bg-[#f1f5f9]"
                   }`}
                 >
                   <RotateCcw className="h-3 w-3" />
@@ -481,10 +487,10 @@ export default function ReturnExchangeModal({
                 <button
                   type="button"
                   onClick={() => handleModeChange("exchange")}
-                  className={`inline-flex items-center gap-1 rounded-md px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1 rounded-sm px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
                     isExchange
-                      ? "bg-blue-600 text-white"
-                      : "text-zinc-600 hover:bg-zinc-50"
+                      ? "bg-[#15803d] text-white"
+                      : "text-[#b85418] hover:bg-[#f1f5f9]"
                   }`}
                 >
                   <ArrowLeftRight className="h-3 w-3" />
@@ -496,7 +502,7 @@ export default function ReturnExchangeModal({
             <button
               type="button"
               onClick={onClose}
-              className="h-7 w-7 rounded-lg hover:bg-zinc-200 flex items-center justify-center text-zinc-500 cursor-pointer"
+              className="h-7 w-7 rounded border border-[#cbd5e1] bg-white hover:bg-white flex items-center justify-center text-[#b85418] cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
@@ -506,7 +512,7 @@ export default function ReturnExchangeModal({
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
           {/* Entry Type Switch: Scan Barcode vs No Barcode */}
-          <div className="grid grid-cols-2 gap-2 rounded-xl border border-zinc-200 bg-zinc-50 p-1">
+          <div className="grid grid-cols-2 gap-2 rounded-[3px] border border-[#cbd5e1] bg-[#f4f5f7] p-1">
             <button
               type="button"
               onClick={() => {
@@ -514,10 +520,10 @@ export default function ReturnExchangeModal({
                 setSubmitError("");
                 window.setTimeout(() => barcodeInputRef.current?.focus(), 40);
               }}
-              className={`flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold transition-all cursor-pointer ${
+              className={`flex items-center justify-center gap-2 rounded-sm py-2 text-xs font-medium transition-all cursor-pointer ${
                 entryType === "barcode"
-                  ? "bg-white text-[#107548] shadow-2xs border border-emerald-200"
-                  : "text-zinc-600 hover:text-zinc-900"
+                  ? "bg-white text-[#0e6b4c] shadow-2xs border border-[#9fd4b0]"
+                  : "text-[#475569] hover:text-[#0f172a]"
               }`}
             >
               <Scan className="h-3.5 w-3.5" />
@@ -530,10 +536,10 @@ export default function ReturnExchangeModal({
                 setEntryType("no_barcode");
                 setSubmitError("");
               }}
-              className={`flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold transition-all cursor-pointer ${
+              className={`flex items-center justify-center gap-2 rounded-sm py-2 text-xs font-medium transition-all cursor-pointer ${
                 entryType === "no_barcode"
-                  ? "bg-white text-[#107548] shadow-2xs border border-emerald-200"
-                  : "text-zinc-600 hover:text-zinc-900"
+                  ? "bg-white text-[#b85418] shadow-2xs border border-[#cbd5e1]"
+                  : "text-[#475569] hover:text-[#0f172a]"
               }`}
             >
               <Package className="h-3.5 w-3.5" />
@@ -543,11 +549,11 @@ export default function ReturnExchangeModal({
 
           {/* Success Banner */}
           {completedResult && (
-            <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-3.5 space-y-2.5">
-              <div className="flex items-start gap-2.5 text-emerald-900">
-                <CheckCircle2 className="h-4 w-4 text-[#107548] shrink-0 mt-0.5" />
+            <div className="rounded-[3px] border border-[#99d8b5] bg-[#ddf7ec] p-3.5 space-y-2.5">
+              <div className="flex items-start gap-2.5 text-[#0e6b4c]">
+                <CheckCircle2 className="h-4 w-4 text-[#0e6b4c] shrink-0 mt-0.5" />
                 <div className="flex-1">
-                  <div className="font-bold">{completedResult.message}</div>
+                  <div className="font-medium">{completedResult.message}</div>
                 </div>
               </div>
               {completedResult.mode === "exchange" &&
@@ -560,7 +566,7 @@ export default function ReturnExchangeModal({
                         onApplyExchangeToBill(completedResult.record as ExchangeRecord);
                         onClose();
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-3 py-1.5 text-xs font-medium text-white cursor-pointer"
                     >
                       <Sparkles className="h-3.5 w-3.5" />
                       <span>
@@ -578,19 +584,19 @@ export default function ReturnExchangeModal({
             <div className="space-y-4">
               {/* Scan Input */}
               <form onSubmit={handleBarcodeLookup} className="space-y-1.5">
-                <label className="block font-bold text-zinc-800">
+                <label className="block font-medium text-[#991b1b]">
                   1. Scan or Enter Barcode
                 </label>
                 <div className="flex gap-2">
                   <div className="relative flex-1">
-                    <Barcode className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#107548]" />
+                    <Barcode className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#0e6b4c]" />
                     <input
                       ref={barcodeInputRef}
                       type="text"
                       value={barcodeInput}
                       onChange={(e) => setBarcodeInput(e.target.value)}
                       placeholder="Scan barcode tag or type barcode & press Enter..."
-                      className="w-full h-10 rounded-lg border border-zinc-300 bg-white pl-9 pr-8 text-sm font-mono font-semibold text-zinc-900 focus:border-[#107548] focus:outline-hidden focus:ring-2 focus:ring-[#107548]/20"
+                      className="w-full h-9 rounded border border-[#cbd5e1] bg-white pl-9 pr-8 text-sm font-mono font-medium text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                     />
                     {barcodeInput && (
                       <button
@@ -601,7 +607,7 @@ export default function ReturnExchangeModal({
                           setLookupError("");
                           barcodeInputRef.current?.focus();
                         }}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 cursor-pointer"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#7188a3] hover:text-[#0f172a] cursor-pointer"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
@@ -610,7 +616,7 @@ export default function ReturnExchangeModal({
                   <button
                     type="submit"
                     disabled={lookingUp}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 px-4 h-10 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-4 h-9 text-xs font-medium text-white cursor-pointer disabled:opacity-50"
                   >
                     {lookingUp ? (
                       <RefreshCw className="h-3.5 w-3.5 animate-spin" />
@@ -623,7 +629,7 @@ export default function ReturnExchangeModal({
               </form>
 
               {lookupError && (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 flex items-center justify-between gap-3 text-rose-800">
+                <div className="rounded-[3px] border border-[#e2b4b4] bg-[#f6dfe1] px-3.5 py-2.5 flex items-center justify-between gap-3 text-[#8b1e2b]">
                   <div className="flex items-center gap-2">
                     <AlertCircle className="h-4 w-4 shrink-0" />
                     <span>{lookupError}</span>
@@ -631,7 +637,7 @@ export default function ReturnExchangeModal({
                   <button
                     type="button"
                     onClick={() => setEntryType("no_barcode")}
-                    className="shrink-0 rounded-md border border-rose-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer"
+                    className="shrink-0 rounded border border-[#e2b4b4] bg-white px-2.5 py-1 text-[11px] font-medium text-[#8b1e2b] hover:bg-[#f6dfe1] cursor-pointer"
                   >
                     Use No Barcode
                   </button>
@@ -640,71 +646,71 @@ export default function ReturnExchangeModal({
 
               {/* Displayed Scanned Data */}
               {scannedData && (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-3">
-                  <div className="flex flex-wrap items-start justify-between gap-2 border-b border-emerald-200/70 pb-2.5">
+                <div className="rounded-[3px] border border-[#99d8b5] bg-[#ddf7ec] p-4 space-y-3">
+                  <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#99d8b5] pb-2.5">
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-mono text-sm font-extrabold text-zinc-900">
+                        <span className="font-mono text-sm font-medium text-[#0f172a]">
                           {scannedData.barcode}
                         </span>
                         <span
-                          className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                          className={`rounded border px-2 py-0.5 text-[10px] font-medium ${
                             scannedData.isUsed
-                              ? "border-orange-300 bg-orange-100 text-orange-800"
-                              : "border-emerald-300 bg-emerald-100 text-emerald-800"
+                              ? "border-[#e7ce7e] bg-[#fcf3cf] text-[#78350f]"
+                              : "border-[#99d8b5] bg-[#ddf7ec] text-[#0e6b4c]"
                           }`}
                         >
                           {scannedData.isUsed ? "Sold / Used" : "Available"}
                         </span>
                       </div>
-                      <div className="text-sm font-bold text-zinc-900 mt-1">
+                      <div className="text-sm font-medium text-[#0f172a] mt-1">
                         {scannedData.productName}
                       </div>
                       {scannedData.productSku && (
-                        <div className="text-[11px] font-mono text-zinc-500">
+                        <div className="text-[11px] font-mono text-[#475569]">
                           SKU: {scannedData.productSku}
                         </div>
                       )}
                     </div>
 
                     <div className="text-right font-mono">
-                      <div className="text-[10px] uppercase text-zinc-500">Sale Price</div>
-                      <div className="text-base font-extrabold text-[#107548]">
+                      <div className="text-[10px] uppercase text-[#3a7352]">Sale Price</div>
+                      <div className="text-base font-medium text-[#0e6b4c]">
                         {formatCurrency(scannedData.salePrice)}
                       </div>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
-                    <div className="rounded-lg bg-white border border-zinc-200/80 p-2">
-                      <div className="text-[9.5px] uppercase text-zinc-400 font-semibold">Purchase ID</div>
-                      <div className="font-mono font-bold text-zinc-800 mt-0.5">
+                    <div className="rounded bg-white border border-[#cbd5e1] p-2">
+                      <div className="text-[9.5px] uppercase text-[#5c7490] font-medium">Purchase ID</div>
+                      <div className="font-mono font-medium text-[#0f172a] mt-0.5">
                         {scannedData.purchaseNo ? `#${scannedData.purchaseNo}` : "—"}
                       </div>
                     </div>
-                    <div className="rounded-lg bg-white border border-zinc-200/80 p-2">
-                      <div className="text-[9.5px] uppercase text-zinc-400 font-semibold">Variant / Attrs</div>
-                      <div className="font-semibold text-zinc-800 mt-0.5 truncate">
+                    <div className="rounded bg-white border border-[#cbd5e1] p-2">
+                      <div className="text-[9.5px] uppercase text-[#5c7490] font-medium">Variant / Attrs</div>
+                      <div className="font-medium text-[#0f172a] mt-0.5 truncate">
                         {[scannedData.brand, scannedData.size, scannedData.color, scannedData.design]
                           .filter(Boolean)
                           .join(" / ") || "Not Variant"}
                       </div>
                     </div>
-                    <div className="rounded-lg bg-white border border-zinc-200/80 p-2">
-                      <div className="text-[9.5px] uppercase text-zinc-400 font-semibold">Bill No</div>
-                      <div className="font-mono font-semibold text-zinc-800 mt-0.5">
+                    <div className="rounded bg-white border border-[#cbd5e1] p-2">
+                      <div className="text-[9.5px] uppercase text-[#5c7490] font-medium">Bill No</div>
+                      <div className="font-mono font-medium text-[#0f172a] mt-0.5">
                         {scannedData.billNo || "—"}
                       </div>
                     </div>
-                    <div className="rounded-lg bg-white border border-zinc-200/80 p-2">
-                      <div className="text-[9.5px] uppercase text-zinc-400 font-semibold">Customer</div>
-                      <div className="font-semibold text-zinc-800 mt-0.5 truncate">
+                    <div className="rounded bg-white border border-[#cbd5e1] p-2">
+                      <div className="text-[9.5px] uppercase text-[#5c7490] font-medium">Customer</div>
+                      <div className="font-medium text-[#0f172a] mt-0.5 truncate">
                         {scannedData.customerName || "Walk-in"}
                       </div>
                     </div>
                   </div>
 
-                  <div className="text-[11px] font-medium text-emerald-900 bg-white/80 rounded-lg border border-emerald-200 px-3 py-2">
+                  <div className="text-[11px] font-medium text-[#0e6b4c] bg-white rounded border border-[#99d8b5] px-3 py-2">
                     Click <strong>Okay</strong> below to add <strong>+1 quantity</strong> to{" "}
                     <strong>{scannedData.productName}</strong> and make barcode{" "}
                     <strong className="font-mono">{scannedData.barcode}</strong>{" "}
@@ -715,11 +721,11 @@ export default function ReturnExchangeModal({
             </div>
           ) : (
             /* NO BARCODE (MANUAL QTY) FLOW */
-            <div className="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/60 p-4">
+            <div className="space-y-3 rounded-[3px] border border-[#cbd5e1] bg-[#f4f5f7] p-4">
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
                 <div className="sm:col-span-6 space-y-1">
-                  <label className="block font-bold text-zinc-800">
-                    Select Product <span className="text-rose-500">*</span>
+                  <label className="block font-medium text-[#991b1b]">
+                    Select Product <span className="text-[#a64449]">*</span>
                   </label>
                   <SearchableDropdown
                     size="sm"
@@ -732,8 +738,8 @@ export default function ReturnExchangeModal({
                 </div>
 
                 <div className="sm:col-span-3 space-y-1">
-                  <label className="block font-bold text-zinc-800">
-                    Quantity <span className="text-rose-500">*</span>
+                  <label className="block font-medium text-[#991b1b]">
+                    Quantity <span className="text-[#a64449]">*</span>
                   </label>
                   <input
                     type="number"
@@ -741,12 +747,12 @@ export default function ReturnExchangeModal({
                     step="1"
                     value={manualQty}
                     onChange={(e) => setManualQty(e.target.value)}
-                    className="w-full h-9 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-mono font-bold text-zinc-900 focus:border-[#107548] focus:outline-hidden"
+                    className="w-full h-9 rounded border border-[#cbd5e1] bg-white px-3 text-sm font-mono font-medium text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
 
                 <div className="sm:col-span-3 space-y-1">
-                  <label className="block font-bold text-zinc-800">
+                  <label className="block font-medium text-[#991b1b]">
                     Unit Price (₹)
                   </label>
                   <input
@@ -756,13 +762,13 @@ export default function ReturnExchangeModal({
                     placeholder="0"
                     value={manualUnitPrice}
                     onChange={(e) => setManualUnitPrice(e.target.value)}
-                    className="w-full h-9 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-mono font-bold text-zinc-900 focus:border-[#107548] focus:outline-hidden"
+                    className="w-full h-9 rounded border border-[#cbd5e1] bg-white px-3 text-sm font-mono font-medium text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label className="block font-semibold text-zinc-700">
+                <label className="block font-medium text-[#991b1b]">
                   Original Bill No (Optional)
                 </label>
                 <input
@@ -770,7 +776,7 @@ export default function ReturnExchangeModal({
                   placeholder="e.g. 071220261"
                   value={manualBillNo}
                   onChange={(e) => setManualBillNo(e.target.value)}
-                  className="w-full h-8 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-mono text-zinc-900 focus:border-[#107548] focus:outline-hidden"
+                  className="w-full h-8 rounded border border-[#cbd5e1] bg-white px-3 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                 />
               </div>
             </div>
@@ -778,48 +784,48 @@ export default function ReturnExchangeModal({
 
           {/* Customer Mobile Number & Name (Required for Exchange so value links to customer) */}
           <div
-            className={`rounded-xl border p-3.5 space-y-2.5 ${
+            className={`rounded-[3px] border p-3.5 space-y-2.5 ${
               isExchange
-                ? "border-blue-200 bg-blue-50/50"
-                : "border-zinc-200 bg-zinc-50/60"
+                ? "border-[#cbd5e1] bg-[#eef7fc]"
+                : "border-[#cbd5e1] bg-[#f4f5f7]"
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 font-bold text-zinc-800">
-                <Phone className={`h-3.5 w-3.5 ${isExchange ? "text-blue-600" : "text-zinc-500"}`} />
+              <div className="flex items-center gap-1.5 font-medium text-[#0f172a]">
+                <Phone className={`h-3.5 w-3.5 ${isExchange ? "text-[#b85418]" : "text-[#5c7490]"}`} />
                 <span>
                   Customer Mobile {isExchange ? "(Required to Save Exchange Value)" : "(Optional)"}
                 </span>
-                {isExchange && <span className="text-rose-500">*</span>}
+                {isExchange && <span className="text-[#a64449]">*</span>}
               </div>
               {matchedCustomerCode && (
-                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-mono font-bold text-emerald-700">
+                <span className="rounded border border-[#99d8b5] bg-[#ddf7ec] px-2 py-0.5 text-[10px] font-mono font-medium text-[#0e6b4c]">
                   Matched: {matchedCustomerCode}
                 </span>
               )}
               {lookingUpCustomer && (
-                <span className="text-[10px] text-zinc-500 font-medium">Checking...</span>
+                <span className="text-[10px] text-[#475569] font-medium">Checking...</span>
               )}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="relative">
-                <Phone className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
+                <Phone className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#7188a3]" />
                 <input
                   type="tel"
                   value={customerMobile}
                   onChange={(e) => void handleCustomerMobileChange(e.target.value)}
                   placeholder="10-digit customer mobile..."
-                  className="w-full h-9 rounded-lg border border-zinc-300 bg-white pl-8 pr-3 text-xs font-mono font-semibold text-zinc-900 focus:border-[#107548] focus:outline-hidden"
+                  className="w-full h-9 rounded border border-[#cbd5e1] bg-white pl-8 pr-3 text-xs font-mono font-medium text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                 />
               </div>
               <div className="relative">
-                <User className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
+                <User className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#7188a3]" />
                 <input
                   type="text"
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   placeholder="Customer name (auto-fills if registered)"
-                  className="w-full h-9 rounded-lg border border-zinc-300 bg-white pl-8 pr-3 text-xs text-zinc-900 focus:border-[#107548] focus:outline-hidden"
+                  className="w-full h-9 rounded border border-[#cbd5e1] bg-white pl-8 pr-3 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                 />
               </div>
             </div>
@@ -828,8 +834,8 @@ export default function ReturnExchangeModal({
           {/* Reason & Notes (Required for both Return and Exchange) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             <div className="space-y-1">
-              <label className="block font-bold text-zinc-800">
-                {isExchange ? "Exchange" : "Return"} Reason <span className="text-rose-500">*</span>
+              <label className="block font-medium text-[#991b1b]">
+                {isExchange ? "Exchange" : "Return"} Reason <span className="text-[#a64449]">*</span>
               </label>
               <SearchableDropdown
                 size="sm"
@@ -842,7 +848,7 @@ export default function ReturnExchangeModal({
             </div>
 
             <div className="space-y-1">
-              <label className="block font-bold text-zinc-800">
+              <label className="block font-medium text-[#991b1b]">
                 Notes / Remarks (Optional)
               </label>
               <input
@@ -850,13 +856,13 @@ export default function ReturnExchangeModal({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Condition note, staff remark..."
-                className="w-full h-9 rounded-lg border border-zinc-200 bg-white px-3 text-xs text-zinc-900 focus:border-[#107548] focus:outline-hidden"
+                className="w-full h-9 rounded border border-[#cbd5e1] bg-white px-3 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
               />
             </div>
           </div>
 
           {submitError && (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-rose-700 font-medium flex items-center gap-2">
+            <div className="rounded border border-[#e2b4b4] bg-[#f6dfe1] px-3 py-2 text-[#8b1e2b] font-medium flex items-center gap-2">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{submitError}</span>
             </div>
@@ -864,11 +870,11 @@ export default function ReturnExchangeModal({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3.5 border-t border-zinc-200 bg-zinc-50 flex items-center justify-end gap-2 shrink-0">
+        <div className="px-5 py-3 border-t border-[#cbd5e1] bg-[#f4f5f7] flex items-center justify-end gap-2 shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-zinc-200 bg-white px-4 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 cursor-pointer"
+            className="rounded border border-[#cbd5e1] bg-white px-4 py-2 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] cursor-pointer"
           >
             Close
           </button>
@@ -879,10 +885,10 @@ export default function ReturnExchangeModal({
               (entryType === "barcode" ? !scannedData : !selectedManualProduct)
             }
             onClick={() => void handleConfirm()}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-5 py-2 text-xs font-bold text-white shadow-xs transition-colors cursor-pointer disabled:opacity-45 ${
+            className={`inline-flex items-center gap-1.5 rounded border px-5 py-2 text-xs font-medium text-white shadow-xs transition-colors cursor-pointer disabled:opacity-45 ${
               isExchange
-                ? "bg-blue-600 hover:bg-blue-700"
-                : "bg-[#107548] hover:bg-[#0d603a]"
+                ? "border-[#14532d] bg-[#15803d] hover:bg-[#166534]"
+                : "border-[#14532d] bg-[#15803d] hover:bg-[#166534]"
             }`}
           >
             {submitting ? (

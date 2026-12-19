@@ -192,24 +192,24 @@ export default function BarcodePrinterModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#10243d]/45 backdrop-blur-xs p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl rounded-xl border border-zinc-200 bg-white shadow-2xl overflow-hidden text-zinc-900"
+        className="w-full max-w-xl rounded-[3px] border border-[#cbd5e1] bg-white shadow-2xl overflow-hidden text-[#0f172a]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-zinc-100 px-6 py-4 bg-zinc-50/70">
+        <div className="flex items-center justify-between border-b border-[#96410f] px-5 py-3.5 bg-[#b85418] text-white">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-[#107548] border border-emerald-200">
+            <div className="flex h-9 w-9 items-center justify-center rounded-[3px] bg-white/85 text-[#b85418] border border-[#cbd5e1]">
               <Barcode className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-zinc-900">
+              <h3 className="text-sm font-medium text-white">
                 Connect Barcode Sticker Printer (1-Column)
               </h3>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-white/85">
                 Dedicated connection for barcode labels — separate from POS bill receipt printer
               </p>
             </div>
@@ -217,7 +217,7 @@ export default function BarcodePrinterModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 cursor-pointer"
+            className="rounded p-1.5 text-white/85 hover:bg-white/15 hover:text-white cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -227,9 +227,9 @@ export default function BarcodePrinterModal({
         <div className="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
           {/* Status Card */}
           {printerState.isConnected ? (
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3">
+            <div className="flex items-center justify-between gap-3 rounded-[3px] border border-[#99d8b5] bg-[#ddf7ec] px-4 py-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#107548] text-white">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[3px] bg-[#15803d] text-white">
                   {printerState.method === "bluetooth" ? (
                     <Bluetooth className="h-4 w-4" />
                   ) : printerState.method === "webserial" ? (
@@ -240,14 +240,14 @@ export default function BarcodePrinterModal({
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-emerald-950 truncate">
+                    <span className="text-xs font-medium text-[#0e6b4c] truncate">
                       {printerState.deviceName}
                     </span>
-                    <span className="rounded-full bg-[#107548] px-2 py-0.5 text-[10px] font-semibold text-white shrink-0">
+                    <span className="rounded bg-[#15803d] px-2 py-0.5 text-[10px] font-medium text-white shrink-0">
                       Connected
                     </span>
                   </div>
-                  <p className="text-[11px] font-mono text-emerald-800/80 truncate mt-0.5">
+                  <p className="text-[11px] font-mono text-[#0e6b4c] truncate mt-0.5">
                     {printerState.deviceDetails}
                   </p>
                 </div>
@@ -255,15 +255,15 @@ export default function BarcodePrinterModal({
               <button
                 type="button"
                 onClick={() => void disconnectBarcodePrinter()}
-                className="flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 shrink-0 cursor-pointer"
+                className="flex items-center gap-1 rounded-[3px] border border-[#e2b4b4] bg-[#f6dfe1] px-2.5 py-1.5 text-xs font-medium text-[#8b1e2b] hover:bg-[#f6dfe1] shrink-0 cursor-pointer"
               >
                 <Unplug className="h-3.5 w-3.5" />
                 <span>Disconnect</span>
               </button>
             </div>
           ) : (
-            <div className="flex items-center gap-2.5 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs text-zinc-600">
-              <span className="h-2 w-2 rounded-full bg-amber-400 shrink-0" />
+            <div className="flex items-center gap-2.5 rounded-[3px] border border-[#e7ce7e] bg-[#fcf3cf] px-4 py-2.5 text-xs text-[#78350f]">
+              <span className="h-2 w-2 rounded-full bg-[#b4832c] shrink-0" />
               <span>
                 No Barcode Sticker Printer connected. Pair using <strong>Web USB</strong>,{" "}
                 <strong>USB Serial (COM)</strong>, or <strong>Bluetooth</strong>.
@@ -273,7 +273,7 @@ export default function BarcodePrinterModal({
 
           {/* Connection Buttons */}
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 mb-2">
+            <label className="block text-xs font-medium text-[#991b1b] mb-2">
               Barcode Printer Connection Method
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -281,74 +281,74 @@ export default function BarcodePrinterModal({
                 type="button"
                 disabled={printerState.isConnecting || !usbSupported}
                 onClick={() => void handleConnect("webusb")}
-                className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition-all cursor-pointer disabled:opacity-50 ${
+                className={`flex flex-col items-start gap-1 rounded-[3px] border p-3 text-left transition-all cursor-pointer disabled:opacity-50 ${
                   printerState.isConnected && printerState.method === "webusb"
-                    ? "border-[#107548] bg-emerald-50/50 ring-1 ring-[#107548]"
-                    : "border-zinc-200 bg-white hover:border-emerald-400"
+                    ? "border-[#99d8b5] bg-[#ddf7ec] ring-1 ring-[#72ba8e]"
+                    : "border-[#cbd5e1] bg-[#f4f5f7] hover:border-[#0284c7] hover:bg-[#eef7fc]"
                 }`}
               >
                 <div className="flex w-full items-center justify-between">
-                  <Usb className="h-4 w-4 text-[#107548]" />
-                  <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-mono text-zinc-600">
+                  <Usb className="h-4 w-4 text-[#b85418]" />
+                  <span className="rounded bg-[#eef7fc] border border-[#cbd5e1] px-1.5 py-0.5 text-[10px] font-mono text-[#b85418]">
                     WebUSB
                   </span>
                 </div>
-                <div className="text-xs font-semibold text-zinc-900 mt-1">
+                <div className="text-xs font-medium text-[#0f172a] mt-1">
                   {connectingAction === "webusb" ? "Picking USB..." : "Direct USB"}
                 </div>
-                <div className="text-[10px] text-zinc-500">Plugged USB sticker printer</div>
+                <div className="text-[10px] text-[#475569]">Plugged USB sticker printer</div>
               </button>
 
               <button
                 type="button"
                 disabled={printerState.isConnecting || !serialSupported}
                 onClick={() => void handleConnect("webserial")}
-                className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition-all cursor-pointer disabled:opacity-50 ${
+                className={`flex flex-col items-start gap-1 rounded-[3px] border p-3 text-left transition-all cursor-pointer disabled:opacity-50 ${
                   printerState.isConnected && printerState.method === "webserial"
-                    ? "border-[#107548] bg-emerald-50/50 ring-1 ring-[#107548]"
-                    : "border-zinc-200 bg-white hover:border-emerald-400"
+                    ? "border-[#99d8b5] bg-[#ddf7ec] ring-1 ring-[#72ba8e]"
+                    : "border-[#cbd5e1] bg-[#f4f5f7] hover:border-[#0284c7] hover:bg-[#eef7fc]"
                 }`}
               >
                 <div className="flex w-full items-center justify-between">
-                  <Terminal className="h-4 w-4 text-[#107548]" />
-                  <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-mono text-zinc-600">
+                  <Terminal className="h-4 w-4 text-[#312e81]" />
+                  <span className="rounded bg-[#e6e8fa] border border-[#c7cbe8] px-1.5 py-0.5 text-[10px] font-mono text-[#312e81]">
                     COM Port
                   </span>
                 </div>
-                <div className="text-xs font-semibold text-zinc-900 mt-1">
+                <div className="text-xs font-medium text-[#0f172a] mt-1">
                   {connectingAction === "webserial" ? "Opening COM..." : "USB Serial (COM)"}
                 </div>
-                <div className="text-[10px] text-zinc-500">Virtual COM USB printers</div>
+                <div className="text-[10px] text-[#475569]">Virtual COM USB printers</div>
               </button>
 
               <button
                 type="button"
                 disabled={printerState.isConnecting || !btSupported}
                 onClick={() => void handleConnect("bluetooth")}
-                className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition-all cursor-pointer disabled:opacity-50 ${
+                className={`flex flex-col items-start gap-1 rounded-[3px] border p-3 text-left transition-all cursor-pointer disabled:opacity-50 ${
                   printerState.isConnected && printerState.method === "bluetooth"
-                    ? "border-[#107548] bg-emerald-50/50 ring-1 ring-[#107548]"
-                    : "border-zinc-200 bg-white hover:border-emerald-400"
+                    ? "border-[#99d8b5] bg-[#ddf7ec] ring-1 ring-[#72ba8e]"
+                    : "border-[#cbd5e1] bg-[#f4f5f7] hover:border-[#0284c7] hover:bg-[#eef7fc]"
                 }`}
               >
                 <div className="flex w-full items-center justify-between">
-                  <Bluetooth className="h-4 w-4 text-[#107548]" />
-                  <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-mono text-zinc-600">
+                  <Bluetooth className="h-4 w-4 text-[#0e6b4c]" />
+                  <span className="rounded bg-[#ddf7ec] border border-[#99d8b5] px-1.5 py-0.5 text-[10px] font-mono text-[#0e6b4c]">
                     BLE
                   </span>
                 </div>
-                <div className="text-xs font-semibold text-zinc-900 mt-1">
+                <div className="text-xs font-medium text-[#0f172a] mt-1">
                   {connectingAction === "bluetooth" ? "Scanning BLE..." : "Bluetooth"}
                 </div>
-                <div className="text-[10px] text-zinc-500">Wireless BLE label printer</div>
+                <div className="text-[10px] text-[#475569]">Wireless BLE label printer</div>
               </button>
             </div>
           </div>
 
           {/* Printer Language & 1-Column Label Settings */}
-          <div className="rounded-xl border border-zinc-200 bg-zinc-50/60 p-4 space-y-3.5 text-xs">
+          <div className="rounded-[3px] border border-[#cbd5e1] bg-[#f4f5f7] p-4 space-y-3.5 text-xs">
             <div>
-              <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+              <label className="block text-[11px] font-medium text-[#991b1b] mb-1">
                 Sticker Printer Language (try another if sticker stays blank)
               </label>
               <SearchableDropdown
@@ -363,7 +363,7 @@ export default function BarcodePrinterModal({
             </div>
 
             <div className="flex items-center justify-between gap-2 pt-0.5">
-              <span className="text-[11px] font-semibold text-zinc-600">Label Presets:</span>
+              <span className="text-[11px] font-medium text-[#355170]">Label Presets:</span>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
@@ -374,11 +374,11 @@ export default function BarcodePrinterModal({
                       gapMm: 2,
                     })
                   }
-                  className={`rounded-md border px-2 py-0.5 text-[11px] font-mono font-semibold cursor-pointer ${
+                  className={`rounded border px-2 py-0.5 text-[11px] font-mono font-medium cursor-pointer ${
                     printerState.stickerWidthMm === 50 &&
                     printerState.stickerHeightMm === 25
-                      ? "border-[#107548] bg-emerald-50 text-[#107548]"
-                      : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100"
+                      ? "border-[#99d8b5] bg-[#ddf7ec] text-[#0e6b4c]"
+                      : "border-[#cbd5e1] bg-white text-[#334155] hover:bg-[#eef7fc]"
                   }`}
                 >
                   50×25mm
@@ -392,11 +392,11 @@ export default function BarcodePrinterModal({
                       gapMm: 2,
                     })
                   }
-                  className={`rounded-md border px-2 py-0.5 text-[11px] font-mono font-semibold cursor-pointer ${
+                  className={`rounded border px-2 py-0.5 text-[11px] font-mono font-medium cursor-pointer ${
                     printerState.stickerWidthMm === 50 &&
                     printerState.stickerHeightMm === 30
-                      ? "border-[#107548] bg-emerald-50 text-[#107548]"
-                      : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100"
+                      ? "border-[#99d8b5] bg-[#ddf7ec] text-[#0e6b4c]"
+                      : "border-[#cbd5e1] bg-white text-[#334155] hover:bg-[#eef7fc]"
                   }`}
                 >
                   50×30mm
@@ -406,7 +406,7 @@ export default function BarcodePrinterModal({
 
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                <label className="block text-[11px] font-medium text-[#991b1b] mb-1">
                   Width (mm)
                 </label>
                 <input
@@ -423,11 +423,11 @@ export default function BarcodePrinterModal({
                       stickerWidthMm: Math.max(20, Math.min(120, parseInt(e.target.value, 10) || 50)),
                     })
                   }
-                  className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono text-zinc-900 focus:border-[#107548] focus:outline-hidden"
+                  className="w-full rounded border border-[#cbd5e1] bg-white px-2.5 py-1.5 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                <label className="block text-[11px] font-medium text-[#991b1b] mb-1">
                   Height (mm)
                 </label>
                 <input
@@ -444,11 +444,11 @@ export default function BarcodePrinterModal({
                       stickerHeightMm: Math.max(15, Math.min(100, parseInt(e.target.value, 10) || 25)),
                     })
                   }
-                  className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono text-zinc-900 focus:border-[#107548] focus:outline-hidden"
+                  className="w-full rounded border border-[#cbd5e1] bg-white px-2.5 py-1.5 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                <label className="block text-[11px] font-medium text-[#991b1b] mb-1">
                   Gap (mm)
                 </label>
                 <input
@@ -465,14 +465,14 @@ export default function BarcodePrinterModal({
                       gapMm: Math.max(1, Math.min(15, parseInt(e.target.value, 10) || 2)),
                     })
                   }
-                  className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono text-zinc-900 focus:border-[#107548] focus:outline-hidden"
+                  className="w-full rounded border border-[#cbd5e1] bg-white px-2.5 py-1.5 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3 pt-1">
               <div>
-                <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                <label className="block text-[11px] font-medium text-[#991b1b] mb-1">
                   Horizontal Offset (mm)
                 </label>
                 <input
@@ -490,14 +490,14 @@ export default function BarcodePrinterModal({
                       xOffsetMm: Math.max(-15, Math.min(15, parseFloat(e.target.value) || 0)),
                     })
                   }
-                  className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono text-zinc-900 focus:border-[#107548] focus:outline-hidden"
+                  className="w-full rounded border border-[#cbd5e1] bg-white px-2.5 py-1.5 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                 />
-                <p className="mt-1 text-[10px] text-zinc-500">
+                <p className="mt-1 text-[10px] text-[#475569]">
                   + shifts right (fixes left clipping), - shifts left
                 </p>
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                <label className="block text-[11px] font-medium text-[#991b1b] mb-1">
                   Vertical Offset (mm)
                 </label>
                 <input
@@ -515,9 +515,9 @@ export default function BarcodePrinterModal({
                       yOffsetMm: Math.max(-15, Math.min(15, parseFloat(e.target.value) || 0)),
                     })
                   }
-                  className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono text-zinc-900 focus:border-[#107548] focus:outline-hidden"
+                  className="w-full rounded border border-[#cbd5e1] bg-white px-2.5 py-1.5 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                 />
-                <p className="mt-1 text-[10px] text-zinc-500">
+                <p className="mt-1 text-[10px] text-[#475569]">
                   + shifts down, - shifts up
                 </p>
               </div>
@@ -525,7 +525,7 @@ export default function BarcodePrinterModal({
 
             {serialSupported && (
               <div className="flex items-center justify-between pt-1">
-                <span className="text-[11px] text-zinc-600">Serial Baud Rate (COM Port)</span>
+                <span className="text-[11px] text-[#355170]">Serial Baud Rate (COM Port)</span>
                 <div className="w-36">
                   <SearchableDropdown
                     size="sm"
@@ -545,27 +545,27 @@ export default function BarcodePrinterModal({
           </div>
 
           {errorMsg && (
-            <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-700">
+            <div className="flex items-start gap-2 rounded border border-[#e2b4b4] bg-[#f6dfe1] px-3 py-2.5 text-xs text-[#8b1e2b]">
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {testResultMsg && (
-            <div className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs text-emerald-800">
+            <div className="flex items-start gap-2 rounded border border-[#99d8b5] bg-[#ddf7ec] px-3 py-2.5 text-xs text-[#0e6b4c]">
               <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
               <span>{testResultMsg}</span>
             </div>
           )}
 
           {/* Footer Actions */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-100">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#dbe6f0]">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 disabled={!printerState.isConnected || testing}
                 onClick={() => void handleTestSticker()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 text-xs font-semibold text-[#107548] cursor-pointer disabled:opacity-45"
+                className="inline-flex items-center gap-1.5 rounded-[3px] border border-[#cbd5e1] bg-[#eef7fc] hover:bg-[#eef7fc] px-3 py-1.5 text-xs font-medium text-[#b85418] cursor-pointer disabled:opacity-45"
               >
                 {testing ? (
                   <RefreshCw className="h-3.5 w-3.5 animate-spin" />
@@ -580,7 +580,7 @@ export default function BarcodePrinterModal({
                 disabled={!printerState.isConnected || testing}
                 onClick={() => void handleCalibrateSensor()}
                 title="Calibrate physical label size & gap optical sensor"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-zinc-700 cursor-pointer disabled:opacity-45"
+                className="inline-flex items-center gap-1.5 rounded-[3px] border border-[#c4b5eb] bg-[#e6e8fa] hover:bg-[#e1d7fa] px-3 py-1.5 text-xs font-medium text-[#422b7d] cursor-pointer disabled:opacity-45"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 <span>Calibrate Gap Sensor</span>
@@ -590,7 +590,7 @@ export default function BarcodePrinterModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg bg-zinc-900 hover:bg-zinc-800 px-4 py-1.5 text-xs font-semibold text-white cursor-pointer"
+              className="rounded-[3px] border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-4 py-1.5 text-xs font-medium text-white cursor-pointer"
             >
               Done
             </button>

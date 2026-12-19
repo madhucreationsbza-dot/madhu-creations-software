@@ -235,7 +235,7 @@ export default function SortableMenuList<T extends string>({
             }
             className={
               isDragging
-                ? "rounded-lg bg-white shadow-lg ring-1 ring-emerald-500/40"
+                ? "rounded-[3px] bg-white shadow-lg ring-1 ring-[#15803d]/40"
                 : "relative"
             }
           >

@@ -598,21 +598,21 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
   };
 
   return (
-    <div className="flex flex-1 min-h-0 md:h-screen flex-col bg-zinc-50 font-sans text-zinc-900 select-none">
+    <div className="flex flex-1 min-h-0 md:h-screen flex-col bg-[#f3f5f8] font-sans text-[#0f172a] select-none">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       {/* Top Header Bar */}
-      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-4">
+      <div className="border-b border-[#96410f] bg-[#b85418] text-white px-4 sm:px-6 py-2.5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200">
+              <div className="flex h-8 w-8 items-center justify-center rounded-[3px] bg-white/85 text-[#0f172a] border border-[#cbd5e1]">
                 <Tag className="h-4 w-4" />
               </div>
-              <h1 className="text-lg font-bold tracking-tight text-zinc-900">
+              <h1 className="text-lg font-medium tracking-tight text-white">
                 Discount Manager
               </h1>
-              <span className="rounded bg-emerald-100/70 border border-emerald-200/80 px-2 py-0.5 text-[10px] font-mono font-semibold text-emerald-800">
+              <span className="rounded border border-[#cbd5e1] bg-white/85 px-2 py-0.5 text-[10px] font-mono font-medium text-[#b85418]">
                 PROMO & POS
               </span>
             </div>
@@ -624,171 +624,181 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                 fetchTotalCount();
                 fetchPage(currentPage);
               }}
-              className="flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900 cursor-pointer transition-colors shadow-xs"
+              className="flex items-center gap-1.5 rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-medium text-[#0f172a] hover:bg-[#f1f5f9] cursor-pointer transition-colors shadow-xs"
               title="Refresh discounts list"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-emerald-600" : ""}`} />
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-[#2e6f52]" : ""}`} />
               <span>Refresh</span>
             </button>
 
             <button
               onClick={handleExportExcel}
-              className="flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900 cursor-pointer transition-colors shadow-xs"
+              className="flex items-center gap-1.5 rounded border border-[#cbd5e1] bg-[#eef7fc] px-3 py-1.5 text-xs font-medium text-[#b85418] hover:bg-[#f1f5f9] cursor-pointer transition-colors shadow-xs"
               title="Export to Excel"
             >
-              <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
+              <FileSpreadsheet className="h-3.5 w-3.5 text-[#0f172a]" />
               <span>Export</span>
             </button>
 
             <button
               onClick={() => openAddModal()}
-              className="flex items-center gap-1.5 rounded-md bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer transition-all shadow-xs active:scale-95"
+              className="flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#166534] cursor-pointer transition-all shadow-xs active:scale-95"
             >
               <Plus className="h-4 w-4" />
               <span>Add Discount</span>
             </button>
           </div>
         </div>
+      </div>
 
-        {/* 4 Stats Cards */}
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
+      {/* Stats Strip */}
+      <div className="border-b border-[#cbd5e1] bg-[#f4f5f7] px-4 sm:px-6 py-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
           {/* Total Discounts */}
-          <div className="rounded-lg border border-zinc-200 bg-white p-3 shadow-xs">
-            <div className="flex items-center justify-between text-zinc-500">
+          <div className="rounded-[3px] border border-[#cbd5e1] bg-[#eef7fc] p-3 shadow-xs">
+            <div className="flex items-center justify-between text-[#b85418]">
               <span className="text-[11px] font-medium uppercase tracking-wider">Total Rules</span>
-              <Tag className="h-4 w-4 text-emerald-600" />
+              <div className="flex h-6 w-6 items-center justify-center rounded bg-[#eef7fc] text-[#b85418]">
+                <Tag className="h-3.5 w-3.5" />
+              </div>
             </div>
             <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-xl font-bold font-mono text-zinc-900">{stats.total}</span>
-              <span className="text-[10px] text-zinc-400">rules created</span>
+              <span className="text-xl font-medium font-mono text-[#0f172a]">{stats.total}</span>
+              <span className="text-[10px] text-[#475569]">rules created</span>
             </div>
           </div>
 
           {/* Order Discounts */}
           <div 
             onClick={() => handleTabChange("order")}
-            className={`rounded-lg border p-3 shadow-xs cursor-pointer transition-all ${
-              activeTab === "order" ? "border-blue-500 bg-blue-50/30" : "border-zinc-200 bg-white hover:border-zinc-300"
+            className={`rounded-[3px] border p-3 shadow-xs cursor-pointer transition-all ${
+              activeTab === "order" ? "border-[#0284c7] bg-[#eef7fc] ring-1 ring-[#0284c7]" : "border-[#cbd5e1] bg-[#eef7fc] hover:border-[#0284c7]"
             }`}
           >
-            <div className="flex items-center justify-between text-zinc-500">
-              <span className="text-[11px] font-medium uppercase tracking-wider text-blue-700">Order Discount</span>
-              <ShoppingCart className="h-4 w-4 text-blue-600" />
+            <div className="flex items-center justify-between text-[#b85418]">
+              <span className="text-[11px] font-medium uppercase tracking-wider">Order Discount</span>
+              <div className="flex h-6 w-6 items-center justify-center rounded bg-white/80 text-[#b85418]">
+                <ShoppingCart className="h-3.5 w-3.5" />
+              </div>
             </div>
             <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-xl font-bold font-mono text-blue-900">{stats.order}</span>
-              <span className="text-[10px] text-blue-600/70">Cart / Bill</span>
+              <span className="text-xl font-medium font-mono text-[#0f172a]">{stats.order}</span>
+              <span className="text-[10px] text-[#b85418]">Cart / Bill</span>
             </div>
           </div>
 
           {/* Product Discounts */}
           <div 
             onClick={() => handleTabChange("product")}
-            className={`rounded-lg border p-3 shadow-xs cursor-pointer transition-all ${
-              activeTab === "product" ? "border-amber-500 bg-amber-50/30" : "border-zinc-200 bg-white hover:border-zinc-300"
+            className={`rounded-[3px] border p-3 shadow-xs cursor-pointer transition-all ${
+              activeTab === "product" ? "border-[#c59b41] bg-[#faecc8] ring-1 ring-[#c59b41]" : "border-[#e7ce7e] bg-[#fcf3cf] hover:border-[#c59b41]"
             }`}
           >
-            <div className="flex items-center justify-between text-zinc-500">
-              <span className="text-[11px] font-medium uppercase tracking-wider text-amber-700">Product Discount</span>
-              <Boxes className="h-4 w-4 text-amber-600" />
+            <div className="flex items-center justify-between text-[#78350f]">
+              <span className="text-[11px] font-medium uppercase tracking-wider">Product Discount</span>
+              <div className="flex h-6 w-6 items-center justify-center rounded bg-[#faecc8] text-[#78350f]">
+                <Boxes className="h-3.5 w-3.5" />
+              </div>
             </div>
             <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-xl font-bold font-mono text-amber-900">{stats.product}</span>
-              <span className="text-[10px] text-amber-600/70">Item / Category</span>
+              <span className="text-xl font-medium font-mono text-[#5c3e0b]">{stats.product}</span>
+              <span className="text-[10px] text-[#78350f]">Item / Category</span>
             </div>
           </div>
 
           {/* Customer Discounts */}
           <div 
             onClick={() => handleTabChange("customer")}
-            className={`rounded-lg border p-3 shadow-xs cursor-pointer transition-all ${
-              activeTab === "customer" ? "border-purple-500 bg-purple-50/30" : "border-zinc-200 bg-white hover:border-zinc-300"
+            className={`rounded-[3px] border p-3 shadow-xs cursor-pointer transition-all ${
+              activeTab === "customer" ? "border-[#7a63b8] bg-[#e5defb] ring-1 ring-[#7a63b8]" : "border-[#c7cbe8] bg-[#e6e8fa] hover:border-[#7a63b8]"
             }`}
           >
-            <div className="flex items-center justify-between text-zinc-500">
-              <span className="text-[11px] font-medium uppercase tracking-wider text-purple-700">Customer Discount</span>
-              <Users className="h-4 w-4 text-purple-600" />
+            <div className="flex items-center justify-between text-[#312e81]">
+              <span className="text-[11px] font-medium uppercase tracking-wider">Customer Discount</span>
+              <div className="flex h-6 w-6 items-center justify-center rounded bg-[#e5defb] text-[#312e81]">
+                <Users className="h-3.5 w-3.5" />
+              </div>
             </div>
             <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-xl font-bold font-mono text-purple-900">{stats.customer}</span>
-              <span className="text-[10px] text-purple-600/70">VIP / Tiers</span>
+              <span className="text-xl font-medium font-mono text-[#38236e]">{stats.customer}</span>
+              <span className="text-[10px] text-[#312e81]">VIP / Tiers</span>
             </div>
           </div>
 
           {/* Active Rules */}
-          <div className="hidden lg:block rounded-lg border border-zinc-200 bg-white p-3 shadow-xs">
-            <div className="flex items-center justify-between text-zinc-500">
+          <div className="hidden lg:block rounded-[3px] border border-[#99d8b5] bg-[#ddf7ec] p-3 shadow-xs">
+            <div className="flex items-center justify-between text-[#0e6b4c]">
               <span className="text-[11px] font-medium uppercase tracking-wider">Active Status</span>
-              <div className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+              <div className="flex h-2 w-2 rounded-full bg-[#15803d]" />
             </div>
             <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-xl font-bold font-mono text-emerald-700">{stats.active}</span>
-              <span className="text-[10px] text-zinc-400">currently active</span>
+              <span className="text-xl font-medium font-mono text-[#0e6b4c]">{stats.active}</span>
+              <span className="text-[10px] text-[#0e6b4c]">currently active</span>
             </div>
           </div>
         </div>
       </div>
 
       {/* Filter and Tab Navigation Bar */}
-      <div className="border-b border-zinc-200 bg-white px-6 py-2.5">
+      <div className="border-b border-[#cbd5e1] bg-[#f4f5f7] px-4 sm:px-6 py-2.5">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           {/* Main Category Tabs */}
-          <div className="flex items-center gap-1 rounded-lg bg-zinc-100 p-1 text-xs">
+          <div className="flex flex-wrap items-center gap-1 rounded border border-[#cbd5e1] bg-[#f3f5f8] p-1 text-xs">
             <button
               onClick={() => handleTabChange("all")}
-              className={`flex items-center gap-1.5 rounded-md px-3 py-1 font-medium transition-all cursor-pointer ${
+              className={`flex items-center gap-1.5 rounded px-3 py-1 font-medium transition-all cursor-pointer ${
                 activeTab === "all"
-                  ? "bg-white text-zinc-900 shadow-xs font-semibold"
-                  : "text-zinc-600 hover:text-zinc-900"
+                  ? "bg-white text-[#0f172a] shadow-xs font-medium border border-[#cbd5e1]"
+                  : "text-[#475569] hover:text-[#0f172a]"
               }`}
             >
               <span>All Discounts</span>
-              <span className="rounded bg-zinc-200/70 px-1.5 py-0.2 text-[10px] font-mono">
+              <span className="rounded bg-[#eef7fc] px-1.5 py-0.2 text-[10px] font-mono text-[#b85418]">
                 {discounts.length}
               </span>
             </button>
 
             <button
               onClick={() => handleTabChange("order")}
-              className={`flex items-center gap-1.5 rounded-md px-3 py-1 font-medium transition-all cursor-pointer ${
+              className={`flex items-center gap-1.5 rounded px-3 py-1 font-medium transition-all cursor-pointer ${
                 activeTab === "order"
-                  ? "bg-white text-blue-700 shadow-xs font-semibold"
-                  : "text-zinc-600 hover:text-zinc-900"
+                  ? "bg-white text-[#b85418] shadow-xs font-medium border border-[#cbd5e1]"
+                  : "text-[#475569] hover:text-[#0f172a]"
               }`}
             >
-              <ShoppingCart className="h-3.5 w-3.5 text-blue-600" />
+              <ShoppingCart className="h-3.5 w-3.5 text-[#b85418]" />
               <span>Order Discount</span>
-              <span className="rounded bg-blue-100/70 px-1.5 py-0.2 text-[10px] font-mono text-blue-800">
+              <span className="rounded bg-[#eef7fc] px-1.5 py-0.2 text-[10px] font-mono text-[#b85418]">
                 {discounts.filter((d) => d.type === "order").length}
               </span>
             </button>
 
             <button
               onClick={() => handleTabChange("product")}
-              className={`flex items-center gap-1.5 rounded-md px-3 py-1 font-medium transition-all cursor-pointer ${
+              className={`flex items-center gap-1.5 rounded px-3 py-1 font-medium transition-all cursor-pointer ${
                 activeTab === "product"
-                  ? "bg-white text-amber-700 shadow-xs font-semibold"
-                  : "text-zinc-600 hover:text-zinc-900"
+                  ? "bg-white text-[#78350f] shadow-xs font-medium border border-[#e7ce7e]"
+                  : "text-[#475569] hover:text-[#0f172a]"
               }`}
             >
-              <Boxes className="h-3.5 w-3.5 text-amber-600" />
+              <Boxes className="h-3.5 w-3.5 text-[#78350f]" />
               <span>Product Discount</span>
-              <span className="rounded bg-amber-100/70 px-1.5 py-0.2 text-[10px] font-mono text-amber-800">
+              <span className="rounded bg-[#fcf3cf] px-1.5 py-0.2 text-[10px] font-mono text-[#78350f]">
                 {discounts.filter((d) => d.type === "product").length}
               </span>
             </button>
 
             <button
               onClick={() => handleTabChange("customer")}
-              className={`flex items-center gap-1.5 rounded-md px-3 py-1 font-medium transition-all cursor-pointer ${
+              className={`flex items-center gap-1.5 rounded px-3 py-1 font-medium transition-all cursor-pointer ${
                 activeTab === "customer"
-                  ? "bg-white text-purple-700 shadow-xs font-semibold"
-                  : "text-zinc-600 hover:text-zinc-900"
+                  ? "bg-white text-[#312e81] shadow-xs font-medium border border-[#c7cbe8]"
+                  : "text-[#475569] hover:text-[#0f172a]"
               }`}
             >
-              <Users className="h-3.5 w-3.5 text-purple-600" />
+              <Users className="h-3.5 w-3.5 text-[#312e81]" />
               <span>Customer Discount</span>
-              <span className="rounded bg-purple-100/70 px-1.5 py-0.2 text-[10px] font-mono text-purple-800">
+              <span className="rounded bg-[#e6e8fa] px-1.5 py-0.2 text-[10px] font-mono text-[#312e81]">
                 {discounts.filter((d) => d.type === "customer").length}
               </span>
             </button>
@@ -798,18 +808,18 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
           <div className="flex flex-wrap items-center gap-2">
             {/* Search Input */}
             <div className="relative w-48 sm:w-60">
-              <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
+              <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#475569]" />
               <input
                 type="text"
                 placeholder="Search code, name, target..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-md border border-zinc-200 bg-zinc-50/50 pl-8 pr-3 py-1.5 text-xs text-zinc-900 placeholder-zinc-400 focus:border-emerald-500 focus:bg-white focus:outline-hidden"
+                className="w-full rounded border border-[#cbd5e1] bg-white pl-8 pr-3 py-1.5 text-xs text-[#0f172a] placeholder-[#5a799b] focus:border-[#0284c7] focus:outline-hidden"
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery("")}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[#475569] hover:text-[#0f172a]"
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -868,18 +878,18 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
       {/* Main Content Area / Table */}
       <div className="flex-1 md:overflow-y-auto px-3 sm:px-6 py-4">
         {loading ? (
-          <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white">
-            <RefreshCw className="h-6 w-6 animate-spin text-emerald-600" />
-            <span className="text-xs text-zinc-500 font-mono">Loading discounts (24 limit)...</span>
+          <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-[3px] border border-[#cbd5e1] bg-white">
+            <RefreshCw className="h-6 w-6 animate-spin text-[#2e6f52]" />
+            <span className="text-xs text-[#475569] font-mono">Loading discounts (24 limit)...</span>
           </div>
         ) : filteredDiscounts.length === 0 ? (
-          <div className="flex h-64 flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-zinc-300 bg-white p-6 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100">
+          <div className="flex h-64 flex-col items-center justify-center gap-3 rounded-[3px] border border-dashed border-[#cbd5e1] bg-white p-6 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-[3px] bg-[#eef7fc] text-[#b85418] border border-[#cbd5e1]">
               <Tag className="h-6 w-6" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-zinc-900">No discounts found</h3>
-              <p className="mt-1 text-xs text-zinc-500 max-w-sm">
+              <h3 className="text-sm font-medium text-[#0f172a]">No discounts found</h3>
+              <p className="mt-1 text-xs text-[#475569] max-w-sm">
                 {searchQuery || statusFilter !== "all" || activeTab !== "all"
                   ? "No discount rules match your current filter settings. Try resetting filters."
                   : "No discount rules have been configured yet. Start by creating an Order Discount, Product Discount, or Customer Discount."}
@@ -887,68 +897,68 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
             </div>
             <button
               onClick={() => openAddModal()}
-              className="mt-2 flex items-center gap-1.5 rounded-md bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer shadow-xs transition-colors"
+              className="mt-2 flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#166534] cursor-pointer shadow-xs transition-colors"
             >
               <Plus className="h-4 w-4" />
               <span>Create First Discount</span>
             </button>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-xs">
+          <div className="overflow-hidden rounded-[3px] border border-[#cbd5e1] bg-white shadow-xs">
             {/* Mobile Card View */}
-            <div className="md:hidden p-3 space-y-2.5 bg-zinc-50/40">
+            <div className="md:hidden p-3 space-y-2.5 bg-[#f3f5f8]">
               {filteredDiscounts.map((item) => (
-                <div key={item.id} className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-2xs space-y-2.5">
+                <div key={item.id} className="rounded-[3px] border border-[#cbd5e1] bg-white p-3.5 shadow-xs space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => handleCopyCode(item.code)}
-                          className="inline-flex items-center gap-1 rounded bg-zinc-100 px-1.5 py-0.5 text-[11px] font-mono font-bold text-zinc-800 border border-zinc-200 cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded bg-[#f4f5f7] px-1.5 py-0.5 text-[11px] font-mono font-medium text-[#0f172a] border border-[#cbd5e1] cursor-pointer"
                         >
                           <span>{item.code}</span>
-                          <Copy className="h-3 w-3 text-zinc-400" />
+                          <Copy className="h-3 w-3 text-[#475569]" />
                         </button>
-                        <span className="font-mono font-bold text-emerald-700 text-xs">
+                        <span className="font-mono font-medium text-[#0e6b4c] text-xs">
                           {item.method === "percentage" ? `${item.value}% OFF` : `₹${item.value} OFF`}
                         </span>
                       </div>
-                      <p className="text-sm font-semibold text-zinc-900 mt-1 truncate">{item.name}</p>
+                      <p className="text-sm font-medium text-[#0f172a] mt-1 truncate">{item.name}</p>
                       {item.description && (
-                        <p className="text-[11px] text-zinc-500 line-clamp-1">{item.description}</p>
+                        <p className="text-[11px] text-[#475569] line-clamp-1">{item.description}</p>
                       )}
                     </div>
                     <button
                       type="button"
                       onClick={() => handleToggleStatus(item)}
-                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold cursor-pointer shrink-0 ${
+                      className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-medium cursor-pointer shrink-0 ${
                         item.status === "active"
-                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                          : "bg-zinc-100 text-zinc-600 border border-zinc-200"
+                          ? "bg-[#ddf7ec] text-[#0e6b4c] border border-[#99d8b5]"
+                          : "bg-[#f4f5f7] text-[#4d6278] border border-[#cbd5e1]"
                       }`}
                     >
-                      <span className={`h-1.5 w-1.5 rounded-full ${item.status === "active" ? "bg-emerald-600" : "bg-zinc-400"}`} />
+                      <span className={`h-1.5 w-1.5 rounded-full ${item.status === "active" ? "bg-[#1e663d]" : "bg-[#8ba9cc]"}`} />
                       <span className="capitalize">{item.status}</span>
                     </button>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-600 pt-2 border-t border-zinc-100">
-                    <span className="capitalize font-medium text-zinc-700">{item.type} discount • {item.store}</span>
-                    <span className="font-mono text-zinc-500">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#475569] pt-2 border-t border-[#dbe6f0]">
+                    <span className="capitalize font-medium text-[#0f172a]">{item.type} discount • {item.store}</span>
+                    <span className="font-mono text-[#475569]">
                       Used {item.usedCount || 0} / {item.usageLimit ? item.usageLimit : "∞"}
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-zinc-100">
-                    <span className="text-[10px] font-mono text-zinc-400">
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#dbe6f0]">
+                    <span className="text-[10px] font-mono text-[#475569]">
                       {item.startDate || "—"} to {item.endDate || "—"}
                     </span>
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => openEditModal(item)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded border border-[#cbd5e1] bg-[#eef7fc] hover:bg-[#eef7fc] px-2.5 py-1 text-xs font-medium text-[#b85418] cursor-pointer"
                       >
                         <Edit3 className="h-3 w-3" />
                         <span>Edit</span>
@@ -956,7 +966,7 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                       <button
                         type="button"
                         onClick={() => setDiscountToDelete(item)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded border border-[#e2b4b4] bg-[#f6dfe1] hover:bg-[#f6dfe1] px-2.5 py-1 text-xs font-medium text-[#8b1e2b] cursor-pointer"
                       >
                         <Trash2 className="h-3 w-3" />
                         <span>Delete</span>
@@ -968,62 +978,62 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
             </div>
 
             <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-left text-xs text-zinc-700">
-                <thead className="border-b border-zinc-200 bg-zinc-50/75 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+              <table className="w-full text-left text-xs text-[#334155] border-collapse">
+                <thead className="border-b border-[#60acd6] bg-[#83c7ed] text-[#0f172a] text-[11px] font-medium uppercase tracking-wider text-[#113147]">
                   <tr>
-                    <th className="px-4 py-3">Discount Details</th>
-                    <th className="px-4 py-3">Type</th>
-                    <th className="px-4 py-3">Value & Rules</th>
-                    <th className="px-4 py-3">Applicability / Target</th>
-                    <th className="px-4 py-3">Validity</th>
-                    <th className="px-4 py-3">Usage</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
+                    <th className="px-4 py-2.5 border-r border-[#6eb8e1]">Discount Details</th>
+                    <th className="px-4 py-2.5 border-r border-[#6eb8e1]">Type</th>
+                    <th className="px-4 py-2.5 border-r border-[#6eb8e1]">Value & Rules</th>
+                    <th className="px-4 py-2.5 border-r border-[#6eb8e1]">Applicability / Target</th>
+                    <th className="px-4 py-2.5 border-r border-[#6eb8e1]">Validity</th>
+                    <th className="px-4 py-2.5 border-r border-[#6eb8e1]">Usage</th>
+                    <th className="px-4 py-2.5 border-r border-[#6eb8e1]">Status</th>
+                    <th className="px-4 py-2.5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-200 font-sans">
-                  {filteredDiscounts.map((item) => (
-                    <tr key={item.id} className="hover:bg-zinc-50/80 transition-colors">
+                <tbody className="divide-y divide-[#dbe6f0] font-sans">
+                  {filteredDiscounts.map((item, idx) => (
+                    <tr key={item.id} className={`${idx % 2 === 0 ? "bg-white" : "bg-[#f7fbfe]"} hover:bg-[#eef7fc] transition-colors`}>
                       {/* Code and Name */}
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-2.5 border-r border-[#dbe6f0]">
                         <div className="flex items-center gap-2">
                           <button
                             onClick={() => handleCopyCode(item.code)}
-                            className="group flex items-center gap-1 rounded bg-zinc-100 hover:bg-zinc-200 px-1.5 py-0.5 text-[11px] font-mono font-bold text-zinc-800 border border-zinc-200 transition-colors"
+                            className="group flex items-center gap-1 rounded bg-[#f4f5f7] hover:bg-[#eef7fc] px-1.5 py-0.5 text-[11px] font-mono font-medium text-[#0f172a] border border-[#cbd5e1] transition-colors"
                             title="Click to copy code"
                           >
                             <span>{item.code}</span>
-                            <Copy className="h-3 w-3 text-zinc-400 group-hover:text-zinc-700 opacity-60 group-hover:opacity-100" />
+                            <Copy className="h-3 w-3 text-[#475569] group-hover:text-[#b85418] opacity-70 group-hover:opacity-100" />
                           </button>
-                          <span className="font-semibold text-zinc-900">{item.name}</span>
+                          <span className="font-medium text-[#0f172a]">{item.name}</span>
                         </div>
                         {item.description && (
-                          <p className="mt-0.5 text-[11px] text-zinc-500 line-clamp-1">
+                          <p className="mt-0.5 text-[11px] text-[#475569] line-clamp-1">
                             {item.description}
                           </p>
                         )}
-                        <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-zinc-400">
-                          <Store className="h-3 w-3 text-zinc-400" />
+                        <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-[#475569]">
+                          <Store className="h-3 w-3 text-[#475569]" />
                           <span>{item.store}</span>
                         </div>
                       </td>
 
                       {/* Type Badge */}
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-2.5 border-r border-[#dbe6f0]">
                         {item.type === "order" && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+                          <span className="inline-flex items-center gap-1 rounded bg-[#eef7fc] border border-[#cbd5e1] px-2 py-0.5 text-[10px] font-medium text-[#b85418]">
                             <ShoppingCart className="h-3 w-3" />
                             Order Discount
                           </span>
                         )}
                         {item.type === "product" && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+                          <span className="inline-flex items-center gap-1 rounded bg-[#fcf3cf] border border-[#e7ce7e] px-2 py-0.5 text-[10px] font-medium text-[#78350f]">
                             <Boxes className="h-3 w-3" />
                             Product Discount
                           </span>
                         )}
                         {item.type === "customer" && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-purple-50 border border-purple-200 px-2 py-0.5 text-[10px] font-semibold text-purple-700">
+                          <span className="inline-flex items-center gap-1 rounded bg-[#e6e8fa] border border-[#c7cbe8] px-2 py-0.5 text-[10px] font-medium text-[#312e81]">
                             <Users className="h-3 w-3" />
                             Customer Discount
                           </span>
@@ -1031,37 +1041,37 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                       </td>
 
                       {/* Value & Rules */}
-                      <td className="px-4 py-3">
-                        <div className="flex items-baseline gap-1 font-mono font-bold text-zinc-900">
+                      <td className="px-4 py-2.5 border-r border-[#dbe6f0]">
+                        <div className="flex items-baseline gap-1 font-mono font-medium text-[#0f172a]">
                           {item.method === "percentage" ? (
-                            <span className="text-emerald-700 text-sm">{item.value}% OFF</span>
+                            <span className="text-[#0e6b4c] text-sm">{item.value}% OFF</span>
                           ) : (
-                            <span className="text-emerald-700 text-sm">₹{item.value} OFF</span>
+                            <span className="text-[#0e6b4c] text-sm">₹{item.value} OFF</span>
                           )}
                         </div>
-                        <div className="mt-0.5 space-y-0.5 text-[10px] text-zinc-500">
+                        <div className="mt-0.5 space-y-0.5 text-[10px] text-[#475569]">
                           {item.type === "order" && (
                             <>
                               {item.minOrderValue ? (
-                                <div>Min Cart: <span className="font-mono text-zinc-700">₹{item.minOrderValue}</span></div>
+                                <div>Min Cart: <span className="font-mono text-[#0f172a]">₹{item.minOrderValue}</span></div>
                               ) : null}
                               {item.maxDiscountAmount ? (
-                                <div>Max Cap: <span className="font-mono text-zinc-700">₹{item.maxDiscountAmount}</span></div>
+                                <div>Max Cap: <span className="font-mono text-[#0f172a]">₹{item.maxDiscountAmount}</span></div>
                               ) : null}
                             </>
                           )}
                           {item.type === "product" && (
                             <>
-                              <div>Min Qty: <span className="font-mono text-zinc-700">{item.minQuantity || 1} unit(s)</span></div>
+                              <div>Min Qty: <span className="font-mono text-[#0f172a]">{item.minQuantity || 1} unit(s)</span></div>
                             </>
                           )}
                           {item.type === "customer" && (
                             <>
                               {item.minBillAmount ? (
-                                <div>Min Bill: <span className="font-mono text-zinc-700">₹{item.minBillAmount}</span></div>
+                                <div>Min Bill: <span className="font-mono text-[#0f172a]">₹{item.minBillAmount}</span></div>
                               ) : null}
                               {item.applyOnNonDiscountedOnly && (
-                                <div className="text-amber-600 font-medium">Non-discounted items only</div>
+                                <div className="text-[#78350f] font-medium">Non-discounted items only</div>
                               )}
                             </>
                           )}
@@ -1069,26 +1079,26 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                       </td>
 
                       {/* Applicability / Target */}
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-2.5 border-r border-[#dbe6f0]">
                         {item.type === "order" && (
-                          <span className="text-zinc-600 font-medium">Entire Order Bill Total</span>
+                          <span className="text-[#334155] font-medium">Entire Order Bill Total</span>
                         )}
                         {item.type === "product" && (
                           <div className="text-[11px]">
                             {item.applicableLevel === "all" && (
-                              <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-zinc-700 font-medium">All Products</span>
+                              <span className="rounded bg-[#f4f5f7] border border-[#cbd5e1] px-1.5 py-0.5 text-[#334155] font-medium">All Products</span>
                             )}
                             {item.applicableLevel === "category" && (
                               <div>
-                                <span className="text-zinc-400">Category: </span>
-                                <span className="font-semibold text-zinc-800">{item.targetCategoryName || "Any"}</span>
+                                <span className="text-[#475569]">Category: </span>
+                                <span className="font-medium text-[#0f172a]">{item.targetCategoryName || "Any"}</span>
                               </div>
                             )}
                             {item.applicableLevel === "product" && (
                               <div>
-                                <div className="font-semibold text-zinc-800">{item.targetProductName || "Selected Product"}</div>
+                                <div className="font-medium text-[#0f172a]">{item.targetProductName || "Selected Product"}</div>
                                 {item.targetBarcode && (
-                                  <span className="font-mono text-[10px] text-zinc-400">{item.targetBarcode}</span>
+                                  <span className="font-mono text-[10px] text-[#475569]">{item.targetBarcode}</span>
                                 )}
                               </div>
                             )}
@@ -1097,24 +1107,24 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                         {item.type === "customer" && (
                           <div className="text-[11px]">
                             {item.customerTarget === "all" && (
-                              <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-zinc-700 font-medium">All Customers</span>
+                              <span className="rounded bg-[#f4f5f7] border border-[#cbd5e1] px-1.5 py-0.5 text-[#334155] font-medium">All Customers</span>
                             )}
                             {item.customerTarget === "group" && (
                               <div>
-                                <span className="text-zinc-400">Group: </span>
-                                <span className="font-semibold text-purple-800">{item.targetCustomerGroup || "Any Group"}</span>
+                                <span className="text-[#475569]">Group: </span>
+                                <span className="font-medium text-[#312e81]">{item.targetCustomerGroup || "Any Group"}</span>
                               </div>
                             )}
                             {item.customerTarget === "tier" && (
                               <div>
-                                <span className="text-zinc-400">Tier: </span>
-                                <span className="font-semibold text-purple-800">{item.targetCustomerTier || "Any Tier"}</span>
+                                <span className="text-[#475569]">Tier: </span>
+                                <span className="font-medium text-[#312e81]">{item.targetCustomerTier || "Any Tier"}</span>
                               </div>
                             )}
                             {item.customerTarget === "specific_customer" && (
                               <div>
-                                <span className="text-zinc-400">Customer: </span>
-                                <span className="font-semibold text-zinc-800">{item.targetCustomerName || item.targetCustomerCode || "Specific"}</span>
+                                <span className="text-[#475569]">Customer: </span>
+                                <span className="font-medium text-[#0f172a]">{item.targetCustomerName || item.targetCustomerCode || "Specific"}</span>
                               </div>
                             )}
                           </div>
@@ -1122,57 +1132,57 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                       </td>
 
                       {/* Validity */}
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-1 text-[11px] font-mono text-zinc-700">
-                          <Calendar className="h-3 w-3 text-zinc-400" />
+                      <td className="px-4 py-2.5 border-r border-[#dbe6f0]">
+                        <div className="flex items-center gap-1 text-[11px] font-mono text-[#334155]">
+                          <Calendar className="h-3 w-3 text-[#475569]" />
                           <span>{item.startDate || "—"}</span>
                         </div>
-                        <div className="text-[10px] text-zinc-400 pl-4">
+                        <div className="text-[10px] text-[#475569] pl-4">
                           to {item.endDate || "—"}
                         </div>
                       </td>
 
                       {/* Usage */}
-                      <td className="px-4 py-3">
-                        <div className="font-mono font-medium text-zinc-800">
+                      <td className="px-4 py-2.5 border-r border-[#dbe6f0]">
+                        <div className="font-mono font-medium text-[#0f172a]">
                           {item.usedCount || 0}
-                          <span className="text-zinc-400 text-[10px]">
+                          <span className="text-[#475569] text-[10px]">
                             {" "}
                             / {item.usageLimit ? item.usageLimit : "∞"}
                           </span>
                         </div>
-                        <span className="text-[10px] text-zinc-400">redemptions</span>
+                        <span className="text-[10px] text-[#475569]">redemptions</span>
                       </td>
 
                       {/* Status */}
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-2.5 border-r border-[#dbe6f0]">
                         <button
                           onClick={() => handleToggleStatus(item)}
-                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold cursor-pointer transition-colors ${
+                          className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-medium cursor-pointer transition-colors ${
                             item.status === "active"
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
-                              : "bg-zinc-100 text-zinc-600 border border-zinc-200 hover:bg-zinc-200"
+                              ? "bg-[#ddf7ec] text-[#0e6b4c] border border-[#99d8b5] hover:bg-[#cdebd5]"
+                              : "bg-[#f4f5f7] text-[#4d6278] border border-[#cbd5e1] hover:bg-[#eef7fc]"
                           }`}
                           title="Click to toggle status"
                         >
-                          <span className={`h-1.5 w-1.5 rounded-full ${item.status === "active" ? "bg-emerald-600" : "bg-zinc-400"}`} />
+                          <span className={`h-1.5 w-1.5 rounded-full ${item.status === "active" ? "bg-[#1e663d]" : "bg-[#8ba9cc]"}`} />
                           <span className="capitalize">{item.status}</span>
                         </button>
                       </td>
 
                       {/* Actions */}
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-4 py-2.5 text-right">
                         <div className="flex items-center justify-end gap-1">
                           <button
                             onClick={() => openEditModal(item)}
-                            className="rounded p-1 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 cursor-pointer transition-colors"
+                            className="rounded p-1 text-[#475569] hover:bg-[#eef7fc] hover:text-[#b85418] cursor-pointer transition-colors"
                             title="Edit Discount"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                           </button>
                           <button
                             onClick={() => setDiscountToDelete(item)}
-                            className="rounded p-1 text-zinc-500 hover:bg-red-50 hover:text-red-600 cursor-pointer transition-colors"
+                            className="rounded p-1 text-[#475569] hover:bg-[#f6dfe1] hover:text-[#8b1e2b] cursor-pointer transition-colors"
                             title="Delete Discount"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -1186,18 +1196,18 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
             </div>
 
             {/* Pagination Controls (24 items per page) */}
-            <div className="flex flex-col sm:flex-row items-center justify-between border-t border-zinc-200 bg-white px-4 py-3 text-xs text-zinc-600 gap-2">
+            <div className="flex flex-col sm:flex-row items-center justify-between border-t border-[#cbd5e1] bg-[#f4f5f7] px-4 py-2.5 text-xs text-[#475569] gap-2">
               <div className="flex items-center gap-1.5">
                 <span>Showing</span>
-                <span className="font-mono font-semibold text-zinc-900">
+                <span className="font-mono font-medium text-[#0f172a]">
                   {totalCount === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1}
                 </span>
                 <span>to</span>
-                <span className="font-mono font-semibold text-zinc-900">
+                <span className="font-mono font-medium text-[#0f172a]">
                   {Math.min(currentPage * PAGE_SIZE, totalCount)}
                 </span>
                 <span>of</span>
-                <span className="font-mono font-semibold text-zinc-900">{totalCount}</span>
+                <span className="font-mono font-medium text-[#0f172a]">{totalCount}</span>
                 <span>discounts (Limit 24 / page)</span>
               </div>
 
@@ -1205,7 +1215,7 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                 <button
                   onClick={() => handlePageChange(currentPage - 1)}
                   disabled={currentPage <= 1 || loading}
-                  className="flex items-center gap-1 rounded-md border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                  className="flex items-center gap-1 rounded border border-[#cbd5e1] bg-white px-2.5 py-1 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
                   <span>Previous</span>
@@ -1222,10 +1232,10 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                       <button
                         key={pageNum}
                         onClick={() => handlePageChange(pageNum)}
-                        className={`h-7 w-7 rounded-md text-xs font-mono font-medium transition-colors cursor-pointer ${
+                        className={`h-7 w-7 rounded text-xs font-mono font-medium transition-colors cursor-pointer ${
                           currentPage === pageNum
-                            ? "bg-emerald-600 text-white font-bold"
-                            : "border border-zinc-200 text-zinc-700 hover:bg-zinc-50"
+                            ? "border border-[#14532d] bg-[#15803d] text-white font-medium"
+                            : "border border-[#cbd5e1] bg-white text-[#334155] hover:bg-[#eef7fc]"
                         }`}
                       >
                         {pageNum}
@@ -1237,7 +1247,7 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                 <button
                   onClick={() => handlePageChange(currentPage + 1)}
                   disabled={currentPage >= totalPages || loading}
-                  className="flex items-center gap-1 rounded-md border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                  className="flex items-center gap-1 rounded border border-[#cbd5e1] bg-white px-2.5 py-1 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
                 >
                   <span>Next</span>
                   <ChevronRight className="h-3.5 w-3.5" />
@@ -1250,42 +1260,43 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
 
       {/* Add / Edit Discount Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="relative w-full max-w-2xl rounded-xl border border-zinc-200 bg-white p-6 shadow-2xl my-8">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#14345c]/35 backdrop-blur-xs p-4 overflow-y-auto">
+          <div className="relative w-full max-w-2xl rounded-[3px] border border-[#cbd5e1] bg-white shadow-xl my-8 overflow-hidden">
             {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-zinc-200 pb-3">
-              <div className="flex items-center gap-2">
-                <div className="flex h-7 w-7 items-center justify-center rounded-md bg-emerald-50 text-emerald-600 border border-emerald-200">
+            <div className="flex items-center justify-between border-b border-[#96410f] bg-[#b85418] text-white px-6 py-3">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-7 w-7 items-center justify-center rounded bg-white text-[#b85418] border border-[#cbd5e1]">
                   <Tag className="h-4 w-4" />
                 </div>
                 <div>
-                  <h2 className="text-sm font-bold text-zinc-900">
+                  <h2 className="text-sm font-medium text-white">
                     {modalMode === "add" ? "Create New Discount" : "Edit Discount Rule"}
                   </h2>
-                  <p className="text-[11px] text-zinc-500">
+                  <p className="text-[11px] text-white/85">
                     Configure promotional rules for orders, products, or customer tiers.
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="rounded-md p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600"
+                className="rounded p-1 text-white/85 hover:bg-white/15 hover:text-white cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
+            <div className="p-6">
             {formError && (
-              <div className="mt-3 flex items-center gap-2 rounded-md bg-red-50 border border-red-200 p-2 text-xs text-red-700">
-                <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
+              <div className="mb-3 flex items-center gap-2 rounded-[3px] bg-[#f6dfe1] border border-[#e2b4b4] p-2.5 text-xs text-[#8b1e2b]">
+                <AlertCircle className="h-4 w-4 shrink-0 text-[#8b1e2b]" />
                 <span>{formError}</span>
               </div>
             )}
 
-            <form onSubmit={handleSaveDiscount} className="mt-4 space-y-4">
+            <form onSubmit={handleSaveDiscount} className="space-y-4">
               {/* Type Selection (Order, Product, Customer) */}
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                <label className="block text-xs font-medium text-[#991b1b] mb-1.5">
                   1. Discount Category *
                 </label>
                 <div className="grid grid-cols-3 gap-2.5">
@@ -1298,15 +1309,15 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                         code: modalMode === "add" ? generateDiscountCode("order") : formData.code 
                       });
                     }}
-                    className={`flex flex-col items-center gap-1.5 rounded-lg border p-3 text-center transition-all cursor-pointer ${
+                    className={`flex flex-col items-center gap-1.5 rounded-[3px] border p-3 text-center transition-all cursor-pointer ${
                       formData.type === "order"
-                        ? "border-blue-500 bg-blue-50/50 text-blue-900 ring-2 ring-blue-500/20"
-                        : "border-zinc-200 hover:border-zinc-300 text-zinc-700"
+                        ? "border-[#0284c7] bg-[#eef7fc] text-[#b85418] ring-1 ring-[#0284c7]"
+                        : "border-[#cbd5e1] bg-[#f4f5f7] hover:border-[#0284c7] text-[#334155]"
                     }`}
                   >
-                    <ShoppingCart className={`h-5 w-5 ${formData.type === "order" ? "text-blue-600" : "text-zinc-500"}`} />
-                    <span className="text-xs font-semibold">Order Discount</span>
-                    <span className="text-[10px] text-zinc-500">Cart & Bill total</span>
+                    <ShoppingCart className={`h-5 w-5 ${formData.type === "order" ? "text-[#b85418]" : "text-[#475569]"}`} />
+                    <span className="text-xs font-medium">Order Discount</span>
+                    <span className="text-[10px] text-[#475569]">Cart & Bill total</span>
                   </button>
 
                   <button
@@ -1318,15 +1329,15 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                         code: modalMode === "add" ? generateDiscountCode("product") : formData.code 
                       });
                     }}
-                    className={`flex flex-col items-center gap-1.5 rounded-lg border p-3 text-center transition-all cursor-pointer ${
+                    className={`flex flex-col items-center gap-1.5 rounded-[3px] border p-3 text-center transition-all cursor-pointer ${
                       formData.type === "product"
-                        ? "border-amber-500 bg-amber-50/50 text-amber-900 ring-2 ring-amber-500/20"
-                        : "border-zinc-200 hover:border-zinc-300 text-zinc-700"
+                        ? "border-[#c59b41] bg-[#fcf3cf] text-[#78350f] ring-1 ring-[#c59b41]"
+                        : "border-[#cbd5e1] bg-[#f4f5f7] hover:border-[#c59b41] text-[#334155]"
                     }`}
                   >
-                    <Boxes className={`h-5 w-5 ${formData.type === "product" ? "text-amber-600" : "text-zinc-500"}`} />
-                    <span className="text-xs font-semibold">Product Discount</span>
-                    <span className="text-[10px] text-zinc-500">Specific item / category</span>
+                    <Boxes className={`h-5 w-5 ${formData.type === "product" ? "text-[#78350f]" : "text-[#475569]"}`} />
+                    <span className="text-xs font-medium">Product Discount</span>
+                    <span className="text-[10px] text-[#475569]">Specific item / category</span>
                   </button>
 
                   <button
@@ -1338,15 +1349,15 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                         code: modalMode === "add" ? generateDiscountCode("customer") : formData.code 
                       });
                     }}
-                    className={`flex flex-col items-center gap-1.5 rounded-lg border p-3 text-center transition-all cursor-pointer ${
+                    className={`flex flex-col items-center gap-1.5 rounded-[3px] border p-3 text-center transition-all cursor-pointer ${
                       formData.type === "customer"
-                        ? "border-purple-500 bg-purple-50/50 text-purple-900 ring-2 ring-purple-500/20"
-                        : "border-zinc-200 hover:border-zinc-300 text-zinc-700"
+                        ? "border-[#7a63b8] bg-[#e6e8fa] text-[#312e81] ring-1 ring-[#7a63b8]"
+                        : "border-[#cbd5e1] bg-[#f4f5f7] hover:border-[#7a63b8] text-[#334155]"
                     }`}
                   >
-                    <Users className={`h-5 w-5 ${formData.type === "customer" ? "text-purple-600" : "text-zinc-500"}`} />
-                    <span className="text-xs font-semibold">Customer Discount</span>
-                    <span className="text-[10px] text-zinc-500">VIP & member tiers</span>
+                    <Users className={`h-5 w-5 ${formData.type === "customer" ? "text-[#312e81]" : "text-[#475569]"}`} />
+                    <span className="text-xs font-medium">Customer Discount</span>
+                    <span className="text-[10px] text-[#475569]">VIP & member tiers</span>
                   </button>
                 </div>
               </div>
@@ -1355,7 +1366,7 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* Discount Name */}
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  <label className="block text-xs font-medium text-[#991b1b] mb-1">
                     Discount Name *
                   </label>
                   <input
@@ -1364,20 +1375,20 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                     placeholder="e.g. Diwali Bonanza, Flat 200 Off"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full rounded-md border border-zinc-300 px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                    className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
 
                 {/* Discount Code with Generator */}
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="block text-xs font-medium text-zinc-700">
+                    <label className="block text-xs font-medium text-[#991b1b]">
                       Discount Code *
                     </label>
                     <button
                       type="button"
                       onClick={() => setFormData({ ...formData, code: generateDiscountCode(formData.type) })}
-                      className="text-[10px] font-semibold text-emerald-700 hover:text-emerald-800 cursor-pointer flex items-center gap-0.5"
+                      className="text-[10px] font-medium text-[#b85418] hover:text-[#0f172a] cursor-pointer flex items-center gap-0.5"
                     >
                       <Sparkles className="h-3 w-3" />
                       Generate Code
@@ -1389,23 +1400,23 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                     placeholder="e.g. DIWALI10, ORD-9821"
                     value={formData.code}
                     onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
-                    className="w-full rounded-md border border-zinc-300 px-3 py-1.5 text-xs font-mono font-bold text-zinc-900 uppercase focus:border-emerald-500 focus:outline-hidden"
+                    className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-mono font-medium text-[#0f172a] uppercase focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
 
                 {/* Method */}
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  <label className="block text-xs font-medium text-[#991b1b] mb-1">
                     Discount Method *
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => setFormData({ ...formData, method: "percentage" })}
-                      className={`flex items-center justify-center gap-1 rounded-md border py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                      className={`flex items-center justify-center gap-1 rounded border py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                         formData.method === "percentage"
-                          ? "border-emerald-600 bg-emerald-50 text-emerald-800 font-semibold"
-                          : "border-zinc-300 text-zinc-600 hover:bg-zinc-50"
+                          ? "border-[#99d8b5] bg-[#ddf7ec] text-[#0e6b4c] font-medium"
+                          : "border-[#cbd5e1] bg-[#f4f5f7] text-[#334155] hover:bg-[#eef7fc]"
                       }`}
                     >
                       <Percent className="h-3 w-3" />
@@ -1415,10 +1426,10 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                     <button
                       type="button"
                       onClick={() => setFormData({ ...formData, method: "fixed" })}
-                      className={`flex items-center justify-center gap-1 rounded-md border py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                      className={`flex items-center justify-center gap-1 rounded border py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                         formData.method === "fixed"
-                          ? "border-emerald-600 bg-emerald-50 text-emerald-800 font-semibold"
-                          : "border-zinc-300 text-zinc-600 hover:bg-zinc-50"
+                          ? "border-[#99d8b5] bg-[#ddf7ec] text-[#0e6b4c] font-medium"
+                          : "border-[#cbd5e1] bg-[#f4f5f7] text-[#334155] hover:bg-[#eef7fc]"
                       }`}
                     >
                       <span>₹ Fixed Amount</span>
@@ -1428,7 +1439,7 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
 
                 {/* Value */}
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  <label className="block text-xs font-medium text-[#991b1b] mb-1">
                     Discount Value ({formData.method === "percentage" ? "%" : "₹"}) *
                   </label>
                   <div className="relative">
@@ -1439,9 +1450,9 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                       max={formData.method === "percentage" ? 100 : 999999}
                       value={formData.value || ""}
                       onChange={(e) => setFormData({ ...formData, value: parseFloat(e.target.value) || 0 })}
-                      className="w-full rounded-md border border-zinc-300 px-3 py-1.5 text-xs font-mono font-bold text-zinc-900 focus:border-emerald-500 focus:outline-hidden pr-8"
+                      className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-mono font-medium text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden pr-8"
                     />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-zinc-400">
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-[#475569]">
                       {formData.method === "percentage" ? "%" : "₹"}
                     </span>
                   </div>
@@ -1449,9 +1460,9 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
               </div>
 
               {/* Dynamic Type-Specific Rules */}
-              <div className="rounded-lg border border-zinc-200 bg-zinc-50/50 p-3.5 space-y-3">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-800">
-                  <SlidersHorizontal className="h-3.5 w-3.5 text-emerald-600" />
+              <div className="rounded-[3px] border border-[#cbd5e1] bg-[#f4f5f7] p-3.5 space-y-3">
+                <div className="flex items-center gap-1.5 text-xs font-medium text-[#0f172a]">
+                  <SlidersHorizontal className="h-3.5 w-3.5 text-[#b85418]" />
                   <span>
                     {formData.type === "order" && "Order Discount Rules"}
                     {formData.type === "product" && "Product Discount Rules"}
@@ -1463,7 +1474,7 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                 {formData.type === "order" && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs text-zinc-600 mb-1">
+                      <label className="block text-xs text-[#991b1b] mb-1">
                         Minimum Cart / Order Value (₹)
                       </label>
                       <input
@@ -1472,12 +1483,12 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                         placeholder="0 for no minimum"
                         value={formData.minOrderValue || ""}
                         onChange={(e) => setFormData({ ...formData, minOrderValue: parseFloat(e.target.value) || 0 })}
-                        className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                        className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs text-zinc-600 mb-1">
+                      <label className="block text-xs text-[#991b1b] mb-1">
                         Maximum Discount Cap (₹)
                       </label>
                       <input
@@ -1486,7 +1497,7 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                         placeholder="0 for no maximum cap"
                         value={formData.maxDiscountAmount || ""}
                         onChange={(e) => setFormData({ ...formData, maxDiscountAmount: parseFloat(e.target.value) || 0 })}
-                        className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                        className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                       />
                     </div>
                   </div>
@@ -1496,7 +1507,7 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                 {formData.type === "product" && (
                   <div className="space-y-3">
                     <div>
-                      <label className="block text-xs text-zinc-600 mb-1">
+                      <label className="block text-xs text-[#991b1b] mb-1">
                         Applicable Level
                       </label>
                       <div className="grid grid-cols-3 gap-2">
@@ -1509,10 +1520,10 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                             type="button"
                             key={lvl.val}
                             onClick={() => setFormData({ ...formData, applicableLevel: lvl.val as "all" | "category" | "product" })}
-                            className={`rounded-md border py-1 px-2 text-xs font-medium cursor-pointer transition-colors ${
+                            className={`rounded border py-1 px-2 text-xs font-medium cursor-pointer transition-colors ${
                               formData.applicableLevel === lvl.val
-                                ? "border-amber-600 bg-amber-50 text-amber-800 font-semibold"
-                                : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50"
+                                ? "border-[#c59b41] bg-[#fcf3cf] text-[#78350f] font-medium"
+                                : "border-[#cbd5e1] bg-white text-[#334155] hover:bg-[#eef7fc]"
                             }`}
                           >
                             {lvl.label}
@@ -1523,7 +1534,7 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
 
                     {formData.applicableLevel === "category" && (
                       <div>
-                        <label className="block text-xs text-zinc-600 mb-1">
+                        <label className="block text-xs text-[#991b1b] mb-1">
                           Select Category
                         </label>
                         <SearchableDropdown
@@ -1547,7 +1558,7 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
 
                     {formData.applicableLevel === "product" && (
                       <div>
-                        <label className="block text-xs text-zinc-600 mb-1">
+                        <label className="block text-xs text-[#991b1b] mb-1">
                           Select Product
                         </label>
                         <SearchableDropdown
@@ -1578,7 +1589,7 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                     )}
 
                     <div>
-                      <label className="block text-xs text-zinc-600 mb-1">
+                      <label className="block text-xs text-[#991b1b] mb-1">
                         Minimum Item Quantity (Buy X units)
                       </label>
                       <input
@@ -1586,7 +1597,7 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                         min={1}
                         value={formData.minQuantity || 1}
                         onChange={(e) => setFormData({ ...formData, minQuantity: parseInt(e.target.value) || 1 })}
-                        className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                        className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                       />
                     </div>
                   </div>
@@ -1596,7 +1607,7 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                 {formData.type === "customer" && (
                   <div className="space-y-3">
                     <div>
-                      <label className="block text-xs text-zinc-600 mb-1">
+                      <label className="block text-xs text-[#991b1b] mb-1">
                         Target Customer Segment
                       </label>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -1610,10 +1621,10 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                             type="button"
                             key={t.val}
                             onClick={() => setFormData({ ...formData, customerTarget: t.val as "all" | "group" | "tier" | "specific_customer" })}
-                            className={`rounded-md border py-1 px-2 text-xs font-medium cursor-pointer transition-colors ${
+                            className={`rounded border py-1 px-2 text-xs font-medium cursor-pointer transition-colors ${
                               formData.customerTarget === t.val
-                                ? "border-purple-600 bg-purple-50 text-purple-800 font-semibold"
-                                : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50"
+                                ? "border-[#7a63b8] bg-[#e6e8fa] text-[#312e81] font-medium"
+                                : "border-[#cbd5e1] bg-white text-[#334155] hover:bg-[#eef7fc]"
                             }`}
                           >
                             {t.label}
@@ -1624,7 +1635,7 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
 
                     {formData.customerTarget === "group" && (
                       <div>
-                        <label className="block text-xs text-zinc-600 mb-1">
+                        <label className="block text-xs text-[#991b1b] mb-1">
                           Select Customer Group
                         </label>
                         <SearchableDropdown
@@ -1639,7 +1650,7 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
 
                     {formData.customerTarget === "tier" && (
                       <div>
-                        <label className="block text-xs text-zinc-600 mb-1">
+                        <label className="block text-xs text-[#991b1b] mb-1">
                           Select Classification / Loyalty Tier
                         </label>
                         <SearchableDropdown
@@ -1655,7 +1666,7 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                     {formData.customerTarget === "specific_customer" && (
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <label className="block text-xs text-zinc-600 mb-1">
+                          <label className="block text-xs text-[#991b1b] mb-1">
                             Customer Code / Phone
                           </label>
                           <input
@@ -1663,11 +1674,11 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                             placeholder="e.g. MC8539 or 9876543210"
                             value={formData.targetCustomerCode || ""}
                             onChange={(e) => setFormData({ ...formData, targetCustomerCode: e.target.value })}
-                            className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                            className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                           />
                         </div>
                         <div>
-                          <label className="block text-xs text-zinc-600 mb-1">
+                          <label className="block text-xs text-[#991b1b] mb-1">
                             Customer Name
                           </label>
                           <input
@@ -1675,7 +1686,7 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                             placeholder="e.g. Rajesh Sharma"
                             value={formData.targetCustomerName || ""}
                             onChange={(e) => setFormData({ ...formData, targetCustomerName: e.target.value })}
-                            className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                            className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                           />
                         </div>
                       </div>
@@ -1687,9 +1698,9 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                         id="applyOnNonDisc"
                         checked={!!formData.applyOnNonDiscountedOnly}
                         onChange={(e) => setFormData({ ...formData, applyOnNonDiscountedOnly: e.target.checked })}
-                        className="h-4 w-4 rounded border-zinc-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                        className="h-4 w-4 rounded border-[#cbd5e1] text-[#2e6f52] focus:ring-[#0284c7] cursor-pointer"
                       />
-                      <label htmlFor="applyOnNonDisc" className="text-xs text-zinc-700 cursor-pointer">
+                      <label htmlFor="applyOnNonDisc" className="text-xs text-[#991b1b] cursor-pointer">
                         Apply discount on non-discounted items only
                       </label>
                     </div>
@@ -1701,7 +1712,7 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {/* Store Branch */}
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  <label className="block text-xs font-medium text-[#991b1b] mb-1">
                     Applicable Store
                   </label>
                   <SearchableDropdown
@@ -1715,7 +1726,7 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
 
                 {/* Start Date */}
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  <label className="block text-xs font-medium text-[#991b1b] mb-1">
                     Valid From Date
                   </label>
                   <CustomDateTimePicker
@@ -1730,7 +1741,7 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
 
                 {/* End Date */}
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  <label className="block text-xs font-medium text-[#991b1b] mb-1">
                     Valid Until Date
                   </label>
                   <CustomDateTimePicker
@@ -1747,7 +1758,7 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
               {/* Usage Limit and Status */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  <label className="block text-xs font-medium text-[#991b1b] mb-1">
                     Total Usage Limit (0 for unlimited)
                   </label>
                   <input
@@ -1755,12 +1766,12 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                     min={0}
                     value={formData.usageLimit || 0}
                     onChange={(e) => setFormData({ ...formData, usageLimit: parseInt(e.target.value) || 0 })}
-                    className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                    className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  <label className="block text-xs font-medium text-[#991b1b] mb-1">
                     Discount Status
                   </label>
                   <SearchableDropdown
@@ -1778,7 +1789,7 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
 
               {/* Description */}
               <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1">
+                <label className="block text-xs font-medium text-[#991b1b] mb-1">
                   Description / Terms & Conditions
                 </label>
                 <textarea
@@ -1786,62 +1797,73 @@ export default function DiscountManagerView({ defaultTab = "all" }: DiscountMana
                   placeholder="Optional terms, e.g. applicable during festive weekend only..."
                   value={formData.description || ""}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden resize-none"
+                  className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden resize-none"
                 />
               </div>
 
               {/* Modal Actions */}
-              <div className="flex items-center justify-end gap-2 border-t border-zinc-200 pt-3">
+              <div className="flex items-center justify-end gap-2 border-t border-[#cbd5e1] pt-3">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="rounded-md border border-zinc-200 px-3.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+                  className="rounded border border-[#cbd5e1] bg-[#f4f5f7] px-3.5 py-1.5 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex items-center gap-1.5 rounded-md bg-emerald-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer transition-colors shadow-xs"
+                  className="flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] px-4 py-1.5 text-xs font-medium text-white hover:bg-[#166534] disabled:opacity-50 cursor-pointer transition-colors shadow-xs"
                 >
                   {saving && <RefreshCw className="h-3.5 w-3.5 animate-spin" />}
                   <span>{modalMode === "add" ? "Create Discount" : "Save Changes"}</span>
                 </button>
               </div>
             </form>
+            </div>
           </div>
         </div>
       )}
 
       {/* Delete Confirmation Modal */}
       {discountToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-          <div className="w-full max-w-sm rounded-xl border border-zinc-200 bg-white p-5 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#14345c]/35 backdrop-blur-xs p-4">
+          <div className="w-full max-w-sm rounded-[3px] border border-[#cbd5e1] bg-white shadow-xl overflow-hidden">
+            <div className="flex items-center justify-between border-b border-[#96410f] bg-[#b85418] text-white px-4 py-2.5">
+              <h3 className="text-xs font-medium text-white uppercase tracking-wider">Delete Discount Rule</h3>
+              <button
+                onClick={() => setDiscountToDelete(null)}
+                className="rounded p-1 text-white/85 hover:bg-white/15 hover:text-white cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <div className="p-5">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-red-50 text-red-600 border border-red-100 shrink-0">
+              <div className="flex h-9 w-9 items-center justify-center rounded-[3px] bg-[#f6dfe1] text-[#8b1e2b] border border-[#e2b4b4] shrink-0">
                 <Trash2 className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-zinc-900">Delete Discount Rule</h3>
-                <p className="text-xs text-zinc-500">
-                  Are you sure you want to delete <span className="font-semibold text-zinc-800 font-mono">{discountToDelete.code}</span> ({discountToDelete.name})?
+                <p className="text-xs text-[#334155]">
+                  Are you sure you want to delete <span className="font-medium text-[#0f172a] font-mono">{discountToDelete.code}</span> ({discountToDelete.name})?
                 </p>
               </div>
             </div>
 
-            <div className="mt-4 flex items-center justify-end gap-2 border-t border-zinc-100 pt-3">
+            <div className="mt-4 flex items-center justify-end gap-2 border-t border-[#dbe6f0] pt-3">
               <button
                 onClick={() => setDiscountToDelete(null)}
-                className="rounded-md border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+                className="rounded border border-[#cbd5e1] bg-[#f4f5f7] px-3 py-1.5 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 onClick={handleConfirmDelete}
-                className="rounded-md bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 cursor-pointer transition-colors"
+                className="rounded border border-[#842d31] bg-[#a64449] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#8f383d] cursor-pointer transition-colors"
               >
                 Delete Rule
               </button>
+            </div>
             </div>
           </div>
         </div>

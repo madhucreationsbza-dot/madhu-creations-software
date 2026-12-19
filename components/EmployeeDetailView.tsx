@@ -354,10 +354,10 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
 
   if (loading) {
     return (
-      <div className="flex flex-1 min-h-[60vh] md:h-screen items-center justify-center bg-zinc-50 font-sans">
+      <div className="flex flex-1 min-h-[60vh] md:h-screen items-center justify-center bg-[#f3f5f8] font-sans">
         <div className="flex flex-col items-center gap-2">
-          <RefreshCw className="h-6 w-6 animate-spin text-emerald-600" />
-          <span className="text-xs text-zinc-500 font-mono">Loading employee profile...</span>
+          <RefreshCw className="h-6 w-6 animate-spin text-[#2e6f52]" />
+          <span className="text-xs text-[#475569] font-mono">Loading employee profile...</span>
         </div>
       </div>
     );
@@ -365,15 +365,15 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
 
   if (!employee) {
     return (
-      <div className="flex flex-1 min-h-[60vh] md:h-screen flex-col items-center justify-center bg-zinc-50 p-6 text-center font-sans">
-        <AlertCircle className="h-10 w-10 text-zinc-400 mb-2" />
-        <h2 className="text-base font-bold text-zinc-900">Employee Not Found</h2>
-        <p className="text-xs text-zinc-500 mt-1 max-w-sm">
+      <div className="flex flex-1 min-h-[60vh] md:h-screen flex-col items-center justify-center bg-[#f3f5f8] p-6 text-center font-sans">
+        <AlertCircle className="h-10 w-10 text-[#475569] mb-2" />
+        <h2 className="text-base font-medium text-[#0f172a]">Employee Not Found</h2>
+        <p className="text-xs text-[#475569] mt-1 max-w-sm">
           The requested employee record does not exist or has been removed.
         </p>
         <Link
           href="/employees"
-          className="mt-4 flex items-center gap-1.5 rounded-md bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+          className="mt-4 flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#166534]"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Back to Employee Directory</span>
@@ -383,16 +383,16 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
   }
 
   return (
-    <div className="flex flex-1 min-h-0 md:h-screen flex-col bg-zinc-50 font-sans text-zinc-900 select-none">
+    <div className="flex flex-1 min-h-0 md:h-screen flex-col bg-[#f3f5f8] font-sans text-[#0f172a] select-none">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       {/* Top Breadcrumb & Header Bar */}
-      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-4">
+      <div className="border-b border-[#96410f] bg-[#b85418] text-white px-4 sm:px-6 py-2.5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <Link
               href="/employees"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900 transition-colors"
+              className="flex h-8 w-8 items-center justify-center rounded border border-[#cbd5e1] bg-white text-[#b85418] hover:bg-white transition-colors"
               title="Back to Employees"
             >
               <ArrowLeft className="h-4 w-4" />
@@ -403,31 +403,31 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
                 <img
                   src={employee.profilePicUrl}
                   alt={employee.name}
-                  className="h-11 w-11 rounded-full object-cover border-2 border-emerald-500/30 shrink-0"
+                  className="h-11 w-11 rounded-full object-cover border-2 border-[#96410f] shrink-0"
                 />
               ) : (
-                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-100 text-emerald-800 font-bold border border-emerald-300 shrink-0 text-base">
+                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white/85 text-[#b85418] font-medium border border-[#cbd5e1] shrink-0 text-base">
                   {employee.name.charAt(0).toUpperCase()}
                 </div>
               )}
               <div>
                 <div className="flex items-center gap-2">
-                  <h1 className="text-lg font-bold tracking-tight text-zinc-900">
+                  <h1 className="text-lg font-medium tracking-tight text-white">
                     {employee.name}
                   </h1>
-                  <span className="rounded bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-mono font-bold text-emerald-800">
+                  <span className="rounded bg-white/85 border border-[#cbd5e1] px-2 py-0.5 text-[10px] font-mono font-medium text-[#b85418]">
                     ID: {employee.employeeId}
                   </span>
-                  <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.2 text-[9px] font-semibold capitalize ${
+                  <span className={`inline-flex items-center gap-1 rounded px-2 py-0.2 text-[9px] font-medium capitalize ${
                     employee.status === "active"
-                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                      : "bg-zinc-100 text-zinc-600 border border-zinc-200"
+                      ? "bg-[#ddf7ec] text-[#0e6b4c] border border-[#99d8b5]"
+                      : "bg-white text-[#4d6278] border border-[#cbd5e1]"
                   }`}>
                     {employee.status}
                   </span>
                 </div>
-                <p className="text-xs text-zinc-500 flex items-center gap-2 mt-0.5">
-                  <span className="font-semibold text-zinc-700">{employee.role}</span>
+                <p className="text-xs text-white/85 flex items-center gap-2 mt-0.5">
+                  <span className="font-medium text-white">{employee.role}</span>
                   <span>•</span>
                   <span>{employee.store}</span>
                   <span>•</span>
@@ -440,9 +440,9 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
           <div className="flex items-center gap-2">
             <Link
               href="/employees/id-cards"
-              className="flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 shadow-xs cursor-pointer"
+              className="flex items-center gap-1.5 rounded border border-[#cbd5e1] bg-[#eef7fc] px-3 py-1.5 text-xs font-medium text-[#b85418] hover:bg-[#f1f5f9] shadow-xs cursor-pointer"
             >
-              <QrCode className="h-3.5 w-3.5 text-emerald-600" />
+              <QrCode className="h-3.5 w-3.5 text-[#0f172a]" />
               <span>View ID Card</span>
             </Link>
 
@@ -452,22 +452,24 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
                 else if (activeTab === "attendance") loadAttendance();
                 else loadEmployee();
               }}
-              className="flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 shadow-xs cursor-pointer"
+              className="flex items-center gap-1.5 rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-medium text-[#0f172a] hover:bg-[#f1f5f9] shadow-xs cursor-pointer"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               <span>Refresh</span>
             </button>
           </div>
         </div>
+      </div>
 
-        {/* Tab Navigation */}
-        <div className="mt-4 flex items-center gap-2 border-b border-zinc-200 text-xs font-medium overflow-x-auto whitespace-nowrap">
+      {/* Tab Navigation Strip */}
+      <div className="border-b border-[#cbd5e1] bg-[#f4f5f7] px-4 sm:px-6 pt-2">
+        <div className="flex items-center gap-2 text-xs font-medium overflow-x-auto whitespace-nowrap">
           <button
             onClick={() => setActiveTab("profile")}
-            className={`flex items-center gap-2 pb-2.5 px-3 border-b-2 font-semibold transition-colors cursor-pointer ${
+            className={`flex items-center gap-2 pb-2 px-3 border-b-2 font-medium transition-colors cursor-pointer ${
               activeTab === "profile"
-                ? "border-emerald-600 text-emerald-700"
-                : "border-transparent text-zinc-500 hover:text-zinc-800"
+                ? "border-[#14532d] text-[#0f172a]"
+                : "border-transparent text-[#475569] hover:text-[#0f172a]"
             }`}
           >
             <User className="h-3.5 w-3.5" />
@@ -476,16 +478,16 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
 
           <button
             onClick={() => setActiveTab("advances")}
-            className={`flex items-center gap-2 pb-2.5 px-3 border-b-2 font-semibold transition-colors cursor-pointer ${
+            className={`flex items-center gap-2 pb-2 px-3 border-b-2 font-medium transition-colors cursor-pointer ${
               activeTab === "advances"
-                ? "border-emerald-600 text-emerald-700"
-                : "border-transparent text-zinc-500 hover:text-zinc-800"
+                ? "border-[#14532d] text-[#0f172a]"
+                : "border-transparent text-[#475569] hover:text-[#0f172a]"
             }`}
           >
             <Wallet className="h-3.5 w-3.5" />
             <span>Salary Advances & Installments</span>
             {advances.filter((a) => a.status === "active").length > 0 && (
-              <span className="rounded bg-amber-100 text-amber-800 px-1.5 py-0.2 text-[9px] font-mono font-bold">
+              <span className="rounded bg-[#fcf3cf] border border-[#e7ce7e] text-[#78350f] px-1.5 py-0.2 text-[9px] font-mono font-medium">
                 {advances.filter((a) => a.status === "active").length} ACTIVE
               </span>
             )}
@@ -493,10 +495,10 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
 
           <button
             onClick={() => setActiveTab("attendance")}
-            className={`flex items-center gap-2 pb-2.5 px-3 border-b-2 font-semibold transition-colors cursor-pointer ${
+            className={`flex items-center gap-2 pb-2 px-3 border-b-2 font-medium transition-colors cursor-pointer ${
               activeTab === "attendance"
-                ? "border-emerald-600 text-emerald-700"
-                : "border-transparent text-zinc-500 hover:text-zinc-800"
+                ? "border-[#14532d] text-[#0f172a]"
+                : "border-transparent text-[#475569] hover:text-[#0f172a]"
             }`}
           >
             <History className="h-3.5 w-3.5" />
@@ -513,97 +515,97 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
             {/* Left 2 Cols: Details & Documents */}
             <div className="lg:col-span-2 space-y-6">
               {/* Personal & Compensation Card */}
-              <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-xs">
-                <div className="flex items-center justify-between border-b border-zinc-100 pb-3 mb-4">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+              <div className="rounded-[3px] border border-[#cbd5e1] bg-white shadow-xs overflow-hidden">
+                <div className="flex items-center justify-between border-b border-[#cbd5e1] bg-[#83c7ed] text-[#0f172a] px-4 py-2.5">
+                  <h3 className="text-xs font-medium uppercase tracking-wider text-[#0f172a]">
                     Employment & Compensation
                   </h3>
-                  <span className="rounded bg-zinc-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-zinc-600">
+                  <span className="rounded bg-white/85 border border-[#cbd5e1] px-2 py-0.5 text-[10px] font-medium uppercase text-[#b85418]">
                     {employee.wageType}
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs">
+                <div className="p-5 grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs">
                   <div>
-                    <span className="text-[11px] text-zinc-400 block mb-0.5">Role</span>
-                    <span className="font-semibold text-zinc-900">{employee.role}</span>
+                    <span className="text-[11px] text-[#475569] block mb-0.5">Role</span>
+                    <span className="font-medium text-[#0f172a]">{employee.role}</span>
                   </div>
 
                   <div>
-                    <span className="text-[11px] text-zinc-400 block mb-0.5">Store Branch</span>
-                    <span className="font-semibold text-zinc-900">{employee.store}</span>
+                    <span className="text-[11px] text-[#475569] block mb-0.5">Store Branch</span>
+                    <span className="font-medium text-[#0f172a]">{employee.store}</span>
                   </div>
 
                   <div>
-                    <span className="text-[11px] text-zinc-400 block mb-0.5">
+                    <span className="text-[11px] text-[#475569] block mb-0.5">
                       {employee.wageType === "monthly" ? "Monthly Salary" : "Daily Wage Rate"}
                     </span>
-                    <span className="text-sm font-mono font-bold text-emerald-700">
+                    <span className="text-sm font-mono font-medium text-[#0e6b4c]">
                       {formatINR(employee.salary)}
-                      <span className="text-[10px] text-zinc-400 font-normal">
+                      <span className="text-[10px] text-[#475569] font-normal">
                         {employee.wageType === "monthly" ? " /month" : " /day"}
                       </span>
                     </span>
                   </div>
 
                   <div>
-                    <span className="text-[11px] text-zinc-400 block mb-0.5">Mobile Number</span>
-                    <a href={`tel:${employee.mobile}`} className="font-mono font-semibold text-emerald-700 hover:underline">
+                    <span className="text-[11px] text-[#475569] block mb-0.5">Mobile Number</span>
+                    <a href={`tel:${employee.mobile}`} className="font-mono font-medium text-[#b85418] hover:underline">
                       {employee.mobile}
                     </a>
                   </div>
 
                   <div>
-                    <span className="text-[11px] text-zinc-400 block mb-0.5">City</span>
-                    <span className="font-semibold text-zinc-900">{employee.city}</span>
+                    <span className="text-[11px] text-[#475569] block mb-0.5">City</span>
+                    <span className="font-medium text-[#0f172a]">{employee.city}</span>
                   </div>
 
                   <div>
-                    <span className="text-[11px] text-zinc-400 block mb-0.5">Joining Date</span>
-                    <span className="font-mono text-zinc-700">{employee.joiningDate || "—"}</span>
+                    <span className="text-[11px] text-[#475569] block mb-0.5">Joining Date</span>
+                    <span className="font-mono text-[#334155]">{employee.joiningDate || "—"}</span>
                   </div>
 
                   <div className="col-span-2 sm:col-span-3">
-                    <span className="text-[11px] text-zinc-400 block mb-0.5">Residential Address</span>
-                    <span className="text-zinc-800">{employee.address || "No address provided."}</span>
+                    <span className="text-[11px] text-[#475569] block mb-0.5">Residential Address</span>
+                    <span className="text-[#0f172a]">{employee.address || "No address provided."}</span>
                   </div>
                 </div>
               </div>
 
               {/* KYC Identification Documents (Aadhar & PAN ImageKit) */}
-              <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-xs">
-                <div className="border-b border-zinc-100 pb-3 mb-4 flex items-center justify-between">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+              <div className="rounded-[3px] border border-[#cbd5e1] bg-white shadow-xs overflow-hidden">
+                <div className="border-b border-[#cbd5e1] bg-[#83c7ed] text-[#0f172a] px-4 py-2.5 flex items-center justify-between">
+                  <h3 className="text-xs font-medium uppercase tracking-wider text-[#0f172a]">
                     KYC Identification (ImageKit Verified)
                   </h3>
-                  <CreditCard className="h-4 w-4 text-emerald-600" />
+                  <CreditCard className="h-4 w-4 text-[#0f172a]" />
                 </div>
 
-                <div className="space-y-4">
+                <div className="p-5 space-y-4">
                   {/* Aadhar Card Details */}
-                  <div className="rounded-lg border border-zinc-200 bg-zinc-50/50 p-4">
+                  <div className="rounded-[3px] border border-[#cbd5e1] bg-[#f4f5f7] p-4">
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-xs font-semibold text-zinc-800">Aadhar Card</span>
-                      <span className="font-mono text-xs font-bold text-zinc-900 tracking-wider">
+                      <span className="text-xs font-medium text-[#0f172a]">Aadhar Card</span>
+                      <span className="font-mono text-xs font-medium text-[#0f172a] tracking-wider">
                         {employee.aadharNumber || "Not Provided"}
                       </span>
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 mt-3">
                       <div>
-                        <span className="text-[10px] font-semibold text-zinc-500 block mb-1">Aadhar Front</span>
+                        <span className="text-[10px] font-medium text-[#475569] block mb-1">Aadhar Front</span>
                         {employee.aadharFrontUrl ? (
                           <div 
                             onClick={() => setPreviewImage({ url: employee.aadharFrontUrl!, title: `${employee.name} - Aadhar Front` })}
-                            className="group relative h-28 rounded-md border border-zinc-200 bg-white overflow-hidden cursor-pointer shadow-2xs hover:border-emerald-500 transition-colors"
+                            className="group relative h-28 rounded border border-[#cbd5e1] bg-white overflow-hidden cursor-pointer shadow-2xs hover:border-[#0284c7] transition-colors"
                           >
                             <img src={employee.aadharFrontUrl} alt="Aadhar Front" className="h-full w-full object-cover" />
-                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-medium">
+                            <div className="absolute inset-0 bg-[#14345c]/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-medium">
                               <Eye className="h-4 w-4 mr-1" /> View Full
                             </div>
                           </div>
                         ) : (
-                          <div className="h-28 rounded-md border border-dashed border-zinc-200 bg-white flex flex-col items-center justify-center text-zinc-400 text-xs">
+                          <div className="h-28 rounded border border-dashed border-[#cbd5e1] bg-white flex flex-col items-center justify-center text-[#475569] text-xs">
                             <FileText className="h-5 w-5 mb-1" />
                             <span>No Front Image</span>
                           </div>
@@ -611,19 +613,19 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
                       </div>
 
                       <div>
-                        <span className="text-[10px] font-semibold text-zinc-500 block mb-1">Aadhar Back</span>
+                        <span className="text-[10px] font-medium text-[#475569] block mb-1">Aadhar Back</span>
                         {employee.aadharBackUrl ? (
                           <div 
                             onClick={() => setPreviewImage({ url: employee.aadharBackUrl!, title: `${employee.name} - Aadhar Back` })}
-                            className="group relative h-28 rounded-md border border-zinc-200 bg-white overflow-hidden cursor-pointer shadow-2xs hover:border-emerald-500 transition-colors"
+                            className="group relative h-28 rounded border border-[#cbd5e1] bg-white overflow-hidden cursor-pointer shadow-2xs hover:border-[#0284c7] transition-colors"
                           >
                             <img src={employee.aadharBackUrl} alt="Aadhar Back" className="h-full w-full object-cover" />
-                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-medium">
+                            <div className="absolute inset-0 bg-[#14345c]/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-medium">
                               <Eye className="h-4 w-4 mr-1" /> View Full
                             </div>
                           </div>
                         ) : (
-                          <div className="h-28 rounded-md border border-dashed border-zinc-200 bg-white flex flex-col items-center justify-center text-zinc-400 text-xs">
+                          <div className="h-28 rounded border border-dashed border-[#cbd5e1] bg-white flex flex-col items-center justify-center text-[#475569] text-xs">
                             <FileText className="h-5 w-5 mb-1" />
                             <span>No Back Image</span>
                           </div>
@@ -633,28 +635,28 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
                   </div>
 
                   {/* PAN Card Details */}
-                  <div className="rounded-lg border border-zinc-200 bg-zinc-50/50 p-4">
+                  <div className="rounded-[3px] border border-[#cbd5e1] bg-[#f4f5f7] p-4">
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-xs font-semibold text-zinc-800">PAN Card</span>
-                      <span className="font-mono text-xs font-bold uppercase text-zinc-900 tracking-wider">
+                      <span className="text-xs font-medium text-[#0f172a]">PAN Card</span>
+                      <span className="font-mono text-xs font-medium uppercase text-[#0f172a] tracking-wider">
                         {employee.panNumber || "Not Provided"}
                       </span>
                     </div>
 
                     <div className="mt-3">
-                      <span className="text-[10px] font-semibold text-zinc-500 block mb-1">PAN Card Image</span>
+                      <span className="text-[10px] font-medium text-[#475569] block mb-1">PAN Card Image</span>
                       {employee.panImageUrl ? (
                         <div 
                           onClick={() => setPreviewImage({ url: employee.panImageUrl!, title: `${employee.name} - PAN Card` })}
-                          className="group relative h-36 max-w-sm rounded-md border border-zinc-200 bg-white overflow-hidden cursor-pointer shadow-2xs hover:border-emerald-500 transition-colors"
+                          className="group relative h-36 max-w-sm rounded border border-[#cbd5e1] bg-white overflow-hidden cursor-pointer shadow-2xs hover:border-[#0284c7] transition-colors"
                         >
                           <img src={employee.panImageUrl} alt="PAN Card" className="h-full w-full object-cover" />
-                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-medium">
+                          <div className="absolute inset-0 bg-[#14345c]/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-medium">
                             <Eye className="h-4 w-4 mr-1" /> View Full Image
                           </div>
                         </div>
                       ) : (
-                        <div className="h-24 max-w-sm rounded-md border border-dashed border-zinc-200 bg-white flex flex-col items-center justify-center text-zinc-400 text-xs">
+                        <div className="h-24 max-w-sm rounded border border-dashed border-[#cbd5e1] bg-white flex flex-col items-center justify-center text-[#475569] text-xs">
                           <CreditCard className="h-5 w-5 mb-1" />
                           <span>No PAN Image Uploaded</span>
                         </div>
@@ -665,28 +667,28 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
               </div>
 
               {/* Emergency Contacts Card */}
-              <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-xs">
-                <div className="border-b border-zinc-100 pb-3 mb-4 flex items-center justify-between">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+              <div className="rounded-[3px] border border-[#cbd5e1] bg-white shadow-xs overflow-hidden">
+                <div className="border-b border-[#cbd5e1] bg-[#83c7ed] text-[#0f172a] px-4 py-2.5 flex items-center justify-between">
+                  <h3 className="text-xs font-medium uppercase tracking-wider text-[#0f172a]">
                     Emergency Contact Details
                   </h3>
-                  <ShieldAlert className="h-4 w-4 text-rose-600" />
+                  <ShieldAlert className="h-4 w-4 text-[#8b1e2b]" />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {/* Contact 1 */}
-                  <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3">
+                  <div className="rounded-[3px] border border-[#cbd5e1] bg-[#f4f5f7] p-3">
                     <div className="flex items-center justify-between text-xs mb-1">
-                      <span className="font-bold text-zinc-800">
+                      <span className="font-medium text-[#0f172a]">
                         {employee.emergencyContacts?.[0]?.name || "Not specified"}
                       </span>
-                      <span className="rounded bg-rose-50 border border-rose-200 text-rose-700 px-1.5 py-0.2 text-[9px] font-semibold">
+                      <span className="rounded bg-[#f6dfe1] border border-[#e2b4b4] text-[#8b1e2b] px-1.5 py-0.2 text-[9px] font-medium">
                         {employee.emergencyContacts?.[0]?.relation || "Primary"}
                       </span>
                     </div>
                     <a
                       href={`tel:${employee.emergencyContacts?.[0]?.mobile}`}
-                      className="text-xs font-mono text-emerald-700 hover:underline flex items-center gap-1 mt-1"
+                      className="text-xs font-mono text-[#b85418] hover:underline flex items-center gap-1 mt-1"
                     >
                       <Phone className="h-3 w-3" />
                       <span>{employee.emergencyContacts?.[0]?.mobile || "—"}</span>
@@ -694,18 +696,18 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
                   </div>
 
                   {/* Contact 2 */}
-                  <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3">
+                  <div className="rounded-[3px] border border-[#cbd5e1] bg-[#f4f5f7] p-3">
                     <div className="flex items-center justify-between text-xs mb-1">
-                      <span className="font-bold text-zinc-800">
+                      <span className="font-medium text-[#0f172a]">
                         {employee.emergencyContacts?.[1]?.name || "Not specified"}
                       </span>
-                      <span className="rounded bg-zinc-200 text-zinc-700 px-1.5 py-0.2 text-[9px] font-semibold">
+                      <span className="rounded bg-[#eef7fc] border border-[#cbd5e1] text-[#b85418] px-1.5 py-0.2 text-[9px] font-medium">
                         {employee.emergencyContacts?.[1]?.relation || "Secondary"}
                       </span>
                     </div>
                     <a
                       href={`tel:${employee.emergencyContacts?.[1]?.mobile}`}
-                      className="text-xs font-mono text-emerald-700 hover:underline flex items-center gap-1 mt-1"
+                      className="text-xs font-mono text-[#b85418] hover:underline flex items-center gap-1 mt-1"
                     >
                       <Phone className="h-3 w-3" />
                       <span>{employee.emergencyContacts?.[1]?.mobile || "—"}</span>
@@ -718,30 +720,33 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
             {/* Right Column: QR Code & ID Card Card */}
             <div className="space-y-6">
               {/* QR Code Identification Card */}
-              <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-xs text-center">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500 mb-3">
-                  Employee QR Code
-                </h3>
+              <div className="rounded-[3px] border border-[#cbd5e1] bg-white shadow-xs overflow-hidden text-center">
+                <div className="border-b border-[#cbd5e1] bg-[#83c7ed] text-[#0f172a] px-4 py-2.5">
+                  <h3 className="text-xs font-medium uppercase tracking-wider text-[#0f172a]">
+                    Employee QR Code
+                  </h3>
+                </div>
 
-                <div className="mx-auto flex flex-col items-center justify-center p-3 rounded-xl border border-zinc-200 bg-zinc-50 max-w-[220px]">
+                <div className="p-5">
+                <div className="mx-auto flex flex-col items-center justify-center p-3 rounded-[3px] border border-[#cbd5e1] bg-[#f4f5f7] max-w-[220px]">
                   {qrCodeDataUrl ? (
-                    <img src={qrCodeDataUrl} alt="Employee QR Code" className="h-44 w-44 rounded-lg bg-white p-1" />
+                    <img src={qrCodeDataUrl} alt="Employee QR Code" className="h-44 w-44 rounded bg-white p-1 border border-[#dbe6f0]" />
                   ) : (
-                    <div className="h-44 w-44 flex items-center justify-center text-zinc-400">
+                    <div className="h-44 w-44 flex items-center justify-center text-[#475569]">
                       <QrCode className="h-10 w-10 animate-pulse" />
                     </div>
                   )}
-                  <span className="mt-2 font-mono font-bold text-sm text-zinc-900 tracking-wider">
+                  <span className="mt-2 font-mono font-medium text-sm text-[#0f172a] tracking-wider">
                     {employee.employeeId}
                   </span>
-                  <span className="text-[10px] text-zinc-500">Scan for Attendance</span>
+                  <span className="text-[10px] text-[#475569]">Scan for Attendance</span>
                 </div>
 
                 <div className="mt-4 flex flex-col gap-2">
                   <a
                     href={qrCodeDataUrl}
                     download={`QR_${employee.employeeId}_${employee.name}.png`}
-                    className="flex items-center justify-center gap-1.5 rounded-md border border-zinc-200 bg-white py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 shadow-xs cursor-pointer"
+                    className="flex items-center justify-center gap-1.5 rounded border border-[#cbd5e1] bg-[#f4f5f7] py-1.5 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] shadow-xs cursor-pointer"
                   >
                     <Download className="h-3.5 w-3.5" />
                     <span>Download QR Code Image</span>
@@ -749,21 +754,22 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
 
                   <Link
                     href="/employees/id-cards"
-                    className="flex items-center justify-center gap-1.5 rounded-md bg-emerald-600 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 shadow-xs cursor-pointer"
+                    className="flex items-center justify-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] py-1.5 text-xs font-medium text-white hover:bg-[#166534] shadow-xs cursor-pointer"
                   >
                     <CreditCard className="h-3.5 w-3.5" />
                     <span>Open Printable ID Card</span>
                   </Link>
                 </div>
+                </div>
               </div>
 
               {/* Quick Summary Card */}
-              <div className="rounded-xl border border-zinc-200 bg-emerald-50/40 p-4 border-l-4 border-l-emerald-600">
-                <span className="text-xs font-bold text-emerald-900 block mb-1">
+              <div className="rounded-[3px] border border-[#99d8b5] bg-[#ddf7ec] p-4 border-l-4 border-l-[#2e6f52]">
+                <span className="text-xs font-medium text-[#0e6b4c] block mb-1">
                   8-Digit POS Unique Identification
                 </span>
-                <p className="text-[11px] text-zinc-600 leading-relaxed">
-                  Employee ID <span className="font-mono font-bold text-zinc-800">{employee.employeeId}</span> is configured for automated optical QR barcode attendance scanning and payroll advance accounting.
+                <p className="text-[11px] text-[#334155] leading-relaxed">
+                  Employee ID <span className="font-mono font-medium text-[#0f172a]">{employee.employeeId}</span> is configured for automated optical QR barcode attendance scanning and payroll advance accounting.
                 </p>
               </div>
             </div>
@@ -775,49 +781,49 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
           <div className="space-y-6 w-full">
             {/* Advance Metrics */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-xs">
-                <span className="text-[11px] font-medium text-zinc-500 uppercase tracking-wider block">
+              <div className="rounded-[3px] border border-[#cbd5e1] bg-[#eef7fc] p-4 shadow-xs">
+                <span className="text-[11px] font-medium text-[#b85418] uppercase tracking-wider block">
                   Total Advance Given
                 </span>
-                <span className="mt-1 text-xl font-mono font-bold text-zinc-900 block">
+                <span className="mt-1 text-xl font-mono font-medium text-[#0f172a] block">
                   {formatINR(totalAdvanceAmount)}
                 </span>
-                <span className="text-[10px] text-zinc-400">lifetime advances</span>
+                <span className="text-[10px] text-[#475569]">lifetime advances</span>
               </div>
 
-              <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-xs">
-                <span className="text-[11px] font-medium text-zinc-500 uppercase tracking-wider block">
+              <div className="rounded-[3px] border border-[#99d8b5] bg-[#ddf7ec] p-4 shadow-xs">
+                <span className="text-[11px] font-medium text-[#0e6b4c] uppercase tracking-wider block">
                   Total Repaid / Deducted
                 </span>
-                <span className="mt-1 text-xl font-mono font-bold text-emerald-700 block">
+                <span className="mt-1 text-xl font-mono font-medium text-[#0e6b4c] block">
                   {formatINR(totalRepaidAmount)}
                 </span>
-                <span className="text-[10px] text-zinc-400">recorded installments</span>
+                <span className="text-[10px] text-[#0e6b4c]">recorded installments</span>
               </div>
 
-              <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-xs">
-                <span className="text-[11px] font-medium text-zinc-500 uppercase tracking-wider block">
+              <div className="rounded-[3px] border border-[#e7ce7e] bg-[#fcf3cf] p-4 shadow-xs">
+                <span className="text-[11px] font-medium text-[#78350f] uppercase tracking-wider block">
                   Outstanding Balance
                 </span>
-                <span className="mt-1 text-xl font-mono font-bold text-amber-700 block">
+                <span className="mt-1 text-xl font-mono font-medium text-[#5c3e0b] block">
                   {formatINR(totalOutstanding)}
                 </span>
-                <span className="text-[10px] text-amber-600/80">balance remaining to recover</span>
+                <span className="text-[10px] text-[#78350f]">balance remaining to recover</span>
               </div>
             </div>
 
             {/* Header + Add Advance Button */}
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold text-zinc-900">Salary Advances Record</h3>
-                <p className="text-xs text-zinc-500">
+                <h3 className="text-sm font-medium text-[#0f172a]">Salary Advances Record</h3>
+                <p className="text-xs text-[#475569]">
                   Record advance salary payments and track recovery through installments.
                 </p>
               </div>
 
               <button
                 onClick={() => setIsAddAdvanceModalOpen(true)}
-                className="flex items-center gap-1.5 rounded-md bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 shadow-xs cursor-pointer active:scale-95"
+                className="flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#166534] shadow-xs cursor-pointer active:scale-95"
               >
                 <Plus className="h-4 w-4" />
                 <span>Add Advance</span>
@@ -826,19 +832,19 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
 
             {/* Advances List */}
             {loadingAdvances ? (
-              <div className="flex h-40 items-center justify-center rounded-xl border border-zinc-200 bg-white">
-                <RefreshCw className="h-5 w-5 animate-spin text-emerald-600" />
+              <div className="flex h-40 items-center justify-center rounded-[3px] border border-[#cbd5e1] bg-white">
+                <RefreshCw className="h-5 w-5 animate-spin text-[#2e6f52]" />
               </div>
             ) : advances.length === 0 ? (
-              <div className="flex h-48 flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 bg-white p-6 text-center">
-                <Wallet className="h-8 w-8 text-zinc-400 mb-2" />
-                <h4 className="text-xs font-semibold text-zinc-800">No Salary Advances</h4>
-                <p className="text-[11px] text-zinc-500 mt-0.5">
+              <div className="flex h-48 flex-col items-center justify-center rounded-[3px] border border-dashed border-[#cbd5e1] bg-white p-6 text-center">
+                <Wallet className="h-8 w-8 text-[#475569] mb-2" />
+                <h4 className="text-xs font-medium text-[#0f172a]">No Salary Advances</h4>
+                <p className="text-[11px] text-[#475569] mt-0.5">
                   No advances have been recorded for {employee.name}.
                 </p>
                 <button
                   onClick={() => setIsAddAdvanceModalOpen(true)}
-                  className="mt-3 flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer"
+                  className="mt-3 flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] px-3 py-1 text-xs font-medium text-white hover:bg-[#166534] cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Record First Advance</span>
@@ -851,26 +857,26 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
                   return (
                     <div
                       key={adv.id}
-                      className="rounded-xl border border-zinc-200 bg-white p-5 shadow-xs space-y-4"
+                      className="rounded-[3px] border border-[#cbd5e1] bg-white p-5 shadow-xs space-y-4"
                     >
-                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-zinc-100 pb-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-[#dbe6f0] pb-3">
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="text-base font-mono font-bold text-zinc-900">
+                            <span className="text-base font-mono font-medium text-[#0f172a]">
                               {formatINR(adv.amount)}
                             </span>
-                            <span className={`rounded-full px-2 py-0.2 text-[10px] font-semibold uppercase ${
+                            <span className={`rounded px-2 py-0.2 text-[10px] font-medium uppercase ${
                               adv.status === "repaid"
-                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                : "bg-amber-50 text-amber-700 border border-amber-200"
+                                ? "bg-[#ddf7ec] text-[#0e6b4c] border border-[#99d8b5]"
+                                : "bg-[#fcf3cf] text-[#78350f] border border-[#e7ce7e]"
                             }`}>
                               {adv.status === "repaid" ? "Fully Repaid" : "Active Recovery"}
                             </span>
                           </div>
-                          <p className="text-xs text-zinc-600 mt-0.5">
-                            <span className="font-medium text-zinc-800">Reason:</span> {adv.reason}
+                          <p className="text-xs text-[#334155] mt-0.5">
+                            <span className="font-medium text-[#0f172a]">Reason:</span> {adv.reason}
                           </p>
-                          <div className="text-[10px] text-zinc-400 flex items-center gap-2 mt-0.5 font-mono">
+                          <div className="text-[10px] text-[#475569] flex items-center gap-2 mt-0.5 font-mono">
                             <span>Given on: {adv.date}</span>
                             <span>•</span>
                             <span>Scheme: {adv.totalInstallments} Installment(s)</span>
@@ -890,7 +896,7 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
                                   remarks: `Installment #${adv.installments.length + 1}`,
                                 });
                               }}
-                              className="flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 shadow-xs cursor-pointer active:scale-95"
+                              className="flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#166534] shadow-xs cursor-pointer active:scale-95"
                             >
                               <Plus className="h-3.5 w-3.5" />
                               <span>Record Installment</span>
@@ -902,31 +908,29 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
                       {/* Repayment Progress Bar */}
                       <div>
                         <div className="flex items-center justify-between text-xs mb-1">
-                          <span className="text-zinc-500 text-[11px]">
-                            Repaid: <strong className="font-mono text-emerald-700">{formatINR(adv.paidAmount)}</strong>
+                          <span className="text-[#475569] text-[11px]">
+                            Repaid: <strong className="font-mono text-[#0e6b4c]">{formatINR(adv.paidAmount)}</strong>
                           </span>
-                          <span className="text-zinc-500 text-[11px]">
-                            Remaining: <strong className="font-mono text-amber-700">{formatINR(adv.remainingAmount)}</strong> ({percentPaid}%)
+                          <span className="text-[#475569] text-[11px]">
+                            Remaining: <strong className="font-mono text-[#78350f]">{formatINR(adv.remainingAmount)}</strong> ({percentPaid}%)
                           </span>
                         </div>
-                        <div className="h-2 w-full rounded-full bg-zinc-100 overflow-hidden">
+                        <div className="h-2 w-full rounded-full bg-[#e2eaf2] overflow-hidden">
                           <div
-                            className={`h-full transition-all duration-300 ${
-                              percentPaid >= 100 ? "bg-emerald-500" : "bg-emerald-600"
-                            }`}
+                            className="h-full transition-all duration-300 bg-[#15803d]"
                             style={{ width: `${percentPaid}%` }}
                           />
                         </div>
                       </div>
 
                       {/* Installment History Table */}
-                      <div className="rounded-lg border border-zinc-100 bg-zinc-50/60 p-3">
-                        <span className="text-[11px] font-bold text-zinc-700 block mb-2">
+                      <div className="rounded-[3px] border border-[#cbd5e1] bg-[#f4f5f7] p-3">
+                        <span className="text-[11px] font-medium text-[#0f172a] block mb-2">
                           Installment Payment Records ({adv.installments.length})
                         </span>
 
                         {adv.installments.length === 0 ? (
-                          <p className="text-[11px] text-zinc-400 italic">
+                          <p className="text-[11px] text-[#475569] italic">
                             No installment payments recorded yet for this advance.
                           </p>
                         ) : (
@@ -934,43 +938,43 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
                           {/* Mobile Installment Cards */}
                           <div className="md:hidden space-y-2">
                             {adv.installments.map((inst) => (
-                              <div key={inst.id} className="rounded-lg border border-zinc-200 bg-white p-2.5 flex items-center justify-between gap-2 text-xs">
+                              <div key={inst.id} className="rounded border border-[#cbd5e1] bg-white p-2.5 flex items-center justify-between gap-2 text-xs">
                                 <div>
-                                  <span className="font-mono text-zinc-500">#{inst.installmentNo}</span>
-                                  <span className="mx-1.5 text-zinc-300">•</span>
-                                  <span className="font-mono text-zinc-700">{inst.paidDate}</span>
-                                  <p className="text-[11px] capitalize text-zinc-500 mt-0.5">
+                                  <span className="font-mono text-[#475569]">#{inst.installmentNo}</span>
+                                  <span className="mx-1.5 text-[#a9c3e2]">•</span>
+                                  <span className="font-mono text-[#0f172a]">{inst.paidDate}</span>
+                                  <p className="text-[11px] capitalize text-[#475569] mt-0.5">
                                     {inst.paymentMethod.replace("_", " ")} {inst.remarks ? `— ${inst.remarks}` : ""}
                                   </p>
                                 </div>
-                                <span className="font-mono font-bold text-emerald-700 shrink-0">{formatINR(inst.amount)}</span>
+                                <span className="font-mono font-medium text-[#0e6b4c] shrink-0">{formatINR(inst.amount)}</span>
                               </div>
                             ))}
                           </div>
 
-                          <div className="hidden md:block overflow-x-auto">
-                            <table className="w-full text-left text-xs text-zinc-700">
-                              <thead>
-                                <tr className="text-[10px] uppercase font-semibold text-zinc-400 border-b border-zinc-200">
-                                  <th className="pb-1.5">#</th>
-                                  <th className="pb-1.5">Date</th>
-                                  <th className="pb-1.5">Amount</th>
-                                  <th className="pb-1.5">Method</th>
-                                  <th className="pb-1.5">Remarks</th>
+                          <div className="hidden md:block overflow-x-auto rounded border border-[#cbd5e1] bg-white">
+                            <table className="w-full text-left text-xs text-[#334155] border-collapse">
+                              <thead className="bg-[#83c7ed] text-[#0f172a] border-b border-[#60acd6] text-[10px] uppercase font-medium text-[#113147]">
+                                <tr>
+                                  <th className="px-3 py-2 border-r border-[#6eb8e1]">#</th>
+                                  <th className="px-3 py-2 border-r border-[#6eb8e1]">Date</th>
+                                  <th className="px-3 py-2 border-r border-[#6eb8e1]">Amount</th>
+                                  <th className="px-3 py-2 border-r border-[#6eb8e1]">Method</th>
+                                  <th className="px-3 py-2">Remarks</th>
                                 </tr>
                               </thead>
-                              <tbody className="divide-y divide-zinc-200/60">
-                                {adv.installments.map((inst) => (
-                                  <tr key={inst.id} className="text-[11px]">
-                                    <td className="py-1.5 font-mono text-zinc-500">#{inst.installmentNo}</td>
-                                    <td className="py-1.5 font-mono">{inst.paidDate}</td>
-                                    <td className="py-1.5 font-mono font-bold text-emerald-700">
+                              <tbody className="divide-y divide-[#dbe6f0]">
+                                {adv.installments.map((inst, idx) => (
+                                  <tr key={inst.id} className={`text-[11px] ${idx % 2 === 0 ? "bg-white" : "bg-[#f7fbfe]"} hover:bg-[#eef7fc]`}>
+                                    <td className="px-3 py-1.5 font-mono text-[#475569] border-r border-[#dbe6f0]">#{inst.installmentNo}</td>
+                                    <td className="px-3 py-1.5 font-mono border-r border-[#dbe6f0]">{inst.paidDate}</td>
+                                    <td className="px-3 py-1.5 font-mono font-medium text-[#0e6b4c] border-r border-[#dbe6f0]">
                                       {formatINR(inst.amount)}
                                     </td>
-                                    <td className="py-1.5 capitalize">
+                                    <td className="px-3 py-1.5 capitalize border-r border-[#dbe6f0]">
                                       {inst.paymentMethod.replace("_", " ")}
                                     </td>
-                                    <td className="py-1.5 text-zinc-500">{inst.remarks || "—"}</td>
+                                    <td className="px-3 py-1.5 text-[#475569]">{inst.remarks || "—"}</td>
                                   </tr>
                                 ))}
                               </tbody>
@@ -992,15 +996,15 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
           <div className="space-y-4 w-full">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold text-zinc-900">Attendance Log</h3>
-                <p className="text-xs text-zinc-500">
+                <h3 className="text-sm font-medium text-[#0f172a]">Attendance Log</h3>
+                <p className="text-xs text-[#475569]">
                   Review historical attendance records marked manually or via QR scanner.
                 </p>
               </div>
 
               <Link
                 href="/employees/attendance"
-                className="flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 shadow-xs"
+                className="flex items-center gap-1.5 rounded border border-[#cbd5e1] bg-[#eef7fc] px-3 py-1.5 text-xs font-medium text-[#b85418] hover:bg-[#eef7fc] shadow-xs"
               >
                 <span>Daily Attendance Sheet</span>
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -1008,32 +1012,32 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
             </div>
 
             {loadingAttendance ? (
-              <div className="flex h-36 items-center justify-center rounded-xl border border-zinc-200 bg-white">
-                <RefreshCw className="h-5 w-5 animate-spin text-emerald-600" />
+              <div className="flex h-36 items-center justify-center rounded-[3px] border border-[#cbd5e1] bg-white">
+                <RefreshCw className="h-5 w-5 animate-spin text-[#2e6f52]" />
               </div>
             ) : attendanceRecords.length === 0 ? (
-              <div className="flex h-40 flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 bg-white p-6 text-center text-xs text-zinc-500">
-                <Calendar className="h-6 w-6 text-zinc-400 mb-1" />
+              <div className="flex h-40 flex-col items-center justify-center rounded-[3px] border border-dashed border-[#cbd5e1] bg-white p-6 text-center text-xs text-[#475569]">
+                <Calendar className="h-6 w-6 text-[#475569] mb-1" />
                 <span>No attendance records found yet for this employee.</span>
               </div>
             ) : (
-              <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xs">
+              <div className="overflow-hidden rounded-[3px] border border-[#cbd5e1] bg-white shadow-xs">
                 {/* Mobile Attendance Cards */}
-                <div className="md:hidden p-3 space-y-2 bg-zinc-50/40">
+                <div className="md:hidden p-3 space-y-2 bg-[#f3f5f8]">
                   {attendanceRecords.map((rec) => (
-                    <div key={rec.id} className="rounded-xl border border-zinc-200 bg-white p-3 flex items-center justify-between gap-2 text-xs">
+                    <div key={rec.id} className="rounded-[3px] border border-[#cbd5e1] bg-white p-3 flex items-center justify-between gap-2 text-xs">
                       <div>
-                        <p className="font-mono font-semibold text-zinc-900">{rec.date}</p>
-                        <p className="text-[11px] text-zinc-500 mt-0.5">
+                        <p className="font-mono font-medium text-[#0f172a]">{rec.date}</p>
+                        <p className="text-[11px] text-[#475569] mt-0.5">
                           {rec.markedBy === "qr_scanner" ? "QR Scanner" : "Manual Sheet"} • {rec.markedAt ? new Date(rec.markedAt).toLocaleTimeString() : "—"}
                         </p>
                       </div>
-                      <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold shrink-0 ${
+                      <span className={`rounded border px-2.5 py-0.5 text-[10px] font-medium shrink-0 ${
                         rec.status === "present"
-                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          ? "bg-[#ddf7ec] text-[#0e6b4c] border-[#99d8b5]"
                           : rec.status === "half_day"
-                            ? "bg-amber-50 text-amber-700 border-amber-200"
-                            : "bg-rose-50 text-rose-700 border-rose-200"
+                            ? "bg-[#fcf3cf] text-[#78350f] border-[#e7ce7e]"
+                            : "bg-[#f6dfe1] text-[#8b1e2b] border-[#e2b4b4]"
                       }`}>
                         {rec.status === "present" ? "PRESENT" : rec.status === "half_day" ? "HALF DAY" : "ABSENT"}
                       </span>
@@ -1041,40 +1045,40 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
                   ))}
                 </div>
 
-                <table className="hidden md:table w-full text-left text-xs text-zinc-700">
-                  <thead className="bg-zinc-50 text-[10px] font-semibold uppercase text-zinc-500 border-b border-zinc-200">
+                <table className="hidden md:table w-full text-left text-xs text-[#334155] border-collapse">
+                  <thead className="bg-[#83c7ed] text-[#0f172a] text-[10px] font-medium uppercase text-[#113147] border-b border-[#60acd6]">
                     <tr>
-                      <th className="px-4 py-2.5">Date</th>
-                      <th className="px-4 py-2.5">Status</th>
-                      <th className="px-4 py-2.5">Marked By</th>
+                      <th className="px-4 py-2.5 border-r border-[#6eb8e1]">Date</th>
+                      <th className="px-4 py-2.5 border-r border-[#6eb8e1]">Status</th>
+                      <th className="px-4 py-2.5 border-r border-[#6eb8e1]">Marked By</th>
                       <th className="px-4 py-2.5">Timestamp</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-200">
-                    {attendanceRecords.map((rec) => (
-                      <tr key={rec.id} className="hover:bg-zinc-50/60">
-                        <td className="px-4 py-2.5 font-mono font-medium text-zinc-900">{rec.date}</td>
-                        <td className="px-4 py-2.5">
+                  <tbody className="divide-y divide-[#dbe6f0]">
+                    {attendanceRecords.map((rec, idx) => (
+                      <tr key={rec.id} className={`${idx % 2 === 0 ? "bg-white" : "bg-[#f7fbfe]"} hover:bg-[#eef7fc]`}>
+                        <td className="px-4 py-2.5 font-mono font-medium text-[#0f172a] border-r border-[#dbe6f0]">{rec.date}</td>
+                        <td className="px-4 py-2.5 border-r border-[#dbe6f0]">
                           {rec.status === "present" && (
-                            <span className="rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold">
+                            <span className="rounded bg-[#ddf7ec] text-[#0e6b4c] border border-[#99d8b5] px-2 py-0.5 text-[10px] font-medium">
                               PRESENT
                             </span>
                           )}
                           {rec.status === "half_day" && (
-                            <span className="rounded-full bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 text-[10px] font-bold">
+                            <span className="rounded bg-[#fcf3cf] text-[#78350f] border border-[#e7ce7e] px-2 py-0.5 text-[10px] font-medium">
                               HALF DAY
                             </span>
                           )}
                           {rec.status === "absent" && (
-                            <span className="rounded-full bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 text-[10px] font-bold">
+                            <span className="rounded bg-[#f6dfe1] text-[#8b1e2b] border border-[#e2b4b4] px-2 py-0.5 text-[10px] font-medium">
                               ABSENT
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-2.5 capitalize text-zinc-600">
+                        <td className="px-4 py-2.5 capitalize text-[#334155] border-r border-[#dbe6f0]">
                           {rec.markedBy === "qr_scanner" ? "QR Scanner" : "Manual Sheet"}
                         </td>
-                        <td className="px-4 py-2.5 text-[11px] font-mono text-zinc-400">
+                        <td className="px-4 py-2.5 text-[11px] font-mono text-[#475569]">
                           {rec.markedAt ? new Date(rec.markedAt).toLocaleTimeString() : "—"}
                         </td>
                       </tr>
@@ -1089,29 +1093,29 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
 
       {/* Modal: Add Advance */}
       {isAddAdvanceModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-xl border border-zinc-200 bg-white p-5 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-zinc-200 pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#14345c]/35 backdrop-blur-xs p-4">
+          <div className="w-full max-w-md rounded-[3px] border border-[#cbd5e1] bg-white shadow-xl overflow-hidden">
+            <div className="flex items-center justify-between border-b border-[#96410f] bg-[#b85418] text-white px-5 py-3">
               <div className="flex items-center gap-2">
-                <div className="flex h-7 w-7 items-center justify-center rounded-md bg-emerald-50 text-emerald-600 border border-emerald-200">
+                <div className="flex h-7 w-7 items-center justify-center rounded bg-white text-[#b85418] border border-[#cbd5e1]">
                   <Wallet className="h-4 w-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-zinc-900">Add Salary Advance</h3>
-                  <p className="text-[11px] text-zinc-500">For {employee.name} (ID: {employee.employeeId})</p>
+                  <h3 className="text-sm font-medium text-white">Add Salary Advance</h3>
+                  <p className="text-[11px] text-white/85">For {employee.name} (ID: {employee.employeeId})</p>
                 </div>
               </div>
               <button
                 onClick={() => setIsAddAdvanceModalOpen(false)}
-                className="rounded p-1 text-zinc-400 hover:text-zinc-600"
+                className="rounded p-1 text-white/85 hover:bg-white/15 hover:text-white cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateAdvance} className="mt-4 space-y-3">
+            <form onSubmit={handleCreateAdvance} className="p-5 space-y-3">
               <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1">
+                <label className="block text-xs font-medium text-[#991b1b] mb-1">
                   Advance Amount (₹) *
                 </label>
                 <input
@@ -1120,12 +1124,12 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
                   required
                   value={advanceForm.amount}
                   onChange={(e) => setAdvanceForm({ ...advanceForm, amount: parseFloat(e.target.value) || 0 })}
-                  className="w-full rounded-md border border-zinc-300 px-3 py-1.5 text-xs font-mono font-bold text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                  className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-mono font-medium text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1">
+                <label className="block text-xs font-medium text-[#991b1b] mb-1">
                   Reason for Advance *
                 </label>
                 <input
@@ -1134,13 +1138,13 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
                   placeholder="e.g. Medical emergency, Festival advance, House rent"
                   value={advanceForm.reason}
                   onChange={(e) => setAdvanceForm({ ...advanceForm, reason: e.target.value })}
-                  className="w-full rounded-md border border-zinc-300 px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                  className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  <label className="block text-xs font-medium text-[#991b1b] mb-1">
                     Advance Date *
                   </label>
                   <CustomDateTimePicker
@@ -1154,7 +1158,7 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  <label className="block text-xs font-medium text-[#991b1b] mb-1">
                     Recovery Installments *
                   </label>
                   <input
@@ -1164,23 +1168,23 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
                     required
                     value={advanceForm.totalInstallments}
                     onChange={(e) => setAdvanceForm({ ...advanceForm, totalInstallments: parseInt(e.target.value) || 1 })}
-                    className="w-full rounded-md border border-zinc-300 px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                    className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                   />
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 border-t border-zinc-100 pt-3">
+              <div className="flex items-center justify-end gap-2 border-t border-[#dbe6f0] pt-3">
                 <button
                   type="button"
                   onClick={() => setIsAddAdvanceModalOpen(false)}
-                  className="rounded-md border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+                  className="rounded border border-[#cbd5e1] bg-[#f4f5f7] px-3 py-1.5 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingAdvance}
-                  className="flex items-center gap-1.5 rounded-md bg-emerald-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer shadow-xs"
+                  className="flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] px-4 py-1.5 text-xs font-medium text-white hover:bg-[#166534] disabled:opacity-50 cursor-pointer shadow-xs"
                 >
                   {savingAdvance && <RefreshCw className="h-3.5 w-3.5 animate-spin" />}
                   <span>Save Advance</span>
@@ -1193,26 +1197,26 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
 
       {/* Modal: Record Installment Payment */}
       {selectedAdvanceForPayment && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-xl border border-zinc-200 bg-white p-5 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-zinc-200 pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#14345c]/35 backdrop-blur-xs p-4">
+          <div className="w-full max-w-md rounded-[3px] border border-[#cbd5e1] bg-white shadow-xl overflow-hidden">
+            <div className="flex items-center justify-between border-b border-[#96410f] bg-[#b85418] text-white px-5 py-3">
               <div>
-                <h3 className="text-sm font-bold text-zinc-900">Record Installment Payment</h3>
-                <p className="text-[11px] text-zinc-500">
+                <h3 className="text-sm font-medium text-white">Record Installment Payment</h3>
+                <p className="text-[11px] text-white/85">
                   Advance: {formatINR(selectedAdvanceForPayment.amount)} (Remaining: {formatINR(selectedAdvanceForPayment.remainingAmount)})
                 </p>
               </div>
               <button
                 onClick={() => setSelectedAdvanceForPayment(null)}
-                className="rounded p-1 text-zinc-400 hover:text-zinc-600"
+                className="rounded p-1 text-white/85 hover:bg-white/15 hover:text-white cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleRecordInstallment} className="mt-4 space-y-3">
+            <form onSubmit={handleRecordInstallment} className="p-5 space-y-3">
               <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1">
+                <label className="block text-xs font-medium text-[#991b1b] mb-1">
                   Payment Amount (₹) *
                 </label>
                 <input
@@ -1222,13 +1226,13 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
                   required
                   value={installmentForm.amount}
                   onChange={(e) => setInstallmentForm({ ...installmentForm, amount: parseFloat(e.target.value) || 0 })}
-                  className="w-full rounded-md border border-zinc-300 px-3 py-1.5 text-xs font-mono font-bold text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                  className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-mono font-medium text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  <label className="block text-xs font-medium text-[#991b1b] mb-1">
                     Payment Date *
                   </label>
                   <CustomDateTimePicker
@@ -1242,7 +1246,7 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  <label className="block text-xs font-medium text-[#991b1b] mb-1">
                     Payment Method *
                   </label>
                   <SearchableDropdown
@@ -1266,7 +1270,7 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1">
+                <label className="block text-xs font-medium text-[#991b1b] mb-1">
                   Remarks / Note
                 </label>
                 <input
@@ -1274,22 +1278,22 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
                   placeholder="e.g. Deducted from October salary"
                   value={installmentForm.remarks}
                   onChange={(e) => setInstallmentForm({ ...installmentForm, remarks: e.target.value })}
-                  className="w-full rounded-md border border-zinc-300 px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                  className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 border-t border-zinc-100 pt-3">
+              <div className="flex items-center justify-end gap-2 border-t border-[#dbe6f0] pt-3">
                 <button
                   type="button"
                   onClick={() => setSelectedAdvanceForPayment(null)}
-                  className="rounded-md border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+                  className="rounded border border-[#cbd5e1] bg-[#f4f5f7] px-3 py-1.5 text-xs font-medium text-[#334155] hover:bg-[#eef7fc] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingInstallment}
-                  className="flex items-center gap-1.5 rounded-md bg-emerald-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer shadow-xs"
+                  className="flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] px-4 py-1.5 text-xs font-medium text-white hover:bg-[#166534] disabled:opacity-50 cursor-pointer shadow-xs"
                 >
                   {savingInstallment && <RefreshCw className="h-3.5 w-3.5 animate-spin" />}
                   <span>Save Installment</span>
@@ -1304,7 +1308,7 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
       {previewImage && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4">
           <div className="relative max-w-3xl max-h-[90vh] flex flex-col items-center">
-            <div className="flex w-full items-center justify-between pb-2 text-white text-xs font-semibold">
+            <div className="flex w-full items-center justify-between pb-2 text-white text-xs font-medium">
               <span>{previewImage.title}</span>
               <button
                 onClick={() => setPreviewImage(null)}
@@ -1316,7 +1320,7 @@ export default function EmployeeDetailView({ employeeDocId }: EmployeeDetailView
             <img
               src={previewImage.url}
               alt={previewImage.title}
-              className="max-h-[80vh] w-auto rounded-lg object-contain border border-white/20 shadow-2xl"
+              className="max-h-[80vh] w-auto rounded-[3px] object-contain border border-white/20 shadow-2xl"
             />
           </div>
         </div>

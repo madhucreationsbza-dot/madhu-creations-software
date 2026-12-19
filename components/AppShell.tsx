@@ -4,7 +4,6 @@ import { useState, useEffect, Suspense } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Eye, Lock, RefreshCw } from "lucide-react";
 import Header from "./Header";
-import Sidebar from "./Sidebar";
 import MobileBottomNav from "./MobileBottomNav";
 import PrinterModal from "./PrinterModal";
 import Toast, { ToastMessage } from "./Toast";
@@ -40,9 +39,13 @@ export default function AppShell({ children }: AppShellProps) {
   const [printerMethod, setPrinterMethod] = useState<PrinterConnectionMethod>(null);
   const [businessName, setBusinessName] = useState("Madhu Creations");
   const [businessEmail, setBusinessEmail] = useState("support@madhucreations.com");
+  const [businessLogoUrl, setBusinessLogoUrl] = useState("");
   const [printToast, setPrintToast] = useState<ToastMessage | null>(null);
 
-  const isAuthBypassRoute = pathname === "/login" || pathname === "/unauthorized";
+  const isAuthBypassRoute =
+    pathname === "/login" ||
+    pathname === "/unauthorized" ||
+    pathname.startsWith("/clinetinvoices");
 
   useEffect(() => {
     const unsubState = subscribePrinterState((next) => {
@@ -56,6 +59,7 @@ export default function AppShell({ children }: AppShellProps) {
       if (settings.profile.email?.trim()) {
         setBusinessEmail(settings.profile.email.trim());
       }
+      setBusinessLogoUrl(settings.profile.logoUrl?.trim() || "");
     });
     const unsubNotifications = subscribePrintNotifications((notif) => {
       setPrintToast({ id: String(Date.now()), ...notif });
@@ -175,18 +179,18 @@ export default function AppShell({ children }: AppShellProps) {
   };
 
   return (
-    <div className="flex h-dvh flex-col bg-white text-zinc-900 font-sans antialiased selection:bg-emerald-500 selection:text-white overflow-hidden relative">
+    <div className="flex h-dvh flex-col bg-[#f3f5f8] text-[#0f172a] font-sans antialiased selection:bg-[#83c7ed]/40 selection:text-[#0f172a] overflow-hidden relative">
       {/* Opaque security overlay while session/permission is verifying (keeps {children} mounted for Next.js Instant Navigation) */}
       {isBlockedOrVerifying && (
-        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-zinc-50 text-zinc-600 gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200">
+        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#f3f5f8] text-[#334155] gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-[3px] bg-[#eef7fc] text-[#b85418] border border-[#cbd5e1]">
             {authLoading ? (
               <RefreshCw className="h-5 w-5 animate-spin" />
             ) : (
               <Lock className="h-5 w-5" />
             )}
           </div>
-          <div className="text-xs font-medium text-zinc-700">
+          <div className="text-xs font-medium text-[#334155]">
             {authLoading ? "Verifying secure session..." : "Checking access permissions..."}
           </div>
         </div>
@@ -199,23 +203,21 @@ export default function AppShell({ children }: AppShellProps) {
         printerMethod={printerMethod}
         businessName={businessName}
         businessEmail={businessEmail}
+        businessLogoUrl={businessLogoUrl}
       />
 
-      {/* Main Layout: Sidebar + Page Content */}
+      {/* Main Layout: Full-Width Page Content (Menu moved to Top Header) */}
       <div className="flex flex-1 overflow-hidden min-h-0 min-w-0 pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-0">
-        <Suspense fallback={<aside className="hidden md:flex w-56 shrink-0 border-r border-zinc-200 bg-white" />}>
-          <Sidebar />
-        </Suspense>
-        <main className="flex-1 overflow-y-auto overflow-x-hidden min-w-0 bg-white flex flex-col">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden min-w-0 bg-[#f3f5f8] flex flex-col">
           {isViewOnly && (
-            <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 text-xs text-amber-900 flex items-center justify-between shrink-0">
+            <div className="bg-[#fcf3cf] border-b border-[#e5d288] px-4 py-1.5 text-xs text-[#78350f] flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2 font-medium">
-                <Eye className="h-3.5 w-3.5 text-amber-700 shrink-0" />
+                <Eye className="h-3.5 w-3.5 text-[#991b1b] shrink-0" />
                 <span>
-                  <strong>View-Only Mode:</strong> You can inspect records on this page, but creating, editing, or deleting is restricted.
+                  <span className="font-medium text-[#991b1b]">View-Only Mode:</span> You can inspect records on this page, but creating, editing, or deleting is restricted.
                 </span>
               </div>
-              <span className="rounded bg-amber-100 border border-amber-300 px-2 py-0.5 text-[10px] font-mono font-bold uppercase text-amber-800">
+              <span className="rounded-[3px] bg-white border border-[#d6c26c] px-2 py-0.5 text-[10px] font-medium uppercase text-[#78350f]">
                 READ ONLY
               </span>
             </div>

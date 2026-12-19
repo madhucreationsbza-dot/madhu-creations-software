@@ -482,21 +482,21 @@ export default function InventoryStockView() {
   };
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 md:h-full md:overflow-hidden bg-white select-none">
+    <div className="flex-1 flex flex-col min-h-0 md:h-full md:overflow-hidden bg-[#f3f5f8] text-[#0f172a] select-none">
       {/* Top Header Bar */}
-      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div className="border-b border-[#96410f] bg-[#b85418] text-white px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs text-zinc-500 mb-1">
+          <div className="flex items-center gap-2 text-xs text-[#35547a] mb-0.5">
             <span>Stock Manager</span>
-            <span className="text-zinc-300">/</span>
-            <span className="font-semibold text-zinc-800">Inventory Stock</span>
-            <span className="rounded border border-emerald-500/30 bg-emerald-50 px-1.5 py-0.2 text-[10px] font-mono font-medium text-emerald-700">
+            <span className="text-[#7fa0c7]">/</span>
+            <span className="font-medium text-white">Inventory Stock</span>
+            <span className="rounded border border-[#cbd5e1] bg-white/85 px-1.5 py-0.2 text-[10px] font-mono font-medium text-[#b85418]">
               {totalCount} SKUs
             </span>
           </div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-lg font-bold text-zinc-900 tracking-tight">Multi-Location Inventory Matrix</h1>
-            <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-mono font-semibold text-emerald-800">
+            <h1 className="text-base sm:text-lg font-medium text-white tracking-tight">Multi-Location Inventory Matrix</h1>
+            <span className="rounded border border-[#99d8b5] bg-[#ddf7ec] px-2 py-0.5 text-[11px] font-mono font-medium text-[#0e6b4c]">
               {grandTotalUnits.toLocaleString()} units total
             </span>
           </div>
@@ -512,16 +512,16 @@ export default function InventoryStockView() {
               setToast({ type: "info", message: "Inventory matrix refreshed from server" });
             }}
             title="Refresh stock from Firebase"
-            className="flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 shadow-2xs transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 rounded border border-[#cbd5e1] bg-white hover:bg-[#f1f5f9] px-3 py-1.5 text-xs font-medium text-[#0f172a] shadow-2xs transition-colors cursor-pointer"
           >
-            <RefreshCw className={`h-3.5 w-3.5 text-zinc-500 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`h-3.5 w-3.5 text-[#366db0] ${loading ? "animate-spin" : ""}`} />
             <span className="hidden sm:inline">Refresh</span>
           </button>
 
           {products.length > 0 && (
             <button
               onClick={() => openAdjustModal(products[0])}
-              className="flex items-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0e633d] px-3.5 py-1.5 text-xs font-medium text-white shadow-xs transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-3.5 py-1.5 text-xs font-medium text-white shadow-xs transition-colors cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Quick Stock In</span>
@@ -531,16 +531,16 @@ export default function InventoryStockView() {
       </div>
 
       {/* Table Toolbar */}
-      <div className="flex flex-wrap items-center justify-between border-b border-zinc-200 px-4 py-2 bg-white text-xs gap-3">
+      <div className="flex flex-wrap items-center justify-between border-b border-[#cbd5e1] px-4 py-2 bg-[#f4f5f7] text-xs gap-3">
         <div className="flex items-center gap-2 flex-1 max-w-md">
           <div className="relative w-full">
-            <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-zinc-400" />
+            <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#5c7899]" />
             <input
               type="text"
               placeholder="Search by product name, 8-digit barcode, or short code..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-md border border-zinc-200 bg-zinc-50/70 pl-8 pr-3 py-1.5 text-xs text-zinc-800 focus:border-emerald-500 focus:bg-white focus:outline-hidden"
+              className="w-full rounded border border-[#cbd5e1] bg-white pl-8 pr-3 py-1.5 text-xs text-[#0f172a] placeholder:text-[#738aa6] focus:border-[#0284c7] focus:outline-hidden"
             />
           </div>
         </div>
@@ -562,74 +562,74 @@ export default function InventoryStockView() {
             </div>
           )}
 
-          <div className="flex items-center gap-2 text-xs text-zinc-500 font-mono">
-            <span>Locations: <strong className="text-zinc-800 font-semibold">{locations.length}</strong></span>
-            <span className="text-zinc-300">|</span>
-            <span>SKUs: <strong className="text-emerald-700 font-semibold">{totalCount}</strong></span>
+          <div className="flex items-center gap-2 text-xs text-[#456080] font-mono">
+            <span>Locations: <strong className="text-[#0f172a] font-medium">{locations.length}</strong></span>
+            <span className="text-[#b9cde2]">|</span>
+            <span>SKUs: <strong className="text-[#0e6b4c] font-medium">{totalCount}</strong></span>
           </div>
         </div>
       </div>
 
       {/* Matrix Data Table */}
-      <div className="flex-1 md:overflow-auto bg-white">
+      <div className="flex-1 min-h-0 md:m-3 md:rounded-[3px] md:border md:border-[#cbd5e1] md:bg-white md:shadow-xs md:overflow-auto">
         {loading ? (
-          <div className="flex flex-col items-center justify-center h-64 gap-3 text-zinc-400">
-            <RefreshCw className="h-6 w-6 animate-spin text-emerald-600" />
+          <div className="flex flex-col items-center justify-center h-64 gap-3 text-[#5c7899]">
+            <RefreshCw className="h-6 w-6 animate-spin text-[#366db0]" />
             <span className="text-xs">Loading multi-location inventory matrix...</span>
           </div>
         ) : filteredProducts.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-72 text-center p-6">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-400 mb-3 border border-zinc-200">
+            <div className="flex h-12 w-12 items-center justify-center rounded-[3px] bg-[#eef7fc] text-[#b85418] mb-3 border border-[#cbd5e1]">
               <Boxes className="h-6 w-6" />
             </div>
-            <h3 className="text-sm font-semibold text-zinc-800">No inventory products found</h3>
-            <p className="text-xs text-zinc-500 max-w-xs mt-1">
+            <h3 className="text-sm font-medium text-[#0f172a]">No inventory products found</h3>
+            <p className="text-xs text-[#4f6a8a] max-w-xs mt-1">
               {searchQuery ? "No items match your search filter." : "Create products in the Products Catalog to see their live inventory matrix here."}
             </p>
           </div>
         ) : (
           <>
           {/* Mobile Card View */}
-          <div className="md:hidden p-3 space-y-2.5 bg-zinc-50/40">
+          <div className="md:hidden p-3 space-y-2.5 bg-[#f3f5f8]">
             {filteredProducts.map((p) => {
               const isExpanded = expandedProductIds.has(p.id);
               const hasVariants = !!p.hasVariants && Array.isArray(p.variants) && p.variants.length > 0;
               const pTotal = p.totalStock ?? 0;
 
               return (
-                <div key={p.id} className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-2xs space-y-2.5">
+                <div key={p.id} className="rounded-[3px] border border-[#cbd5e1] bg-white p-3.5 shadow-2xs space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-zinc-900 truncate">{p.title}</p>
+                      <p className="text-sm font-medium text-[#0f172a] truncate">{p.title}</p>
                       <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[10px]">
-                        <span className="inline-flex items-center gap-1 text-zinc-500">
+                        <span className="inline-flex items-center gap-1 text-[#4f6a8a]">
                           <Tag className="h-2.5 w-2.5" />
                           {p.categoryName || "General"}
                         </span>
                         {p.barcode && (
-                          <span className="inline-flex items-center gap-1 font-mono text-emerald-700 font-semibold bg-emerald-50 border border-emerald-200/60 px-1.5 py-0.5 rounded">
+                          <span className="inline-flex items-center gap-1 font-mono text-[#0e6b4c] font-medium bg-[#ddf7ec] border border-[#99d8b5] px-1.5 py-0.5 rounded">
                             <BarcodeIcon className="h-2.5 w-2.5" />
                             {p.barcode}
                           </span>
                         )}
                         {p.shortcode && (
-                          <span className="rounded bg-zinc-100 px-1.5 py-0.5 border border-zinc-200 font-mono text-zinc-700 font-semibold">
+                          <span className="rounded bg-[#f0f4f8] px-1.5 py-0.5 border border-[#c5d4e4] font-mono text-[#334e6f] font-medium">
                             {p.shortcode}
                           </span>
                         )}
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <span className={`font-mono text-sm font-bold ${pTotal > 0 ? "text-emerald-700" : "text-rose-600"}`}>
+                      <span className={`font-mono text-sm font-medium ${pTotal > 0 ? "text-[#0e6b4c]" : "text-[#8b1e2b]"}`}>
                         {pTotal}
                       </span>
-                      <p className="text-[10px] text-zinc-400">units</p>
+                      <p className="text-[10px] text-[#5c7899]">units</p>
                     </div>
                   </div>
 
                   {/* Location breakdown */}
                   {locations.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 pt-2 border-t border-zinc-100">
+                    <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[#dbe6f0]">
                       {locations.map((loc) => {
                         const locQty = hasVariants
                           ? (p.variants || []).reduce((acc, v) => acc + getLocationStock(v.inventory, loc), 0)
@@ -644,22 +644,22 @@ export default function InventoryStockView() {
                                 openAdjustModal(p);
                               }
                             }}
-                            className="inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-zinc-50 px-2 py-1 text-[10px] font-mono text-zinc-700"
+                            className="inline-flex items-center gap-1 rounded border border-[#c5d4e4] bg-[#f4f5f7] px-2 py-1 text-[10px] font-mono text-[#334155]"
                           >
-                            <span className="font-sans text-zinc-500 truncate max-w-[90px]">{loc.name}:</span>
-                            <span className={locQty > 0 ? "font-bold text-zinc-900" : "text-zinc-400"}>{locQty}</span>
+                            <span className="font-sans text-[#4f6a8a] truncate max-w-[90px]">{loc.name}:</span>
+                            <span className={locQty > 0 ? "font-medium text-[#0f172a]" : "text-[#8ea3bc]"}>{locQty}</span>
                           </button>
                         );
                       })}
                     </div>
                   )}
 
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-zinc-100">
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#dbe6f0]">
                     {hasVariants ? (
                       <button
                         type="button"
                         onClick={() => toggleExpand(p.id)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-1 text-[11px] font-medium cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded bg-[#e6e8fa] text-[#312e81] border border-[#c7cbe8] px-2.5 py-1 text-[11px] font-medium cursor-pointer"
                       >
                         {isExpanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
                         <span>{p.variants?.length} Variants</span>
@@ -670,7 +670,7 @@ export default function InventoryStockView() {
                     <button
                       type="button"
                       onClick={() => openAdjustModal(p)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded border border-[#cbd5e1] bg-[#f4f5f7] hover:bg-[#eef7fc] px-2.5 py-1 text-xs font-medium text-[#334155] cursor-pointer"
                     >
                       <Edit3 className="h-3 w-3" />
                       <span>Adjust</span>
@@ -678,27 +678,27 @@ export default function InventoryStockView() {
                   </div>
 
                   {hasVariants && isExpanded && (
-                    <div className="space-y-1.5 pt-2 border-t border-zinc-100">
+                    <div className="space-y-1.5 pt-2 border-t border-[#dbe6f0]">
                       {p.variants?.map((v) => {
                         const vTotal = v.totalStock ?? calculateTotalStock(v.inventory, 0);
                         return (
-                          <div key={v.id} className="rounded-lg bg-zinc-50 border border-zinc-200/80 px-2.5 py-2 flex items-center justify-between gap-2">
+                          <div key={v.id} className="rounded bg-[#f7fbfe] border border-[#d5e3f2] px-2.5 py-2 flex items-center justify-between gap-2">
                             <div className="min-w-0">
-                              <p className="text-xs font-medium text-zinc-800 truncate">{v.name}</p>
-                              <div className="flex flex-wrap gap-1 mt-0.5 text-[10px] font-mono text-zinc-500">
+                              <p className="text-xs font-medium text-[#0f172a] truncate">{v.name}</p>
+                              <div className="flex flex-wrap gap-1 mt-0.5 text-[10px] font-mono text-[#5c7899]">
                                 {v.barcode && <span>#{v.barcode}</span>}
                                 {v.size && <span>• {v.size}</span>}
                                 {v.color && <span>• {v.color}</span>}
                               </div>
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
-                              <span className={`font-mono text-xs font-bold ${vTotal > 0 ? "text-emerald-700" : "text-rose-600"}`}>
+                              <span className={`font-mono text-xs font-medium ${vTotal > 0 ? "text-[#0e6b4c]" : "text-[#8b1e2b]"}`}>
                                 {vTotal}
                               </span>
                               <button
                                 type="button"
                                 onClick={() => openAdjustModal(p, v)}
-                                className="rounded border border-zinc-200 bg-white px-2 py-0.5 text-[10px] font-medium text-zinc-700 cursor-pointer"
+                                className="rounded border border-[#cbd5e1] bg-white hover:bg-[#eef7fc] px-2 py-0.5 text-[10px] font-medium text-[#334155] cursor-pointer"
                               >
                                 Adjust
                               </button>
@@ -714,32 +714,32 @@ export default function InventoryStockView() {
           </div>
 
           <table className="hidden md:table w-full min-w-[1050px] text-left text-xs border-collapse">
-            <thead className="sticky top-0 bg-zinc-50 border-b border-zinc-200 text-zinc-600 font-medium z-10 whitespace-nowrap">
+            <thead className="sticky top-0 bg-[#83c7ed] text-[#0f172a] border-b border-[#60acd6] text-[#113147] font-medium z-10 whitespace-nowrap">
               <tr>
-                <th className="w-10 px-3 py-2 text-center border-r border-zinc-200/60">
-                  <input type="checkbox" className="rounded border-zinc-300 text-emerald-600 cursor-pointer" />
+                <th className="w-10 px-3 py-2 text-center border-r border-[#6eb8e1]">
+                  <input type="checkbox" className="rounded border-[#cbd5e1] text-[#366db0] cursor-pointer" />
                 </th>
-                <th className="min-w-[240px] px-3.5 py-2 font-mono text-[11px] border-r border-zinc-200/60 uppercase tracking-wider text-zinc-600">
-                  product_name <span className="text-[10px] text-zinc-400 font-sans lowercase">string</span>
+                <th className="min-w-[240px] px-3.5 py-2 font-mono text-[11px] border-r border-[#6eb8e1] uppercase tracking-wider">
+                  product_name <span className="text-[10px] text-[#3b6680] font-sans lowercase font-normal">string</span>
                 </th>
-                <th className="w-36 px-3.5 py-2 font-mono text-[11px] border-r border-zinc-200/60 uppercase tracking-wider text-zinc-600">
-                  barcode_id <span className="text-[10px] text-zinc-400 font-sans lowercase">8-digit</span>
+                <th className="w-36 px-3.5 py-2 font-mono text-[11px] border-r border-[#6eb8e1] uppercase tracking-wider">
+                  barcode_id <span className="text-[10px] text-[#3b6680] font-sans lowercase font-normal">8-digit</span>
                 </th>
-                <th className="w-28 px-3.5 py-2 font-mono text-[11px] border-r border-zinc-200/60 uppercase tracking-wider text-zinc-600">
-                  short_code <span className="text-[10px] text-zinc-400 font-sans lowercase">text</span>
+                <th className="w-28 px-3.5 py-2 font-mono text-[11px] border-r border-[#6eb8e1] uppercase tracking-wider">
+                  short_code <span className="text-[10px] text-[#3b6680] font-sans lowercase font-normal">text</span>
                 </th>
 
                 {/* Dynamic Columns for Warehouses and Stores */}
                 {locations.map((loc) => (
                   <th
                     key={loc.id}
-                    className="min-w-[130px] px-3 py-2 font-mono text-[11px] border-r border-zinc-200/60 uppercase tracking-wider text-zinc-700 bg-zinc-100/50"
+                    className="min-w-[130px] px-3 py-2 font-mono text-[11px] border-r border-[#6eb8e1] uppercase tracking-wider"
                   >
                     <div className="flex items-center gap-1.5">
                       {loc.type === "warehouse" ? (
-                        <Warehouse className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
+                        <Warehouse className="h-3.5 w-3.5 text-[#312e81] shrink-0" />
                       ) : (
-                        <Store className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                        <Store className="h-3.5 w-3.5 text-[#b85418] shrink-0" />
                       )}
                       <span className="truncate" title={loc.name}>
                         {loc.name}
@@ -749,18 +749,18 @@ export default function InventoryStockView() {
                 ))}
 
                 {/* Total Stock Column */}
-                <th className="w-28 px-3.5 py-2 font-mono text-[11px] border-r border-zinc-200/60 uppercase tracking-wider text-zinc-900 bg-emerald-50/70">
-                  total_stock <span className="text-[10px] text-emerald-700 font-sans lowercase">units</span>
+                <th className="w-28 px-3.5 py-2 font-mono text-[11px] border-r border-[#6eb8e1] uppercase tracking-wider bg-[#cfe9e0] text-[#114228]">
+                  total_stock <span className="text-[10px] text-[#2a6b48] font-sans lowercase font-normal">units</span>
                 </th>
 
                 {/* Actions */}
-                <th className="w-24 px-3 py-2 font-mono text-[11px] text-right uppercase tracking-wider text-zinc-600">
+                <th className="w-24 px-3 py-2 font-mono text-[11px] text-right uppercase tracking-wider">
                   actions
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100 font-mono text-[11px] text-zinc-700">
-              {filteredProducts.map((p) => {
+            <tbody className="divide-y divide-[#dbe6f0] font-mono text-[11px] text-[#0f172a]">
+              {filteredProducts.map((p, idx) => {
                 const isExpanded = expandedProductIds.has(p.id);
                 const hasVariants = !!p.hasVariants && Array.isArray(p.variants) && p.variants.length > 0;
                 const pTotal = p.totalStock ?? 0;
@@ -768,19 +768,19 @@ export default function InventoryStockView() {
                 return (
                   <Fragment key={p.id}>
                     {/* Main Product Row */}
-                    <tr className={`transition-colors hover:bg-zinc-50/80 ${hasVariants ? "bg-zinc-50/30" : ""}`}>
-                      <td className="px-3 py-2 text-center border-r border-zinc-200/60">
-                        <input type="checkbox" className="rounded border-zinc-300 text-emerald-600 cursor-pointer" />
+                    <tr className={`transition-colors hover:bg-[#eef7fc] ${idx % 2 === 0 ? "bg-white" : "bg-[#f7fbfe]"}`}>
+                      <td className="px-3 py-2 text-center border-r border-[#dbe6f0]">
+                        <input type="checkbox" className="rounded border-[#cbd5e1] text-[#366db0] cursor-pointer" />
                       </td>
 
                       {/* Product Name */}
-                      <td className="px-3.5 py-2 border-r border-zinc-200/60 font-sans text-zinc-900">
+                      <td className="px-3.5 py-2 border-r border-[#dbe6f0] font-sans text-[#0f172a]">
                         <div className="flex items-center gap-2">
                           {hasVariants && (
                             <button
                               type="button"
                               onClick={() => toggleExpand(p.id)}
-                              className="p-1 rounded hover:bg-zinc-200/60 text-zinc-500 cursor-pointer"
+                              className="p-1 rounded hover:bg-[#eef7fc] text-[#456080] cursor-pointer"
                               title={isExpanded ? "Collapse variants" : "Expand variants"}
                             >
                               {isExpanded ? (
@@ -791,14 +791,14 @@ export default function InventoryStockView() {
                             </button>
                           )}
                           <div className="flex flex-col">
-                            <span className="font-semibold text-zinc-900">{p.title}</span>
+                            <span className="font-medium text-[#0f172a]">{p.title}</span>
                             <div className="flex items-center gap-1.5 mt-0.5 text-[10px] font-sans">
-                              <span className="inline-flex items-center gap-1 text-zinc-500">
+                              <span className="inline-flex items-center gap-1 text-[#4f6a8a]">
                                 <Tag className="h-2.5 w-2.5" />
                                 {p.categoryName || "General"}
                               </span>
                               {hasVariants && (
-                                <span className="rounded bg-indigo-50 text-indigo-700 border border-indigo-200/60 px-1.5 py-0.2 text-[9px] font-medium">
+                                <span className="rounded bg-[#e6e8fa] text-[#312e81] border border-[#c7cbe8] px-1.5 py-0.2 text-[9px] font-medium">
                                   {p.variants?.length} Variants
                                 </span>
                               )}
@@ -808,25 +808,25 @@ export default function InventoryStockView() {
                       </td>
 
                       {/* Barcode ID */}
-                      <td className="px-3.5 py-2 border-r border-zinc-200/60 font-mono text-zinc-900">
+                      <td className="px-3.5 py-2 border-r border-[#dbe6f0] font-mono text-[#0f172a]">
                         {p.barcode ? (
-                          <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold bg-emerald-50 border border-emerald-200/60 px-1.5 py-0.5 rounded tracking-wider">
+                          <span className="inline-flex items-center gap-1 text-[#0e6b4c] font-medium bg-[#ddf7ec] border border-[#99d8b5] px-1.5 py-0.5 rounded tracking-wider">
                             <BarcodeIcon className="h-2.5 w-2.5" />
                             <span>{p.barcode}</span>
                           </span>
                         ) : (
-                          <span className="text-zinc-400 italic">No barcode</span>
+                          <span className="text-[#8ea3bc] italic">No barcode</span>
                         )}
                       </td>
 
                       {/* Short Code */}
-                      <td className="px-3.5 py-2 border-r border-zinc-200/60 font-mono">
+                      <td className="px-3.5 py-2 border-r border-[#dbe6f0] font-mono">
                         {p.shortcode ? (
-                          <span className="rounded bg-zinc-100 px-1.5 py-0.5 border border-zinc-200 text-zinc-700 font-semibold">
+                          <span className="rounded bg-[#f0f4f8] px-1.5 py-0.5 border border-[#c5d4e4] text-[#334e6f] font-medium">
                             {p.shortcode}
                           </span>
                         ) : (
-                          <span className="text-zinc-400">—</span>
+                          <span className="text-[#8ea3bc]">—</span>
                         )}
                       </td>
 
@@ -841,9 +841,9 @@ export default function InventoryStockView() {
                           return (
                             <td
                               key={loc.id}
-                              className="px-3 py-2 border-r border-zinc-200/60 font-mono text-zinc-700 font-medium"
+                              className="px-3 py-2 border-r border-[#dbe6f0] font-mono text-[#334155] font-medium"
                             >
-                              <span className={totalLocVariantStock > 0 ? "text-zinc-900 font-semibold" : "text-zinc-400"}>
+                              <span className={totalLocVariantStock > 0 ? "text-[#0f172a] font-medium" : "text-[#8ea3bc]"}>
                                 {totalLocVariantStock}
                               </span>
                             </td>
@@ -855,7 +855,7 @@ export default function InventoryStockView() {
                         return (
                           <td
                             key={loc.id}
-                            className="px-3 py-2 border-r border-zinc-200/60 font-mono"
+                            className="px-3 py-2 border-r border-[#dbe6f0] font-mono"
                           >
                             <button
                               type="button"
@@ -863,23 +863,23 @@ export default function InventoryStockView() {
                                 setAdjustLocationId(loc.id);
                                 openAdjustModal(p);
                               }}
-                              className={`group inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded hover:bg-zinc-100 transition-colors cursor-pointer ${
-                                stockInLoc > 0 ? "text-zinc-900 font-semibold" : "text-zinc-400"
+                              className={`group inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded hover:bg-[#eef7fc] transition-colors cursor-pointer ${
+                                stockInLoc > 0 ? "text-[#0f172a] font-medium" : "text-[#8ea3bc]"
                               }`}
                               title={`Click to adjust stock at ${loc.name}`}
                             >
                               <span>{stockInLoc}</span>
-                              <Edit3 className="h-2.5 w-2.5 opacity-0 group-hover:opacity-100 text-zinc-400" />
+                              <Edit3 className="h-2.5 w-2.5 opacity-0 group-hover:opacity-100 text-[#366db0]" />
                             </button>
                           </td>
                         );
                       })}
 
                       {/* Total Stock */}
-                      <td className="px-3.5 py-2 border-r border-zinc-200/60 font-mono bg-emerald-50/30">
+                      <td className="px-3.5 py-2 border-r border-[#dbe6f0] font-mono bg-[#ddf7ec]">
                         <span
-                          className={`font-bold ${
-                            pTotal > 0 ? "text-emerald-700" : "text-rose-600"
+                          className={`font-medium ${
+                            pTotal > 0 ? "text-[#0e6b4c]" : "text-[#8b1e2b]"
                           }`}
                         >
                           {pTotal} units
@@ -891,7 +891,7 @@ export default function InventoryStockView() {
                         <button
                           type="button"
                           onClick={() => openAdjustModal(p)}
-                          className="inline-flex items-center gap-1 rounded border border-zinc-200 bg-white px-2 py-1 text-[10px] font-sans font-medium text-zinc-700 hover:bg-zinc-50 hover:text-emerald-700 transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded border border-[#cbd5e1] bg-[#f4f5f7] px-2 py-1 text-[10px] font-sans font-medium text-[#334155] hover:bg-[#eef7fc] hover:text-[#b85418] hover:border-[#cbd5e1] transition-colors cursor-pointer"
                           title="Adjust or add stock"
                         >
                           <Edit3 className="h-3 w-3" />
@@ -909,23 +909,23 @@ export default function InventoryStockView() {
                         return (
                           <tr
                             key={v.id}
-                            className="bg-zinc-50/60 border-t border-zinc-100 hover:bg-zinc-100/60 transition-colors"
+                            className="bg-[#f3f7fc] border-t border-[#dbe6f0] hover:bg-[#e6f0fb] transition-colors"
                           >
-                            <td className="px-3 py-1.5 text-center border-r border-zinc-200/60">
-                              <span className="text-zinc-300 text-[10px]">↳</span>
+                            <td className="px-3 py-1.5 text-center border-r border-[#dbe6f0]">
+                              <span className="text-[#7fa0c7] text-[10px]">↳</span>
                             </td>
 
                             {/* Variant Title */}
-                            <td className="px-3.5 py-1.5 pl-8 border-r border-zinc-200/60 font-sans">
+                            <td className="px-3.5 py-1.5 pl-8 border-r border-[#dbe6f0] font-sans">
                               <div className="flex items-center gap-1.5">
-                                <span className="font-medium text-zinc-800">{v.name}</span>
+                                <span className="font-medium text-[#334155]">{v.name}</span>
                                 {v.color && (
-                                  <span className="rounded bg-white border border-zinc-200 px-1 text-[9px] text-zinc-600">
+                                  <span className="rounded bg-white border border-[#c5d4e4] px-1 text-[9px] text-[#3a5472]">
                                     {v.color}
                                   </span>
                                 )}
                                 {v.size && (
-                                  <span className="rounded bg-white border border-zinc-200 px-1 text-[9px] text-zinc-600">
+                                  <span className="rounded bg-white border border-[#c5d4e4] px-1 text-[9px] text-[#3a5472]">
                                     {v.size}
                                   </span>
                                 )}
@@ -933,19 +933,19 @@ export default function InventoryStockView() {
                             </td>
 
                             {/* Variant Barcode */}
-                            <td className="px-3.5 py-1.5 border-r border-zinc-200/60 font-mono">
+                            <td className="px-3.5 py-1.5 border-r border-[#dbe6f0] font-mono">
                               {v.barcode ? (
-                                <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold bg-white border border-emerald-200/60 px-1 py-0.2 rounded text-[10px]">
+                                <span className="inline-flex items-center gap-1 text-[#0e6b4c] font-medium bg-[#ddf7ec] border border-[#99d8b5] px-1 py-0.2 rounded text-[10px]">
                                   <BarcodeIcon className="h-2 w-2" />
                                   <span>{v.barcode}</span>
                                 </span>
                               ) : (
-                                <span className="text-zinc-400">—</span>
+                                <span className="text-[#8ea3bc]">—</span>
                               )}
                             </td>
 
                             {/* Variant Shortcode */}
-                            <td className="px-3.5 py-1.5 border-r border-zinc-200/60 font-mono text-zinc-600">
+                            <td className="px-3.5 py-1.5 border-r border-[#dbe6f0] font-mono text-[#4f6a8a]">
                               {v.shortcode || "—"}
                             </td>
 
@@ -955,7 +955,7 @@ export default function InventoryStockView() {
                               return (
                                 <td
                                   key={loc.id}
-                                  className="px-3 py-1.5 border-r border-zinc-200/60 font-mono"
+                                  className="px-3 py-1.5 border-r border-[#dbe6f0] font-mono"
                                 >
                                   <button
                                     type="button"
@@ -964,20 +964,20 @@ export default function InventoryStockView() {
                                       openAdjustModal(p, v);
                                     }}
                                     className={`group inline-flex items-center gap-1 px-1 py-0.2 rounded hover:bg-white transition-colors cursor-pointer ${
-                                      vLocStock > 0 ? "text-zinc-900 font-medium" : "text-zinc-400"
+                                      vLocStock > 0 ? "text-[#0f172a] font-medium" : "text-[#8ea3bc]"
                                     }`}
                                     title={`Adjust ${v.name} stock at ${loc.name}`}
                                   >
                                     <span>{vLocStock}</span>
-                                    <Edit3 className="h-2 w-2 opacity-0 group-hover:opacity-100 text-zinc-400" />
+                                    <Edit3 className="h-2 w-2 opacity-0 group-hover:opacity-100 text-[#366db0]" />
                                   </button>
                                 </td>
                               );
                             })}
 
                             {/* Variant Total */}
-                            <td className="px-3.5 py-1.5 border-r border-zinc-200/60 font-mono font-bold text-zinc-900">
-                              <span className={vTotal > 0 ? "text-emerald-700" : "text-rose-600"}>
+                            <td className="px-3.5 py-1.5 border-r border-[#dbe6f0] font-mono font-medium bg-[#ddf7ec]">
+                              <span className={vTotal > 0 ? "text-[#0e6b4c]" : "text-[#8b1e2b]"}>
                                 {vTotal}
                               </span>
                             </td>
@@ -987,7 +987,7 @@ export default function InventoryStockView() {
                               <button
                                 type="button"
                                 onClick={() => openAdjustModal(p, v)}
-                                className="inline-flex items-center gap-1 rounded bg-white border border-zinc-200 px-1.5 py-0.5 text-[9px] font-sans text-zinc-600 hover:text-emerald-700 hover:border-emerald-300 transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1 rounded bg-white border border-[#cbd5e1] px-1.5 py-0.5 text-[9px] font-sans text-[#334155] hover:text-[#b85418] hover:bg-[#eef7fc] hover:border-[#cbd5e1] transition-colors cursor-pointer"
                               >
                                 <span>Adjust</span>
                               </button>
@@ -1005,42 +1005,42 @@ export default function InventoryStockView() {
       </div>
 
       {/* Pagination Footer */}
-      <div className="border-t border-zinc-200 px-4 py-2 bg-zinc-50 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 font-mono">
+      <div className="border-t border-[#cbd5e1] px-4 py-2 bg-[#f4f5f7] flex flex-wrap items-center justify-between gap-2 text-xs text-[#456080] font-mono">
         <div className="flex items-center gap-3">
           <span>{PAGE_SIZE} rows / page</span>
-          <span className="text-zinc-300">|</span>
-          <span className="text-emerald-700 font-semibold">{totalCount} total products registered</span>
-          <span className="text-zinc-300">|</span>
-          <span className="text-zinc-800 font-semibold">{locations.length} active locations</span>
+          <span className="text-[#b9cde2]">|</span>
+          <span className="text-[#0e6b4c] font-medium">{totalCount} total products registered</span>
+          <span className="text-[#b9cde2]">|</span>
+          <span className="text-[#0f172a] font-medium">{locations.length} active locations</span>
         </div>
 
-        <div className="flex items-center gap-2 font-sans text-xs text-zinc-600">
+        <div className="flex items-center gap-2 font-sans text-xs text-[#456080]">
           <span>Auto-synchronized with POS and Store Room</span>
         </div>
       </div>
 
       {/* QUICK STOCK ADJUST MODAL */}
       {adjustModalOpen && adjustingProduct && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-          <div className="w-full max-w-md rounded-xl bg-white shadow-2xl border border-zinc-200 overflow-hidden flex flex-col">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#14263b]/35 backdrop-blur-xs p-4 animate-in fade-in duration-150">
+          <div className="w-full max-w-md rounded-[3px] bg-white shadow-xl border border-[#cbd5e1] overflow-hidden flex flex-col">
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3.5 bg-zinc-50">
+            <div className="flex items-center justify-between border-b border-[#96410f] px-5 py-3.5 bg-[#b85418] text-white">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <div className="flex h-8 w-8 items-center justify-center rounded bg-[#d9f0e0] text-[#0e6b4c] border border-[#99d8b5]">
                   <PackageCheck className="h-4 w-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-zinc-900">
+                  <h3 className="text-sm font-medium text-white">
                     Adjust Inventory Stock
                   </h3>
-                  <p className="text-[11px] text-zinc-500 truncate max-w-[260px]">
+                  <p className="text-[11px] text-[#3f5e84] truncate max-w-[260px]">
                     {adjustingProduct.title} {adjustingVariant ? `(${adjustingVariant.name})` : ""}
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setAdjustModalOpen(false)}
-                className="rounded-md p-1 text-zinc-400 hover:bg-zinc-200/60 hover:text-zinc-700 cursor-pointer"
+                className="rounded p-1 text-white/85 hover:bg-white/15 hover:text-white cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1049,23 +1049,23 @@ export default function InventoryStockView() {
             {/* Form */}
             <form onSubmit={handleSaveStockAdjust} className="p-5 space-y-4 text-xs">
               {/* Product Info Summary */}
-              <div className="rounded-lg bg-zinc-50 border border-zinc-200 p-3 space-y-1.5 font-mono text-[11px]">
+              <div className="rounded bg-[#f4f5f7] border border-[#cbd5e1] p-3 space-y-1.5 font-mono text-[11px]">
                 <div className="flex justify-between">
-                  <span className="text-zinc-500 font-sans">Barcode ID:</span>
-                  <span className="font-semibold text-emerald-700">
+                  <span className="text-[#4f6a8a] font-sans">Barcode ID:</span>
+                  <span className="font-medium text-[#0e6b4c]">
                     {adjustingVariant?.barcode || adjustingProduct.barcode || "—"}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-zinc-500 font-sans">Short Code:</span>
-                  <span className="font-semibold text-zinc-800">
+                  <span className="text-[#4f6a8a] font-sans">Short Code:</span>
+                  <span className="font-medium text-[#0f172a]">
                     {adjustingVariant?.shortcode || adjustingProduct.shortcode || "—"}
                   </span>
                 </div>
                 {adjustingVariant && (
                   <div className="flex justify-between">
-                    <span className="text-zinc-500 font-sans">Variant:</span>
-                    <span className="font-semibold text-indigo-700">
+                    <span className="text-[#4f6a8a] font-sans">Variant:</span>
+                    <span className="font-medium text-[#312e81]">
                       {adjustingVariant.name}
                     </span>
                   </div>
@@ -1074,7 +1074,7 @@ export default function InventoryStockView() {
 
               {/* Location Select */}
               <div className="space-y-1">
-                <label className="block text-xs font-semibold text-zinc-700">
+                <label className="block text-xs font-medium text-[#991b1b]">
                   Target Location (Warehouse / Store)
                 </label>
                 <SearchableDropdown
@@ -1099,14 +1099,14 @@ export default function InventoryStockView() {
               </div>
 
               {/* Adjust Mode */}
-              <div className="flex rounded-lg border border-zinc-200 bg-zinc-50 p-1 gap-1">
+              <div className="flex rounded border border-[#cbd5e1] bg-[#f4f5f7] p-1 gap-1">
                 <button
                   type="button"
                   onClick={() => setAdjustMode("set")}
-                  className={`flex-1 rounded-md py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                  className={`flex-1 rounded py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                     adjustMode === "set"
-                      ? "bg-white text-zinc-900 shadow-2xs font-semibold"
-                      : "text-zinc-600 hover:text-zinc-900"
+                      ? "bg-[#15803d] text-white shadow-2xs font-medium"
+                      : "text-[#456080] hover:text-[#0f172a]"
                   }`}
                 >
                   Set Absolute Stock
@@ -1114,10 +1114,10 @@ export default function InventoryStockView() {
                 <button
                   type="button"
                   onClick={() => setAdjustMode("add")}
-                  className={`flex-1 rounded-md py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                  className={`flex-1 rounded py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                     adjustMode === "add"
-                      ? "bg-white text-zinc-900 shadow-2xs font-semibold"
-                      : "text-zinc-600 hover:text-zinc-900"
+                      ? "bg-[#15803d] text-white shadow-2xs font-medium"
+                      : "text-[#456080] hover:text-[#0f172a]"
                   }`}
                 >
                   + Add Inbound Stock
@@ -1126,7 +1126,7 @@ export default function InventoryStockView() {
 
               {/* Quantity Input */}
               <div className="space-y-1">
-                <label className="block text-xs font-semibold text-zinc-700">
+                <label className="block text-xs font-medium text-[#991b1b]">
                   {adjustMode === "set" ? "New Exact Stock Count" : "Quantity to Add to Current Stock"}
                 </label>
                 <div className="relative">
@@ -1136,28 +1136,28 @@ export default function InventoryStockView() {
                     required
                     value={adjustQtyInput}
                     onChange={(e) => setAdjustQtyInput(e.target.value)}
-                    className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-mono font-semibold text-zinc-900 focus:border-emerald-500 focus:outline-hidden"
+                    className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-2 text-sm font-mono font-medium text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                     placeholder="e.g. 50"
                   />
-                  <span className="absolute right-3 top-2.5 text-xs text-zinc-400 font-mono">
+                  <span className="absolute right-3 top-2.5 text-xs text-[#5c7899] font-mono">
                     units
                   </span>
                 </div>
               </div>
 
               {/* Footer Buttons */}
-              <div className="pt-2 flex items-center justify-end gap-2">
+              <div className="pt-2 flex items-center justify-end gap-2 border-t border-[#dbe6f0]">
                 <button
                   type="button"
                   onClick={() => setAdjustModalOpen(false)}
-                  className="rounded-lg border border-zinc-200 bg-white px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+                  className="rounded border border-[#cbd5e1] bg-[#f4f5f7] hover:bg-[#eef7fc] px-3.5 py-2 text-xs font-medium text-[#334155] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingAdjust}
-                  className="flex items-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0e633d] px-4 py-2 text-xs font-semibold text-white shadow-xs disabled:opacity-50 cursor-pointer"
+                  className="flex items-center gap-1.5 rounded border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-4 py-2 text-xs font-medium text-white shadow-xs disabled:opacity-50 cursor-pointer"
                 >
                   {savingAdjust ? (
                     <RefreshCw className="h-3.5 w-3.5 animate-spin" />

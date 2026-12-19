@@ -89,6 +89,7 @@ export interface ExchangeRecord {
   redeemedBillId?: string;
   redeemedBillNo?: string;
   redeemedAmount?: number;
+  cashRefundedToCustomer?: number;
   redeemedAt?: string;
   createdAt: string;
   timestamp: number;
@@ -680,4 +681,178 @@ export async function processSimpleReturnOrExchange(
   const docRef = await addDoc(collection(db, "returns"), payload);
   const saved: ReturnRecord = { ...(payload as unknown as ReturnRecord), id: docRef.id };
   return { recordId: docRef.id, refNo: returnNo, record: saved };
+}
+
+export interface PosReturnExchangeCartLineInput {
+  productId: string;
+  variantId?: string;
+  title: string;
+  barcode: string;
+  scannedBarcodes?: string[];
+  brand?: string;
+  size?: string;
+  color?: string;
+  design?: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+}
+
+export interface PosReturnOrExchangeBillInput {
+  mode: "return" | "exchange";
+  items: PosReturnExchangeCartLineInput[];
+  totalAmount: number;
+  reason: string;
+  notes?: string;
+  billDate?: Date;
+  customerId?: string;
+  customerCode?: string;
+  customerName?: string;
+  customerMobile?: string;
+}
+
+/**
+ * Processes a full multi-item POS Return Bill or Exchange Bill:
+ * 1) Restores returned quantities into product stock
+ * 2) Releases every scanned unique barcode back to Available in barcode_index & purchases
+ * 3) Saves the ReturnRecord or ExchangeRecord (status: "available") to Firestore
+ */
+export async function processPosReturnOrExchangeBill(
+  input: PosReturnOrExchangeBillInput
+): Promise<{
+  recordId: string;
+  refNo: string;
+  record: ReturnRecord | ExchangeRecord;
+  releasedBarcodes: string[];
+}> {
+  const storeLabel = getActiveStoreLabel();
+  const targetDate = input.billDate || new Date();
+  const nowIso = targetDate.toISOString();
+  const nowTs = targetDate.getTime();
+
+  const normalizedItems: ReturnExchangeLineItem[] = input.items.map((item, idx) => {
+    const qty = Math.max(1, Math.round(Number(item.quantity) || 1));
+    const unitPrice = Math.max(0, Number(item.unitPrice) || 0);
+    const lineTotal = Math.max(0, Number(item.lineTotal) || 0);
+    const allCodes =
+      Array.isArray(item.scannedBarcodes) && item.scannedBarcodes.length > 0
+        ? item.scannedBarcodes.map((c) => c.trim()).filter(Boolean)
+        : item.barcode?.trim()
+          ? [item.barcode.trim()]
+          : [];
+    return {
+      lineId: `re_${nowTs}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+      productId: item.productId || "",
+      ...(item.variantId ? { variantId: item.variantId } : {}),
+      title: item.title || "Item",
+      barcode: allCodes.join(", ") || item.barcode || "",
+      ...(item.brand ? { brand: item.brand } : {}),
+      ...(item.size ? { size: item.size } : {}),
+      ...(item.color ? { color: item.color } : {}),
+      ...(item.design ? { design: item.design } : {}),
+      quantity: qty,
+      purchasedQuantity: qty,
+      unitPrice,
+      lineTotal,
+    };
+  });
+
+  // 1. Restore product stock across all returned/exchanged items
+  const stockDeltas = computeStockDeltas([], normalizedItems);
+  if (stockDeltas.length > 0) {
+    await adjustItemsStock(stockDeltas, storeLabel);
+  }
+
+  // 2. Release every unique scanned barcode back to Available
+  const uniqueCodesToRelease = Array.from(
+    new Set(
+      input.items.flatMap((it) => {
+        const list = Array.isArray(it.scannedBarcodes) ? it.scannedBarcodes : [];
+        const single = it.barcode?.trim() ? [it.barcode.trim()] : [];
+        return [...list, ...single].map((c) => c.trim()).filter(Boolean);
+      })
+    )
+  );
+  const releasedBarcodes: string[] = [];
+  for (const code of uniqueCodesToRelease) {
+    const released = await releaseBarcodeFromUsedLedger(code);
+    if (released) releasedBarcodes.push(code);
+  }
+
+  const totalQty = normalizedItems.reduce((acc, it) => acc + it.quantity, 0);
+  const finalAmount = Math.max(
+    0,
+    Math.round(
+      (Number(input.totalAmount) ||
+        normalizedItems.reduce((acc, it) => acc + it.lineTotal, 0)) * 100
+    ) / 100
+  );
+  const firstProduct = normalizedItems[0];
+  const summaryProductName =
+    normalizedItems.length > 1
+      ? `${firstProduct?.title || "Item"} (+${normalizedItems.length - 1} more)`
+      : firstProduct?.title || "Item";
+
+  if (input.mode === "exchange") {
+    const seq = await allocateSingleDailyId("exchanges", targetDate);
+    const exchangeNo = `EXC-${seq}`;
+    const payload = sanitizeForFirestore({
+      exchangeNo,
+      billId: "",
+      billNo: "POS-EXCHANGE",
+      customerId: input.customerId || "",
+      customerCode: input.customerCode || "",
+      customerName: input.customerName?.trim() || "Walk-in Retail Buyer",
+      customerMobile: input.customerMobile?.trim() || "",
+      store: storeLabel,
+      hasBarcode: uniqueCodesToRelease.length > 0,
+      barcode: uniqueCodesToRelease.join(", "),
+      productId: firstProduct?.productId || "",
+      productName: summaryProductName,
+      items: normalizedItems,
+      totalQuantity: totalQty,
+      exchangeValue: finalAmount,
+      reason: input.reason.trim() || "POS Exchange",
+      notes: (input.notes || "").trim(),
+      stockRestored: true,
+      barcodeRestored: releasedBarcodes.length > 0,
+      status: "available" as const,
+      createdAt: nowIso,
+      timestamp: nowTs,
+      serverCreated: serverTimestamp(),
+    });
+    const docRef = await addDoc(collection(db, "exchanges"), payload);
+    const saved: ExchangeRecord = { ...(payload as unknown as ExchangeRecord), id: docRef.id };
+    return { recordId: docRef.id, refNo: exchangeNo, record: saved, releasedBarcodes };
+  }
+
+  const seq = await allocateSingleDailyId("returns", targetDate);
+  const returnNo = `RET-${seq}`;
+  const payload = sanitizeForFirestore({
+    returnNo,
+    billId: "",
+    billNo: "POS-RETURN",
+    customerId: input.customerId || "",
+    customerCode: input.customerCode || "",
+    customerName: input.customerName?.trim() || "Walk-in Retail Buyer",
+    customerMobile: input.customerMobile?.trim() || "",
+    store: storeLabel,
+    hasBarcode: uniqueCodesToRelease.length > 0,
+    barcode: uniqueCodesToRelease.join(", "),
+    productId: firstProduct?.productId || "",
+    productName: summaryProductName,
+    items: normalizedItems,
+    totalQuantity: totalQty,
+    totalAmount: finalAmount,
+    reason: input.reason.trim() || "POS Return",
+    notes: (input.notes || "").trim(),
+    stockRestored: true,
+    barcodeRestored: releasedBarcodes.length > 0,
+    createdAt: nowIso,
+    timestamp: nowTs,
+    serverCreated: serverTimestamp(),
+  });
+  const docRef = await addDoc(collection(db, "returns"), payload);
+  const saved: ReturnRecord = { ...(payload as unknown as ReturnRecord), id: docRef.id };
+  return { recordId: docRef.id, refNo: returnNo, record: saved, releasedBarcodes };
 }

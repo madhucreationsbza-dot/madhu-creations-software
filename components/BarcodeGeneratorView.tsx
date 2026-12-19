@@ -824,18 +824,18 @@ export default function BarcodeGeneratorView() {
     printDriverMode === "browser" ? "browser" : printerState.commandLanguage;
 
   return (
-    <div className="flex flex-col min-h-0 md:h-full bg-zinc-50/40 font-sans">
+    <div className="flex flex-col min-h-0 md:h-full bg-[#f3f5f8] text-[#0f172a] font-sans">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       {/* Page Header */}
-      <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 py-4">
+      <div className="border-b border-[#96410f] bg-[#b85418] text-white px-4 sm:px-6 py-2.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 border border-emerald-200 text-[#107548]">
+            <div className="flex h-9 w-9 items-center justify-center rounded-[3px] bg-white/85 border border-[#cbd5e1] text-[#b85418]">
               <Barcode className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="text-base font-bold text-zinc-900 tracking-tight">
+              <h1 className="text-base font-medium text-white tracking-tight">
                 Barcode Sticker Generator
               </h1>
             </div>
@@ -844,7 +844,7 @@ export default function BarcodeGeneratorView() {
           <div className="flex items-center gap-2">
             <Link
               href="/products"
-              className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 transition-colors cursor-pointer"
+              className="rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-medium text-[#0f172a] hover:bg-[#f1f5f9] transition-colors cursor-pointer"
             >
               Back to Products
             </Link>
@@ -852,7 +852,7 @@ export default function BarcodeGeneratorView() {
               type="button"
               disabled={!selectedItem || !activeBarcodeValue || printingUsb}
               onClick={() => void handlePrintStickers()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#107548] hover:bg-[#0d603a] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-1.5 rounded-[3px] border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-4 py-1.5 text-xs font-medium text-white shadow-xs transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
             >
               {printingUsb ? (
                 <RefreshCw className="h-3.5 w-3.5 animate-spin" />
@@ -872,27 +872,27 @@ export default function BarcodeGeneratorView() {
       </div>
 
       {/* Dedicated Barcode Sticker Printer Bar (Completely Separate from POS Bill Printer) */}
-      <div className="border-b border-zinc-200 bg-zinc-50/80 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div className="border-b border-[#cbd5e1] bg-[#f4f5f7] px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           {printerState.isConnected ? (
-            <div className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs">
+            <div className="inline-flex items-center gap-2 rounded-[3px] border border-[#99d8b5] bg-[#ddf7ec] px-3 py-1.5 text-xs">
               {printerState.method === "bluetooth" ? (
-                <Bluetooth className="h-3.5 w-3.5 text-[#107548]" />
+                <Bluetooth className="h-3.5 w-3.5 text-[#0e6b4c]" />
               ) : printerState.method === "webserial" ? (
-                <Terminal className="h-3.5 w-3.5 text-[#107548]" />
+                <Terminal className="h-3.5 w-3.5 text-[#0e6b4c]" />
               ) : (
-                <Usb className="h-3.5 w-3.5 text-[#107548]" />
+                <Usb className="h-3.5 w-3.5 text-[#0e6b4c]" />
               )}
-              <span className="font-semibold text-emerald-950">
+              <span className="font-medium text-[#0e6b4c]">
                 {printerState.deviceName}
               </span>
-              <span className="rounded-full bg-[#107548] px-2 py-0.2 text-[10px] font-semibold text-white">
+              <span className="rounded bg-[#15803d] px-2 py-0.2 text-[10px] font-medium text-white">
                 Barcode Printer Connected
               </span>
             </div>
           ) : (
-            <div className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs text-zinc-600">
-              <span className="h-2 w-2 rounded-full bg-amber-400" />
+            <div className="inline-flex items-center gap-2 rounded-[3px] border border-[#e7ce7e] bg-[#fcf3cf] px-3 py-1.5 text-xs text-[#78350f]">
+              <span className="h-2 w-2 rounded-full bg-[#b4832c]" />
               <span>Barcode Sticker Printer Not Connected (Independent from POS Bill Printer)</span>
             </div>
           )}
@@ -900,10 +900,10 @@ export default function BarcodeGeneratorView() {
           <button
             type="button"
             onClick={() => setIsPrinterModalOpen(true)}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-[3px] border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
               printerState.isConnected
-                ? "border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-700"
-                : "border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-[#107548]"
+                ? "border-[#cbd5e1] bg-white hover:bg-[#eef7fc] text-[#334155]"
+                : "border-[#cbd5e1] bg-[#eef7fc] hover:bg-[#eef7fc] text-[#b85418]"
             }`}
           >
             <Settings2 className="h-3.5 w-3.5" />
@@ -972,10 +972,10 @@ export default function BarcodeGeneratorView() {
               type="button"
               disabled={printingUsb}
               onClick={() => void handleTestUsbLabel()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700 cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-[3px] border border-[#c4b5eb] bg-[#e6e8fa] hover:bg-[#e1d7fa] px-3 py-1.5 text-xs font-medium text-[#422b7d] cursor-pointer disabled:opacity-50"
               title="Send 1 test sticker directly to Barcode Printer"
             >
-              <Printer className="h-3.5 w-3.5 text-[#107548]" />
+              <Printer className="h-3.5 w-3.5 text-[#422b7d]" />
               <span>Test 1 Sticker</span>
             </button>
           )}
@@ -994,18 +994,18 @@ export default function BarcodeGeneratorView() {
           {/* Left Panel: Search Product, Sticker Fields, Columns & Stickers Count */}
           <div className="lg:col-span-6 space-y-5">
             {/* Step 1: Search Product */}
-            <div className="rounded-xl border border-zinc-200 bg-white shadow-2xs overflow-hidden">
-              <div className="border-b border-zinc-100 bg-zinc-50/70 px-4 py-3 flex items-center justify-between">
+            <div className="rounded-[3px] border border-[#cbd5e1] bg-white shadow-xs overflow-hidden">
+              <div className="border-b border-[#cbd5e1] bg-[#83c7ed] text-[#0f172a] px-4 py-2.5 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#107548] text-[10px] font-bold text-white">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#15803d] text-[10px] font-medium text-white">
                     1
                   </span>
-                  <h2 className="text-xs font-bold text-zinc-900">
+                  <h2 className="text-xs font-medium text-[#0f172a]">
                     Search &amp; Select Product
                   </h2>
                 </div>
                 {hasSearched && (
-                  <span className="text-[11px] font-mono text-zinc-500">
+                  <span className="text-[11px] font-mono text-[#475569]">
                     {searchResults.length} match{searchResults.length === 1 ? "" : "es"}
                   </span>
                 )}
@@ -1014,7 +1014,7 @@ export default function BarcodeGeneratorView() {
               <div className="p-4 space-y-3">
                 <div className="flex gap-2">
                   <div className="relative flex-1">
-                    <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
+                    <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#5b7798]" />
                     <input
                       type="text"
                       value={searchQuery}
@@ -1026,7 +1026,7 @@ export default function BarcodeGeneratorView() {
                         }
                       }}
                       placeholder="Type product name, barcode ID, or short code..."
-                      className="w-full rounded-lg border border-zinc-200 bg-zinc-50/50 pl-8 pr-8 py-2 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-[#107548] focus:bg-white focus:outline-hidden"
+                      className="w-full rounded border border-[#cbd5e1] bg-white pl-8 pr-8 py-2 text-xs text-[#0f172a] placeholder:text-[#7c94b0] focus:border-[#0284c7] focus:outline-hidden"
                     />
                     {searchQuery && (
                       <button
@@ -1036,7 +1036,7 @@ export default function BarcodeGeneratorView() {
                           setHasSearched(false);
                           setSearchResults([]);
                         }}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 cursor-pointer"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#5b7798] hover:text-[#0f172a] cursor-pointer"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
@@ -1046,7 +1046,7 @@ export default function BarcodeGeneratorView() {
                     type="button"
                     disabled={!searchQuery.trim() || searching}
                     onClick={() => void executeSearch(searchQuery, true)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 px-3.5 py-2 text-xs font-semibold text-white transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed shrink-0"
+                    className="inline-flex items-center gap-1.5 rounded-[3px] border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-3.5 py-2 text-xs font-medium text-white transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed shrink-0"
                   >
                     {searching ? (
                       <RefreshCw className="h-3.5 w-3.5 animate-spin" />
@@ -1059,13 +1059,13 @@ export default function BarcodeGeneratorView() {
 
                 {/* Search Results (only shown after user searches) */}
                 {hasSearched && (
-                  <div className="max-h-52 overflow-y-auto rounded-lg border border-zinc-200 divide-y divide-zinc-100 bg-white">
+                  <div className="max-h-52 overflow-y-auto rounded border border-[#cbd5e1] divide-y divide-[#dbe6f0] bg-white">
                     {searching ? (
-                      <div className="py-5 text-center text-xs text-zinc-400">
+                      <div className="py-5 text-center text-xs text-[#475569]">
                         Searching products...
                       </div>
                     ) : searchResults.length === 0 ? (
-                      <div className="py-5 text-center text-xs text-zinc-400">
+                      <div className="py-5 text-center text-xs text-[#475569]">
                         No product found matching &ldquo;{searchQuery.trim()}&rdquo;
                       </div>
                     ) : (
@@ -1078,34 +1078,34 @@ export default function BarcodeGeneratorView() {
                             onClick={() => setSelectedItem(item)}
                             className={`w-full px-3 py-2 text-left transition-colors flex items-center justify-between gap-2 cursor-pointer ${
                               active
-                                ? "bg-emerald-50/90 text-zinc-900"
-                                : "hover:bg-zinc-50 text-zinc-700"
+                                ? "bg-[#ddf7ec] text-[#0f172a]"
+                                : "hover:bg-[#eef7fc] text-[#334155]"
                             }`}
                           >
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-1.5">
                                 <Package
                                   className={`h-3.5 w-3.5 shrink-0 ${
-                                    active ? "text-[#107548]" : "text-zinc-400"
+                                    active ? "text-[#0e6b4c]" : "text-[#5b7798]"
                                   }`}
                                 />
-                                <span className="text-xs font-semibold truncate">
+                                <span className="text-xs font-medium truncate">
                                   {item.productTitle}
                                 </span>
                                 {item.variantName && (
-                                  <span className="rounded bg-zinc-100 border border-zinc-200 px-1.5 py-0.2 text-[10px] font-medium text-zinc-600 shrink-0">
+                                  <span className="rounded bg-[#eef7fc] border border-[#cbd5e1] px-1.5 py-0.2 text-[10px] font-medium text-[#b85418] shrink-0">
                                     {item.variantName}
                                   </span>
                                 )}
                               </div>
-                              <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[10px] font-mono text-zinc-500">
+                              <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[10px] font-mono text-[#475569]">
                                 <span>BC: {item.barcode || "—"}</span>
                                 {item.shortcode && <span>• SC: {item.shortcode}</span>}
                                 <span>• ₹{item.salePrice.toFixed(2)}</span>
                               </div>
                             </div>
                             {active && (
-                              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#107548] text-white shrink-0">
+                              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#15803d] text-white shrink-0">
                                 <Check className="h-3 w-3" />
                               </span>
                             )}
@@ -1118,13 +1118,13 @@ export default function BarcodeGeneratorView() {
 
                 {/* Compact Selected Product Pill */}
                 {selectedItem && (
-                  <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-2 text-xs">
+                  <div className="flex items-center justify-between gap-2 rounded border border-[#99d8b5] bg-[#ddf7ec] px-3 py-2 text-xs">
                     <div className="min-w-0">
-                      <div className="font-bold text-zinc-900 truncate">
+                      <div className="font-medium text-[#0f172a] truncate">
                         {selectedItem.productTitle}
                         {selectedItem.variantName ? ` (${selectedItem.variantName})` : ""}
                       </div>
-                      <div className="text-[11px] font-mono text-zinc-600">
+                      <div className="text-[11px] font-mono text-[#0e6b4c]">
                         BC: {selectedItem.barcode || "N/A"}
                         {selectedItem.shortcode ? ` • SC: ${selectedItem.shortcode}` : ""} • ₹
                         {selectedItem.salePrice.toFixed(2)}
@@ -1134,7 +1134,7 @@ export default function BarcodeGeneratorView() {
                       type="button"
                       onClick={() => setSelectedItem(null)}
                       title="Clear selection"
-                      className="rounded p-1 text-zinc-500 hover:bg-white hover:text-zinc-800 cursor-pointer shrink-0"
+                      className="rounded p-1 text-[#475569] hover:bg-white hover:text-[#0f172a] cursor-pointer shrink-0"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -1144,12 +1144,12 @@ export default function BarcodeGeneratorView() {
             </div>
 
             {/* Step 2: Sticker Fields */}
-            <div className="rounded-xl border border-zinc-200 bg-white shadow-2xs overflow-hidden">
-              <div className="border-b border-zinc-100 bg-zinc-50/70 px-4 py-3 flex items-center gap-2">
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#107548] text-[10px] font-bold text-white">
+            <div className="rounded-[3px] border border-[#cbd5e1] bg-white shadow-xs overflow-hidden">
+              <div className="border-b border-[#cbd5e1] bg-[#83c7ed] text-[#0f172a] px-4 py-2.5 flex items-center gap-2">
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#15803d] text-[10px] font-medium text-white">
                   2
                 </span>
-                <h2 className="text-xs font-bold text-zinc-900">
+                <h2 className="text-xs font-medium text-[#0f172a]">
                   Sticker Options &amp; Barcode Format
                 </h2>
               </div>
@@ -1208,21 +1208,21 @@ export default function BarcodeGeneratorView() {
                   ].map((opt) => (
                     <label
                       key={opt.label}
-                      className={`flex items-start gap-2 rounded-lg border px-2.5 py-2 cursor-pointer transition-colors ${
+                      className={`flex items-start gap-2 rounded border px-2.5 py-2 cursor-pointer transition-colors ${
                         opt.checked
-                          ? "border-emerald-200 bg-emerald-50/40"
-                          : "border-zinc-200 bg-white hover:bg-zinc-50"
+                          ? "border-[#99d8b5] bg-[#ddf7ec]"
+                          : "border-[#cbd5e1] bg-[#f4f5f7] hover:bg-[#eef7fc]"
                       }`}
                     >
                       <input
                         type="checkbox"
                         checked={opt.checked}
                         onChange={opt.toggle}
-                        className="mt-0.5 h-3.5 w-3.5 rounded border-zinc-300 text-[#107548] focus:ring-emerald-500 cursor-pointer"
+                        className="mt-0.5 h-3.5 w-3.5 rounded border-[#9fb9d4] accent-[#2e6f52] cursor-pointer"
                       />
                       <div className="min-w-0">
-                        <div className="font-semibold text-zinc-800 truncate">{opt.label}</div>
-                        <div className="text-[10px] text-zinc-500 truncate">{opt.sub}</div>
+                        <div className="font-medium text-[#0f172a] truncate">{opt.label}</div>
+                        <div className="text-[10px] text-[#475569] truncate">{opt.sub}</div>
                       </div>
                     </label>
                   ))}
@@ -1230,7 +1230,7 @@ export default function BarcodeGeneratorView() {
 
                 <div className="grid grid-cols-2 gap-3 pt-1">
                   <div>
-                    <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                    <label className="block text-[11px] font-medium text-[#991b1b] mb-1">
                       Barcode Type
                     </label>
                     <SearchableDropdown
@@ -1245,7 +1245,7 @@ export default function BarcodeGeneratorView() {
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                    <label className="block text-[11px] font-medium text-[#991b1b] mb-1">
                       Bar Height (px)
                     </label>
                     <input
@@ -1258,7 +1258,7 @@ export default function BarcodeGeneratorView() {
                           Math.max(20, Math.min(80, parseInt(e.target.value, 10) || 40))
                         )
                       }
-                      className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono text-zinc-900 focus:border-[#107548] focus:outline-hidden"
+                      className="w-full rounded border border-[#cbd5e1] bg-white px-2.5 py-1.5 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                     />
                   </div>
                 </div>
@@ -1266,17 +1266,17 @@ export default function BarcodeGeneratorView() {
             </div>
 
             {/* Step 3: Columns & Number of Stickers (Auto Rows) */}
-            <div className="rounded-xl border border-zinc-200 bg-white shadow-2xs overflow-hidden">
-              <div className="border-b border-zinc-100 bg-zinc-50/70 px-4 py-3 flex items-center justify-between">
+            <div className="rounded-[3px] border border-[#cbd5e1] bg-white shadow-xs overflow-hidden">
+              <div className="border-b border-[#cbd5e1] bg-[#83c7ed] text-[#0f172a] px-4 py-2.5 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#107548] text-[10px] font-bold text-white">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#15803d] text-[10px] font-medium text-white">
                     3
                   </span>
-                  <h2 className="text-xs font-bold text-zinc-900">
+                  <h2 className="text-xs font-medium text-[#0f172a]">
                     Columns &amp; No. of Stickers
                   </h2>
                 </div>
-                <div className="flex items-center gap-1 text-[11px] font-mono text-[#107548] font-semibold">
+                <div className="flex items-center gap-1 rounded border border-[#cbd5e1] bg-white/85 px-2 py-0.5 text-[11px] font-mono text-[#b85418] font-medium">
                   <Columns3 className="h-3.5 w-3.5" />
                   <span>{autoRows} Auto Rows</span>
                 </div>
@@ -1285,7 +1285,7 @@ export default function BarcodeGeneratorView() {
               <div className="p-4 space-y-3 text-xs">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                    <label className="block text-[11px] font-medium text-[#991b1b] mb-1">
                       Number of Columns
                     </label>
                     <input
@@ -1296,12 +1296,12 @@ export default function BarcodeGeneratorView() {
                       onChange={(e) =>
                         setColumns(Math.max(1, Math.min(10, parseInt(e.target.value, 10) || 1)))
                       }
-                      className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-mono font-bold text-zinc-900 focus:border-[#107548] focus:outline-hidden"
+                      className="w-full rounded border border-[#cbd5e1] bg-white px-3 py-2 text-xs font-mono font-medium text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                    <label className="block text-[11px] font-medium text-[#991b1b] mb-1">
                       No. of Stickers (Copies)
                     </label>
                     <input
@@ -1314,14 +1314,14 @@ export default function BarcodeGeneratorView() {
                           Math.max(1, Math.min(1000, parseInt(e.target.value, 10) || 1))
                         )
                       }
-                      className="w-full rounded-lg border border-emerald-300 bg-emerald-50/30 px-3 py-2 text-xs font-mono font-bold text-[#107548] focus:border-[#107548] focus:outline-hidden"
+                      className="w-full rounded border border-[#99d8b5] bg-[#ddf7ec] px-3 py-2 text-xs font-mono font-medium text-[#0e6b4c] focus:border-[#0284c7] focus:outline-hidden"
                     />
                   </div>
                 </div>
 
                 {/* Quick Sticker Count Chips */}
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-[10px] font-semibold text-zinc-500 uppercase">
+                  <span className="text-[10px] font-medium text-[#475569] uppercase">
                     Quick Count:
                   </span>
                   {[1, 5, 10, 20, 40, 80].map((n) => (
@@ -1329,10 +1329,10 @@ export default function BarcodeGeneratorView() {
                       key={n}
                       type="button"
                       onClick={() => setCopiesCount(n)}
-                      className={`rounded-md border px-2 py-0.5 text-[11px] font-mono font-semibold transition-colors cursor-pointer ${
+                      className={`rounded border px-2 py-0.5 text-[11px] font-mono font-medium transition-colors cursor-pointer ${
                         safeCopies === n
-                          ? "border-[#107548] bg-[#107548] text-white"
-                          : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
+                          ? "border-[#14532d] bg-[#15803d] text-white"
+                          : "border-[#cbd5e1] bg-[#f4f5f7] text-[#334155] hover:bg-[#eef7fc]"
                       }`}
                     >
                       {n}
@@ -1342,7 +1342,7 @@ export default function BarcodeGeneratorView() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                   <div className="sm:col-span-2">
-                    <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                    <label className="block text-[11px] font-medium text-[#991b1b] mb-1">
                       Paper / Label Size
                     </label>
                     <SearchableDropdown
@@ -1358,7 +1358,7 @@ export default function BarcodeGeneratorView() {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                    <label className="block text-[11px] font-medium text-[#991b1b] mb-1">
                       Gap (mm)
                     </label>
                     <input
@@ -1375,7 +1375,7 @@ export default function BarcodeGeneratorView() {
                         setGapMm(val);
                         setBarcodeLabelDimensions({ gapMm: val });
                       }}
-                      className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono text-zinc-900 focus:border-[#107548] focus:outline-hidden"
+                      className="w-full rounded border border-[#cbd5e1] bg-white px-2.5 py-1.5 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                     />
                   </div>
                 </div>
@@ -1383,7 +1383,7 @@ export default function BarcodeGeneratorView() {
                 {/* Single Sticker Dimensions in mm (used for USB TSPL / ZPL / CPCL / ESC-POS printing) */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                    <label className="block text-[11px] font-medium text-[#991b1b] mb-1">
                       Sticker Width (mm)
                     </label>
                     <input
@@ -1400,11 +1400,11 @@ export default function BarcodeGeneratorView() {
                         setStickerWidthMm(val);
                         setBarcodeLabelDimensions({ stickerWidthMm: val });
                       }}
-                      className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono text-zinc-900 focus:border-[#107548] focus:outline-hidden"
+                      className="w-full rounded border border-[#cbd5e1] bg-white px-2.5 py-1.5 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                    <label className="block text-[11px] font-medium text-[#991b1b] mb-1">
                       Sticker Height (mm)
                     </label>
                     <input
@@ -1421,17 +1421,17 @@ export default function BarcodeGeneratorView() {
                         setStickerHeightMm(val);
                         setBarcodeLabelDimensions({ stickerHeightMm: val });
                       }}
-                      className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono text-zinc-900 focus:border-[#107548] focus:outline-hidden"
+                      className="w-full rounded border border-[#cbd5e1] bg-white px-2.5 py-1.5 text-xs font-mono text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                     />
                   </div>
                 </div>
 
-                <label className="flex items-center gap-2 text-xs text-zinc-700 cursor-pointer pt-1">
+                <label className="flex items-center gap-2 text-xs text-[#991b1b] cursor-pointer pt-1">
                   <input
                     type="checkbox"
                     checked={showCutBorder}
                     onChange={() => setShowCutBorder((v) => !v)}
-                    className="h-3.5 w-3.5 rounded border-zinc-300 text-[#107548] focus:ring-emerald-500 cursor-pointer"
+                    className="h-3.5 w-3.5 rounded border-[#9fb9d4] accent-[#2e6f52] cursor-pointer"
                   />
                   <span>Show dashed cut guide borders around stickers</span>
                 </label>
@@ -1440,7 +1440,7 @@ export default function BarcodeGeneratorView() {
                   type="button"
                   disabled={!selectedItem || !activeBarcodeValue || printingUsb}
                   onClick={() => void handlePrintStickers()}
-                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#107548] hover:bg-[#0d603a] py-2.5 text-xs font-bold text-white shadow-xs transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                  className="w-full flex items-center justify-center gap-2 rounded-[3px] border border-[#14532d] bg-[#15803d] hover:bg-[#166534] py-2.5 text-xs font-medium text-white shadow-xs transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                 >
                   {printingUsb ? (
                     <RefreshCw className="h-4 w-4 animate-spin" />
@@ -1461,99 +1461,101 @@ export default function BarcodeGeneratorView() {
 
           {/* Right Panel: Single Sticker Preview Only */}
           <div className="lg:col-span-6">
-            <div className="rounded-xl border border-zinc-200 bg-white shadow-2xs p-5 sticky top-6">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-zinc-100">
+            <div className="rounded-[3px] border border-[#cbd5e1] bg-white shadow-xs overflow-hidden sticky top-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 border-b border-[#cbd5e1] bg-[#83c7ed] text-[#0f172a]">
                 <div>
-                  <h3 className="text-xs font-bold text-zinc-900">Single Sticker Preview</h3>
-                  <p className="text-[11px] text-zinc-500">
+                  <h3 className="text-xs font-medium text-[#0f172a]">Single Sticker Preview</h3>
+                  <p className="text-[11px] text-[#475569]">
                     Vector {symbology.toUpperCase()} preview • Prints {safeCopies} sticker
                     {safeCopies > 1 ? "s" : ""} across {safeCols} column{safeCols > 1 ? "s" : ""} (
                     {autoRows} auto row{autoRows > 1 ? "s" : ""})
                   </p>
                 </div>
-                <span className="rounded-md bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-mono font-semibold text-[#107548]">
+                <span className="rounded bg-white/85 border border-[#cbd5e1] px-2.5 py-1 text-[11px] font-mono font-medium text-[#b85418]">
                   {safeCols} × {autoRows}
                 </span>
               </div>
 
-              {selectedItem && activeBarcodeValue ? (
-                <div className="flex flex-col items-center justify-center py-8 px-4 bg-zinc-50/70 rounded-xl border border-zinc-200/70">
-                  <div
-                    className={`w-72 rounded-lg bg-white px-5 py-4 flex flex-col items-center justify-center text-center shadow-sm ${
-                      showCutBorder
-                        ? "border border-dashed border-zinc-300"
-                        : "border border-zinc-200"
-                    }`}
-                  >
-                    {showBusinessName && (
-                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#107548] truncate max-w-full">
-                        {businessName || "Madhu Creations"}
-                      </div>
-                    )}
-                    {showProductName && selectedItem.productTitle && (
-                      <div className="text-xs font-bold text-zinc-900 truncate max-w-full mt-0.5">
-                        {selectedItem.productTitle}
-                      </div>
-                    )}
-                    {showVariant && selectedItem.variantName && (
-                      <div className="text-[11px] font-semibold text-zinc-500 truncate max-w-full">
-                        {selectedItem.variantName}
-                      </div>
-                    )}
-                    {showCategory && selectedItem.categoryName && (
-                      <div className="text-[10px] text-zinc-400 truncate max-w-full">
-                        {selectedItem.categoryName}
-                      </div>
-                    )}
+              <div className="p-5">
+                {selectedItem && activeBarcodeValue ? (
+                  <div className="flex flex-col items-center justify-center py-8 px-4 bg-[#f4f5f7] rounded-[3px] border border-[#cbd5e1]">
+                    <div
+                      className={`w-72 rounded-[3px] bg-white px-5 py-4 flex flex-col items-center justify-center text-center shadow-sm ${
+                        showCutBorder
+                          ? "border border-dashed border-zinc-400"
+                          : "border border-zinc-300"
+                      }`}
+                    >
+                      {showBusinessName && (
+                        <div className="text-[11px] font-medium uppercase tracking-wider text-zinc-900 truncate max-w-full">
+                          {businessName || "Madhu Creations"}
+                        </div>
+                      )}
+                      {showProductName && selectedItem.productTitle && (
+                        <div className="text-xs font-medium text-zinc-900 truncate max-w-full mt-0.5">
+                          {selectedItem.productTitle}
+                        </div>
+                      )}
+                      {showVariant && selectedItem.variantName && (
+                        <div className="text-[11px] font-medium text-zinc-700 truncate max-w-full">
+                          {selectedItem.variantName}
+                        </div>
+                      )}
+                      {showCategory && selectedItem.categoryName && (
+                        <div className="text-[10px] text-zinc-600 truncate max-w-full">
+                          {selectedItem.categoryName}
+                        </div>
+                      )}
 
-                    <div className="w-full my-2 px-1">
-                      <BarcodeVectorPreview
-                        value={activeBarcodeValue}
-                        symbology={symbology}
-                        height={barcodeHeightPx}
-                      />
+                      <div className="w-full my-2 px-1">
+                        <BarcodeVectorPreview
+                          value={activeBarcodeValue}
+                          symbology={symbology}
+                          height={barcodeHeightPx}
+                        />
+                      </div>
+
+                      {showBarcodeDigits && (
+                        <div className="text-xs font-mono font-medium tracking-[0.14em] text-zinc-900">
+                          {activeBarcodeValue}
+                        </div>
+                      )}
+
+                      {(showShortCode || showSalePrice || showMrpLine) && (
+                        <div className="mt-1.5 flex flex-wrap items-center justify-center gap-2 text-xs">
+                          {showShortCode && selectedItem.shortcode && (
+                            <span className="font-mono text-[11px] font-medium text-zinc-700">
+                              SC: {selectedItem.shortcode}
+                            </span>
+                          )}
+                          {showMrpLine && (
+                            <span className="font-mono text-[11px] line-through text-zinc-500">
+                              MRP ₹{mrpPriceNum.toFixed(2)}
+                            </span>
+                          )}
+                          {showSalePrice && (
+                            <span className="font-mono font-medium text-zinc-900">
+                              ₹{salePriceNum.toFixed(2)}
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
-
-                    {showBarcodeDigits && (
-                      <div className="text-xs font-mono font-bold tracking-[0.14em] text-zinc-900">
-                        {activeBarcodeValue}
-                      </div>
-                    )}
-
-                    {(showShortCode || showSalePrice || showMrpLine) && (
-                      <div className="mt-1.5 flex flex-wrap items-center justify-center gap-2 text-xs">
-                        {showShortCode && selectedItem.shortcode && (
-                          <span className="font-mono text-[11px] font-semibold text-zinc-500">
-                            SC: {selectedItem.shortcode}
-                          </span>
-                        )}
-                        {showMrpLine && (
-                          <span className="font-mono text-[11px] line-through text-zinc-400">
-                            MRP ₹{mrpPriceNum.toFixed(2)}
-                          </span>
-                        )}
-                        {showSalePrice && (
-                          <span className="font-mono font-extrabold text-zinc-900">
-                            ₹{salePriceNum.toFixed(2)}
-                          </span>
-                        )}
-                      </div>
-                    )}
                   </div>
-                </div>
-              ) : (
-                <div className="flex flex-col items-center justify-center py-14 px-6 bg-zinc-50/70 rounded-xl border border-dashed border-zinc-200 text-center">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white border border-zinc-200 text-zinc-400 mb-3 shadow-2xs">
-                    <Barcode className="h-5 w-5" />
+                ) : (
+                  <div className="flex flex-col items-center justify-center py-14 px-6 bg-[#f4f5f7] rounded-[3px] border border-dashed border-[#cbd5e1] text-center">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-[3px] bg-[#eef7fc] border border-[#cbd5e1] text-[#b85418] mb-3 shadow-2xs">
+                      <Barcode className="h-5 w-5" />
+                    </div>
+                    <div className="text-xs font-medium text-[#0f172a]">
+                      No Product Selected
+                    </div>
+                    <p className="text-[11px] text-[#4c6988] mt-1 max-w-xs">
+                      Search by product name, barcode ID, or short code on the left and select a product to preview its sticker.
+                    </p>
                   </div>
-                  <div className="text-xs font-semibold text-zinc-800">
-                    No Product Selected
-                  </div>
-                  <p className="text-[11px] text-zinc-500 mt-1 max-w-xs">
-                    Search by product name, barcode ID, or short code on the left and select a product to preview its sticker.
-                  </p>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           </div>
         </div>

@@ -51,7 +51,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
-  const isPublicPage = pathname === "/login";
+  const isPublicPage =
+    pathname === "/login" || Boolean(pathname?.startsWith("/clinetinvoices"));
 
   const refreshSession = useCallback(async (): Promise<AuthUser | null> => {
     try {

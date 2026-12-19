@@ -1,4 +1,5 @@
 import { SettledBill, formatCleanNumber } from "./salesTypes";
+import { computeBillDiscountSummary as getBillDiscountSummary } from "./invoiceSummary";
 import {
   formatBusinessAddressLine,
   getStoreSettings,
@@ -27,38 +28,9 @@ function fmtBillPrice(amount: number): string {
   return formatCleanNumber(amount);
 }
 
-function getBillDiscountSummary(bill: SettledBill) {
-  let grossSubtotal = 0;
-  let itemDiscountTotal = 0;
-
-  for (const item of bill.items || []) {
-    const qty = Math.max(1, Number(item.quantity) || 1);
-    const saleUnit = Number(item.price) || 0;
-    const listUnit =
-      typeof item.listPrice === "number" && item.listPrice > saleUnit
-        ? item.listPrice
-        : saleUnit;
-    const perUnitMrpDisc = Math.max(0, listUnit - saleUnit);
-    const lineItemDisc =
-      perUnitMrpDisc * qty + (Number(item.discount) || 0);
-    grossSubtotal += listUnit * qty;
-    itemDiscountTotal += lineItemDisc;
-  }
-
-  const customerDiscount = Number(bill.customerDiscountAmount) || 0;
-  const couponDiscount =
-    typeof bill.couponDiscountAmount === "number"
-      ? bill.couponDiscountAmount
-      : Math.max(0, (Number(bill.discountAmount) || 0) - customerDiscount);
-  const totalDiscount = itemDiscountTotal + customerDiscount + couponDiscount;
-
-  return {
-    grossSubtotal: Math.round((bill.grossSubtotal || grossSubtotal) * 100) / 100,
-    itemDiscountTotal: Math.round(itemDiscountTotal * 100) / 100,
-    customerDiscount: Math.round(customerDiscount * 100) / 100,
-    couponDiscount: Math.round(couponDiscount * 100) / 100,
-    totalDiscount: Math.round(totalDiscount * 100) / 100,
-  };
+function fmtSignedRupees(amount: number): string {
+  const n = Number(amount) || 0;
+  return n < 0 ? `-₹${formatCleanNumber(Math.abs(n))}` : `₹${formatCleanNumber(n)}`;
 }
 
 interface ThermalLogoAssets {
@@ -197,16 +169,25 @@ async function loadThermalLogoAssets(
   }
 }
 
-export async function printThermalReceipt(bill: SettledBill): Promise<void> {
+export async function printThermalReceipt(
+  bill: SettledBill,
+  existingWindow: Window | null = null
+): Promise<void> {
   const hardwareConnected = isHardwarePrinterConnected();
   // Open browser print popup synchronously before awaits so browsers never block the user gesture
-  const preOpenedWindow = !hardwareConnected
-    ? window.open("", "_blank", "width=420,height=650")
-    : null;
+  const preOpenedWindow = existingWindow
+    ? existingWindow
+    : !hardwareConnected
+      ? window.open("", "_blank", "width=420,height=650")
+      : null;
 
   if (!hardwareConnected && !preOpenedWindow) {
     alert("Please allow popups to print receipt");
     return;
+  }
+
+  if (hardwareConnected && existingWindow && !existingWindow.closed) {
+    existingWindow.close();
   }
 
   if (preOpenedWindow) {
@@ -293,11 +274,13 @@ export async function printThermalReceipt(bill: SettledBill): Promise<void> {
           : item.price;
       const lineDisc =
         Math.max(0, listUnit - item.price) * qty + (Number(item.discount) || 0);
+      const lineAddDisc = Math.max(0, Number(item.additionalDiscount) || 0);
       const staffPrefix = item.employeeId ? `[${escapeHtml(item.employeeId)}] ` : "";
 
       const metaParts: string[] = [];
       metaParts.push(`MRP: ₹${fmtBillPrice(listUnit)}`);
       metaParts.push(`Disc: -₹${fmtBillPrice(lineDisc)}`);
+      if (lineAddDisc > 0) metaParts.push(`Add.Dis: -₹${fmtBillPrice(lineAddDisc)}`);
       if (thermal.showItemBarcode && item.barcode) metaParts.push(`BC: ${escapeHtml(item.barcode)}`);
 
       return `
@@ -407,6 +390,14 @@ export async function printThermalReceipt(bill: SettledBill): Promise<void> {
 
         <div class="dashed-line"></div>
 
+        ${
+          bill.billType === "return" || bill.billType === "exchange"
+            ? `<div class="text-center bold" style="font-size: 12px; letter-spacing: 0.6px; margin-bottom: 4px; padding: 2px 0; border-bottom: 1px dashed #94a3b8;">
+                ${bill.billType === "exchange" ? "EXCHANGE CREDIT BILL" : "RETURN BILL"}
+              </div>`
+            : ""
+        }
+
         <div style="display: flex; justify-content: space-between; font-size: 10px;">
           <span><strong>Bill No:</strong> ${escapeHtml(bill.billNo)}</span>
           <span><strong>Date:</strong> ${new Date(bill.timestamp || Date.now()).toLocaleDateString("en-IN")}</span>
@@ -460,6 +451,10 @@ export async function printThermalReceipt(bill: SettledBill): Promise<void> {
             <td class="text-right">${billSummary.itemDiscountTotal > 0 ? `-₹${fmtBillPrice(billSummary.itemDiscountTotal)}` : "₹0"}</td>
           </tr>
           <tr style="color: #15803d;">
+            <td>Additional Discount:</td>
+            <td class="text-right">${billSummary.additionalDiscount > 0 ? `-₹${fmtBillPrice(billSummary.additionalDiscount)}` : "₹0"}</td>
+          </tr>
+          <tr style="color: #15803d;">
             <td>Customer Discount:</td>
             <td class="text-right">${billSummary.customerDiscount > 0 ? `-₹${fmtBillPrice(billSummary.customerDiscount)}` : "₹0"}</td>
           </tr>
@@ -485,13 +480,27 @@ export async function printThermalReceipt(bill: SettledBill): Promise<void> {
 
         <div class="double-line"></div>
 
-        <div style="display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; font-weight: 800;">
-          <span>NET PAYABLE:</span>
-          <span>₹${fmtBillPrice(bill.totalAmount)}</span>
+        <div style="display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; font-weight: 800; ${bill.totalAmount < 0 ? "color: #991b1b;" : ""}">
+          <span>${bill.billType === "exchange" ? "EXCHANGE VALUE:" : bill.billType === "return" ? "RETURN TOTAL:" : bill.totalAmount < 0 ? "REFUND TO CUSTOMER:" : "NET PAYABLE:"}</span>
+          <span>${fmtSignedRupees(bill.totalAmount)}</span>
         </div>
-        <div class="text-center" style="font-size: 9.5px; color: #475569; margin-top: 2px;">
-          (Inclusive of all taxes)
-        </div>
+        ${
+          bill.billType === "exchange"
+            ? `<div class="text-center" style="font-size: 9.5px; color: #1d4ed8; font-weight: 600; margin-top: 2px;">
+                Redeemable on next bill via Customer Mobile${bill.customer?.mobile ? `: ${escapeHtml(bill.customer.mobile)}` : ""}
+              </div>`
+            : bill.billType === "return"
+              ? `<div class="text-center" style="font-size: 9.5px; color: #475569; margin-top: 2px;">
+                  ${bill.reason ? `Reason: ${escapeHtml(bill.reason)}` : "(Stock & Barcode Restored)"}
+                </div>`
+              : bill.totalAmount < 0
+                ? `<div class="text-center" style="font-size: 9.5px; color: #991b1b; font-weight: 600; margin-top: 2px;">
+                    Refund Paid to Customer: ₹${fmtBillPrice(Math.abs(bill.totalAmount))}
+                  </div>`
+                : `<div class="text-center" style="font-size: 9.5px; color: #475569; margin-top: 2px;">
+                    (Inclusive of all taxes)
+                  </div>`
+        }
 
         ${
           thermal.showPaymentMode
@@ -576,7 +585,9 @@ export function printA4Invoice(bill: SettledBill) {
           ? item.listPrice
           : item.price;
       const lineDisc =
-        Math.max(0, listUnit - item.price) * qty + (Number(item.discount) || 0);
+        Math.max(0, listUnit - item.price) * qty +
+        (Number(item.discount) || 0) +
+        (Number(item.additionalDiscount) || 0);
       const staffPrefix = item.employeeId ? `[${escapeHtml(item.employeeId)}] ` : "";
 
       const detailParts: string[] = [];
@@ -822,6 +833,10 @@ export function printA4Invoice(bill: SettledBill) {
                 <span style="font-weight: 600;">${a4Summary.itemDiscountTotal > 0 ? `-₹${fmtBillPrice(a4Summary.itemDiscountTotal)}` : "₹0"}</span>
               </div>
               <div style="display: flex; justify-content: space-between; padding: 4px 0; color: #15803d;">
+                <span>Additional Discount:</span>
+                <span style="font-weight: 600;">${a4Summary.additionalDiscount > 0 ? `-₹${fmtBillPrice(a4Summary.additionalDiscount)}` : "₹0"}</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; padding: 4px 0; color: #15803d;">
                 <span>Customer Discount:</span>
                 <span style="font-weight: 600;">${a4Summary.customerDiscount > 0 ? `-₹${fmtBillPrice(a4Summary.customerDiscount)}` : "₹0"}</span>
               </div>
@@ -843,12 +858,12 @@ export function printA4Invoice(bill: SettledBill) {
               `
                   : ""
               }
-              <div style="border-top: 2px solid #cbd5e1; margin-top: 6px; padding-top: 6px; display: flex; justify-content: space-between; font-size: 16px; font-weight: 800; color: #059669;">
-                <span>Net Payable:</span>
-                <span>₹${fmtBillPrice(bill.totalAmount)}</span>
+              <div style="border-top: 2px solid #cbd5e1; margin-top: 6px; padding-top: 6px; display: flex; justify-content: space-between; font-size: 16px; font-weight: 800; color: ${bill.totalAmount < 0 ? "#991b1b" : "#059669"};">
+                <span>${bill.totalAmount < 0 ? "Refund to Customer:" : "Net Payable:"}</span>
+                <span>${fmtSignedRupees(bill.totalAmount)}</span>
               </div>
-              <div style="text-align: right; font-size: 10px; color: #64748b; margin-top: 2px;">
-                (Inclusive of all taxes)
+              <div style="text-align: right; font-size: 10px; color: ${bill.totalAmount < 0 ? "#991b1b" : "#64748b"}; margin-top: 2px;">
+                ${bill.totalAmount < 0 ? `(Cash Refunded: ₹${fmtBillPrice(Math.abs(bill.totalAmount))})` : "(Inclusive of all taxes)"}
               </div>
               <div style="border-top: 1px dashed #cbd5e1; margin-top: 6px; padding-top: 6px; display: flex; justify-content: space-between; font-size: 11px;">
                 <span style="color: #64748b;">Payment Mode:</span>
