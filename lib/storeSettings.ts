@@ -14,6 +14,7 @@ import {
   formatBusinessAddressLine,
   mergeStoreSettings,
   type InvoiceSettings,
+  type PosSettings,
   type ProfileSettings,
   type StoreSettings,
   type ThermalSettings,
@@ -25,6 +26,7 @@ export {
   type AutoCutterAction,
   type InvoiceSettings,
   type PaperWidth,
+  type PosSettings,
   type ProfileSettings,
   type StoreSettings,
   type ThermalSettings,
@@ -142,5 +144,15 @@ export async function saveInvoiceSettings(invoice: InvoiceSettings): Promise<Sto
   return persistSettings({
     ...cachedSettings,
     invoice: { ...invoice },
+  });
+}
+
+export async function savePosSettings(pos: PosSettings): Promise<StoreSettings> {
+  return persistSettings({
+    ...cachedSettings,
+    pos: {
+      staffMaxDiscountPercent: pos.staffMaxDiscountPercent,
+      staffMaxDiscountAmount: pos.staffMaxDiscountAmount,
+    },
   });
 }

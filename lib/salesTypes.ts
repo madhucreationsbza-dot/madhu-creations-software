@@ -21,6 +21,7 @@ export interface PosCartItem {
   discountRupees?: number;
   discountable?: boolean;
   additionalDiscount?: number;
+  manualAdditionalDiscount?: boolean;
   categoryName?: string;
   price: number;
   quantity: number;
