@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { 
   collection, 
   getDocs, 
@@ -88,7 +89,8 @@ import {
   Phone,
   ShieldCheck,
   Volume2,
-  FolderOpen
+  FolderOpen,
+  Keyboard
 } from "lucide-react";
 
 function getTodayLocalIso(): string {
@@ -288,6 +290,7 @@ function applyAdditionalDiscount(
 }
 
 export default function PosBillingView() {
+  const router = useRouter();
   const { isAdmin, canEdit } = useAuth();
   const isEditable = canEdit("/pos");
   // Master data states
@@ -334,22 +337,51 @@ export default function PosBillingView() {
   const [lastCameraScan, setLastCameraScan] = useState<string>("");
   const [productSearchQuery, setProductSearchQuery] = useState<string>("");
   const [showProductDropdown, setShowProductDropdown] = useState<boolean>(false);
+  const [productHighlightIdx, setProductHighlightIdx] = useState<number>(0);
+  const [customerHighlightIdx, setCustomerHighlightIdx] = useState<number>(0);
+  const [selectedCartRowIndex, setSelectedCartRowIndex] = useState<number>(0);
+  const [showShortcutsModal, setShowShortcutsModal] = useState<boolean>(false);
   const barcodeInputRef = useRef<HTMLInputElement>(null);
   const productSearchInputRef = useRef<HTMLInputElement>(null);
   const customerSearchInputRef = useRef<HTMLInputElement>(null);
+  const billDateInputRef = useRef<HTMLInputElement>(null);
+  const phoneInputRef = useRef<HTMLInputElement>(null);
+  const paymentModeSelectRef = useRef<HTMLSelectElement>(null);
+  const reasonSelectRef = useRef<HTMLSelectElement>(null);
+  const additionalDiscountInputRef = useRef<HTMLInputElement>(null);
+  const amountReceivedInputRef = useRef<HTMLInputElement>(null);
+  const billNotesRef = useRef<HTMLTextAreaElement>(null);
   const pendingAmountQtyRef = useRef<HTMLInputElement>(null);
   const shortcutHandlersRef = useRef<{
     handleSettle: () => void;
     handleDraft: () => void;
     handleOpenExchange: () => void;
+    handleApplyFirstExchange: () => void;
     handleClear: () => void;
     handlePaymentMode: (nextMode: "cash" | "upi" | "card" | "split") => void;
+    handleToggleReturnExchangeBar: () => void;
+    handleSetReturnMode: (nextType: "return" | "exchange") => void;
+    handleFocusReasonDropdown: () => void;
+    handleAddDiscModeAndFocus: (mode: "percent" | "rupees") => void;
+    handleAutoFillSplitDiff: () => void;
+    handleRowStaffOpen: () => void;
+    handleRowQtyDelta: (delta: number) => void;
+    handleRowDelete: () => void;
   }>({
     handleSettle: () => {},
     handleDraft: () => {},
     handleOpenExchange: () => {},
+    handleApplyFirstExchange: () => {},
     handleClear: () => {},
     handlePaymentMode: () => {},
+    handleToggleReturnExchangeBar: () => {},
+    handleSetReturnMode: () => {},
+    handleFocusReasonDropdown: () => {},
+    handleAddDiscModeAndFocus: () => {},
+    handleAutoFillSplitDiff: () => {},
+    handleRowStaffOpen: () => {},
+    handleRowQtyDelta: () => {},
+    handleRowDelete: () => {},
   });
   const purchasesCacheRef = useRef<PurchaseEntryRecord[]>([]);
   const barcodeMapRef = useRef<Map<string, Partial<PurchaseEntryRecord>>>(new Map());
@@ -2570,6 +2602,11 @@ export default function PosBillingView() {
       handleOpenExchange: () => {
         void handleOpenExchangeModal();
       },
+      handleApplyFirstExchange: () => {
+        if (customerAvailableExchanges.length > 0 && !appliedExchange) {
+          handleSelectExchange(customerAvailableExchanges[0]);
+        }
+      },
       handleClear: () => {
         if (cartItems.length > 0 && isEditable) {
           if (confirm("Are you sure you want to clear current billing items?")) {
@@ -2590,10 +2627,73 @@ export default function PosBillingView() {
       handlePaymentMode: (nextMode) => {
         selectPaymentMode(nextMode);
       },
+      handleToggleReturnExchangeBar: () => {
+        if (isEditable) {
+          toggleReturnExchangeBar();
+        }
+      },
+      handleSetReturnMode: (nextType) => {
+        if (!isEditable) return;
+        setShowReturnExchangeBar(true);
+        handleSelectReturnOrExchangeEntryType(nextType);
+      },
+      handleFocusReasonDropdown: () => {
+        if (!isEditable) return;
+        if (!showReturnExchangeBar) {
+          setShowReturnExchangeBar(true);
+        }
+        requestAnimationFrame(() => {
+          reasonSelectRef.current?.focus();
+        });
+      },
+      handleAddDiscModeAndFocus: (mode) => {
+        if (!isEditable) return;
+        handleAdditionalDiscountModeSwitch(mode);
+        requestAnimationFrame(() => {
+          additionalDiscountInputRef.current?.focus();
+          additionalDiscountInputRef.current?.select();
+        });
+      },
+      handleAutoFillSplitDiff: () => {
+        if (paymentMethod !== "split") return;
+        const allocated =
+          (splitPayment.cash || 0) + (splitPayment.upi || 0) + (splitPayment.card || 0);
+        const remaining = finalTotal - allocated;
+        if (remaining !== 0) {
+          setSplitPayment({
+            ...splitPayment,
+            cash: (splitPayment.cash || 0) + remaining,
+          });
+        }
+      },
+      handleRowStaffOpen: () => {
+        if (cartItems.length === 0) return;
+        const missingRow = saleCartItems.find((it) => !it.employeeDocId);
+        const fallbackRow =
+          cartItems[Math.min(selectedCartRowIndex, cartItems.length - 1)] || cartItems[0];
+        const target = missingRow || fallbackRow;
+        if (!target) return;
+        const btn = document.getElementById(`pos-row-staff-trigger-${target.id}`);
+        btn?.click();
+      },
+      handleRowQtyDelta: (delta) => {
+        if (cartItems.length === 0 || !isEditable) return;
+        const idx = Math.max(0, Math.min(selectedCartRowIndex, cartItems.length - 1));
+        const target = cartItems[idx];
+        if (!target) return;
+        handleUpdateQuantity(target.id, target.quantity + delta);
+      },
+      handleRowDelete: () => {
+        if (cartItems.length === 0 || !isEditable) return;
+        const idx = Math.max(0, Math.min(selectedCartRowIndex, cartItems.length - 1));
+        const target = cartItems[idx];
+        if (!target) return;
+        handleRemoveItem(target.id);
+      },
     };
   });
 
-  // POS global keyboard shortcuts for every action button (avoids Sidebar Alt+ shortcuts & browser F5/F11)
+  // POS global keyboard shortcuts for every action button, dropdown & input (avoids Sidebar Alt+ shortcuts & browser F5/F11)
   useEffect(() => {
     const onPosKeyDown = (e: KeyboardEvent) => {
       const hasOpenModal =
@@ -2601,21 +2701,31 @@ export default function PosBillingView() {
         showCouponModal ||
         showExchangeModal ||
         showDraftsDrawer ||
+        showShortcutsModal ||
         Boolean(pendingAmountProduct) ||
         Boolean(pendingApplyAllEmployee) ||
         Boolean(otpModalTargetDate);
 
       if (e.key === "Escape") {
-        if (otpModalTargetDate) setOtpModalTargetDate(null);
+        if (showShortcutsModal) setShowShortcutsModal(false);
+        else if (otpModalTargetDate) setOtpModalTargetDate(null);
         else if (showExchangeModal) setShowExchangeModal(false);
         else if (showCouponModal) setShowCouponModal(false);
         else if (showDraftsDrawer) setShowDraftsDrawer(false);
         else if (pendingAmountProduct) setPendingAmountProduct(null);
+        else if (showCustomerDropdown) setShowCustomerDropdown(false);
+        else if (showProductDropdown) setShowProductDropdown(false);
+        else if (showReturnExchangeBar) setShowReturnExchangeBar(false);
         return;
       }
 
       if (hasOpenModal) return;
 
+      if (e.key === "F1") {
+        e.preventDefault();
+        setShowShortcutsModal((prev) => !prev);
+        return;
+      }
       if (e.key === "F2") {
         e.preventDefault();
         barcodeInputRef.current?.focus();
@@ -2624,6 +2734,8 @@ export default function PosBillingView() {
       }
       if (e.key === "F3") {
         e.preventDefault();
+        setProductHighlightIdx(0);
+        setShowProductDropdown(true);
         productSearchInputRef.current?.focus();
         productSearchInputRef.current?.select();
         return;
@@ -2637,6 +2749,7 @@ export default function PosBillingView() {
             setSelectedCustomer(null);
             setCustomerPhoneInput("");
           }
+          setCustomerHighlightIdx(0);
           setShowCustomerDropdown(true);
           requestAnimationFrame(() => {
             customerSearchInputRef.current?.focus();
@@ -2645,22 +2758,40 @@ export default function PosBillingView() {
         }
         return;
       }
+      if (e.key === "F5" && e.shiftKey) {
+        e.preventDefault();
+        shortcutHandlersRef.current.handleAutoFillSplitDiff();
+        return;
+      }
       if (e.key === "F6") {
         e.preventDefault();
-        const staffBtn = document.getElementById("pos-default-staff-trigger");
-        if (staffBtn) {
-          staffBtn.click();
+        if (e.shiftKey) {
+          shortcutHandlersRef.current.handleRowStaffOpen();
+        } else {
+          const staffBtn = document.getElementById("pos-default-staff-trigger");
+          if (staffBtn) {
+            staffBtn.click();
+          }
         }
         return;
       }
       if (e.key === "F7") {
         e.preventDefault();
-        setShowCouponModal(true);
+        if (e.shiftKey) {
+          additionalDiscountInputRef.current?.focus();
+          additionalDiscountInputRef.current?.select();
+        } else {
+          setShowCouponModal(true);
+        }
         return;
       }
       if (e.key === "F8") {
         e.preventDefault();
-        shortcutHandlersRef.current.handleOpenExchange();
+        if (e.shiftKey) {
+          shortcutHandlersRef.current.handleApplyFirstExchange();
+        } else {
+          shortcutHandlersRef.current.handleOpenExchange();
+        }
         return;
       }
       if (e.key === "F9") {
@@ -2670,13 +2801,38 @@ export default function PosBillingView() {
       }
       if (e.key === "F10") {
         e.preventDefault();
-        setShowDraftsDrawer(true);
+        if (e.shiftKey) {
+          router.push("/sales");
+        } else {
+          setShowDraftsDrawer(true);
+        }
         return;
       }
       if (e.key === "F12" || (e.shiftKey && e.key === "Enter") || (e.ctrlKey && e.key === "Enter")) {
         e.preventDefault();
         shortcutHandlersRef.current.handleSettle();
         return;
+      }
+
+      if (e.shiftKey && e.key === "Delete") {
+        e.preventDefault();
+        shortcutHandlersRef.current.handleRowDelete();
+        return;
+      }
+
+      if (e.ctrlKey && !e.altKey && !e.metaKey) {
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          setSelectedCartRowIndex((prev) =>
+            cartItems.length === 0 ? 0 : Math.min(prev + 1, cartItems.length - 1)
+          );
+          return;
+        }
+        if (e.key === "ArrowUp") {
+          e.preventDefault();
+          setSelectedCartRowIndex((prev) => Math.max(prev - 1, 0));
+          return;
+        }
       }
 
       if (e.altKey && !e.ctrlKey && !e.metaKey) {
@@ -2693,6 +2849,61 @@ export default function PosBillingView() {
         } else if (k === "4") {
           e.preventDefault();
           shortcutHandlersRef.current.handlePaymentMode("split");
+        } else if (k === "5") {
+          e.preventDefault();
+          paymentModeSelectRef.current?.focus();
+        } else if (k === "6") {
+          e.preventDefault();
+          shortcutHandlersRef.current.handleSetReturnMode("return");
+        } else if (k === "7") {
+          e.preventDefault();
+          shortcutHandlersRef.current.handleSetReturnMode("exchange");
+        } else if (k === "8") {
+          e.preventDefault();
+          shortcutHandlersRef.current.handleFocusReasonDropdown();
+        } else if (k === "9") {
+          e.preventDefault();
+          shortcutHandlersRef.current.handleAddDiscModeAndFocus("percent");
+        } else if (k === "0") {
+          e.preventDefault();
+          shortcutHandlersRef.current.handleAddDiscModeAndFocus("rupees");
+        } else if (k === "y") {
+          e.preventDefault();
+          const dateEl = billDateInputRef.current;
+          if (dateEl) {
+            dateEl.focus();
+            try {
+              (dateEl as HTMLInputElement & { showPicker?: () => void }).showPicker?.();
+            } catch {
+              // Browser doesn't support programmatic showPicker
+            }
+          }
+        } else if (k === "n") {
+          e.preventDefault();
+          if (selectedCustomer) {
+            setSelectedCustomer(null);
+            setCustomerPhoneInput("");
+          }
+          requestAnimationFrame(() => {
+            phoneInputRef.current?.focus();
+            phoneInputRef.current?.select();
+          });
+        } else if (k === "z") {
+          e.preventDefault();
+          shortcutHandlersRef.current.handleToggleReturnExchangeBar();
+        } else if (k === "j") {
+          e.preventDefault();
+          amountReceivedInputRef.current?.focus();
+          amountReceivedInputRef.current?.select();
+        } else if (k === "/") {
+          e.preventDefault();
+          billNotesRef.current?.focus();
+        } else if (e.key === "=" || e.key === "+") {
+          e.preventDefault();
+          shortcutHandlersRef.current.handleRowQtyDelta(1);
+        } else if (e.key === "-" || e.key === "_") {
+          e.preventDefault();
+          shortcutHandlersRef.current.handleRowQtyDelta(-1);
         } else if (k === "q") {
           e.preventDefault();
           if (isEditable) {
@@ -2717,7 +2928,13 @@ export default function PosBillingView() {
     showCouponModal,
     showDraftsDrawer,
     showExchangeModal,
+    showShortcutsModal,
+    showCustomerDropdown,
+    showProductDropdown,
+    showReturnExchangeBar,
     selectedCustomer,
+    cartItems.length,
+    router,
   ]);
 
   const isNonTodayDate = billDate !== getTodayLocalIso();
@@ -2788,6 +3005,19 @@ export default function PosBillingView() {
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setShowShortcutsModal(true)}
+            className="inline-flex items-center gap-1.5 rounded-[3px] border border-[#cbd5e1] bg-white px-2.5 py-1 text-[11px] font-medium text-[#0f172a] hover:bg-[#f1f5f9] cursor-pointer transition-colors"
+            title="View All POS Keyboard Shortcuts (F1)"
+          >
+            <Keyboard className="h-3.5 w-3.5 text-[#b85418]" />
+            <span className="hidden sm:inline">Shortcuts</span>
+            <kbd className="rounded-[3px] bg-[#f3f5f8] border border-[#cbd5e1] px-1 text-[9px] font-mono text-[#334155]">
+              F1
+            </kbd>
+          </button>
+
           {isEditable && (
             <button
               type="button"
@@ -2815,6 +3045,7 @@ export default function PosBillingView() {
             type="button"
             onClick={() => setShowDraftsDrawer(true)}
             className="inline-flex items-center gap-1.5 rounded-[3px] border border-[#cbd5e1] bg-white px-2.5 py-1 text-[11px] font-medium text-[#0f172a] hover:bg-[#f1f5f9] cursor-pointer transition-colors"
+            title="Open Parked Drafts (F10)"
           >
             <FolderOpen className="h-3.5 w-3.5 text-[#b85418]" />
             <span>Drafts</span>
@@ -2831,9 +3062,13 @@ export default function PosBillingView() {
           <Link
             href="/sales"
             className="inline-flex items-center gap-1.5 rounded-[3px] border border-[#cbd5e1] bg-white px-2.5 py-1 text-[11px] font-medium text-[#0f172a] hover:bg-[#f1f5f9] cursor-pointer transition-colors"
+            title="Open Sales Ledger (Shift+F10)"
           >
             <FileText className="h-3.5 w-3.5 text-[#b85418]" />
             <span>Sales Ledger</span>
+            <kbd className="hidden md:inline rounded-[3px] bg-[#f3f5f8] border border-[#cbd5e1] px-1 text-[9px] font-mono text-[#334155]">
+              ⇧F10
+            </kbd>
           </Link>
         </div>
       </div>
@@ -2872,6 +3107,9 @@ export default function PosBillingView() {
                 <span className="inline-flex items-center gap-1">
                   <span className="text-[10px]">&#9656;</span>
                   <span>Date</span>
+                  <kbd className="rounded-[2px] border border-[#cbd5e1] bg-[#f4f5f7] px-1 text-[8.5px] font-mono text-[#475569]">
+                    Alt+Y
+                  </kbd>
                 </span>
                 <span>:</span>
               </label>
@@ -2884,6 +3122,7 @@ export default function PosBillingView() {
               >
                 <Calendar className="h-3.5 w-3.5 text-[#b85418] shrink-0" />
                 <input
+                  ref={billDateInputRef}
                   type="date"
                   value={billDate}
                   onChange={(e) => void handleBillDateChange(e.target.value)}
@@ -2891,8 +3130,8 @@ export default function PosBillingView() {
                   className="flex-1 min-w-0 bg-transparent font-mono text-xs font-medium focus:outline-hidden cursor-pointer"
                   title={
                     isAdmin
-                      ? "Super Admin: select any billing date without OTP"
-                      : "Staff: changing away from today's date requires Admin Email OTP"
+                      ? "Super Admin: select any billing date without OTP [Alt+Y]"
+                      : "Staff: changing away from today's date requires Admin Email OTP [Alt+Y]"
                   }
                 />
                 {isAdmin ? (
@@ -2983,15 +3222,33 @@ export default function PosBillingView() {
                       value={customerSearchQuery}
                       onChange={(e) => {
                         setCustomerSearchQuery(e.target.value);
+                        setCustomerHighlightIdx(0);
                         setShowCustomerDropdown(true);
                       }}
-                      onFocus={() => setShowCustomerDropdown(true)}
+                      onFocus={() => {
+                        setCustomerHighlightIdx(0);
+                        setShowCustomerDropdown(true);
+                      }}
                       onKeyDown={(e) => {
-                        if (e.key === "Enter" && filteredCustomers.length > 0) {
+                        if (e.key === "ArrowDown") {
                           e.preventDefault();
-                          const first = filteredCustomers[0];
-                          setSelectedCustomer(first);
-                          setCustomerPhoneInput(first.mobile || "");
+                          setShowCustomerDropdown(true);
+                          setCustomerHighlightIdx((prev) =>
+                            filteredCustomers.length === 0
+                              ? 0
+                              : Math.min(prev + 1, filteredCustomers.length - 1)
+                          );
+                        } else if (e.key === "ArrowUp") {
+                          e.preventDefault();
+                          setCustomerHighlightIdx((prev) => Math.max(prev - 1, 0));
+                        } else if (e.key === "Enter" && filteredCustomers.length > 0) {
+                          e.preventDefault();
+                          const picked =
+                            filteredCustomers[
+                              Math.min(customerHighlightIdx, filteredCustomers.length - 1)
+                            ] || filteredCustomers[0];
+                          setSelectedCustomer(picked);
+                          setCustomerPhoneInput(picked.mobile || "");
                           setCustomerSearchQuery("");
                           setShowCustomerDropdown(false);
                         } else if (e.key === "Escape") {
@@ -3036,9 +3293,10 @@ export default function PosBillingView() {
                   onClick={() => setShowAddCustomerModal(true)}
                   disabled={!isEditable}
                   title="Add New Customer [Shift+F4]"
-                  className="h-7 w-7 shrink-0 rounded-[3px] border border-[#99d8b5] bg-[#eefcf3] hover:bg-[#ddf7ec] text-[#157444] flex items-center justify-center disabled:opacity-40 cursor-pointer"
+                  className="h-7 px-1.5 shrink-0 rounded-[3px] border border-[#99d8b5] bg-[#eefcf3] hover:bg-[#ddf7ec] text-[#157444] flex items-center gap-0.5 disabled:opacity-40 cursor-pointer"
                 >
-                  <Plus className="h-4 w-4 stroke-[2]" />
+                  <Plus className="h-3.5 w-3.5 stroke-[2]" />
+                  <kbd className="hidden sm:inline text-[8.5px] font-mono text-[#0e6b4c]">⇧F4</kbd>
                 </button>
 
                 {/* Customer Search Dropdown */}
@@ -3046,17 +3304,20 @@ export default function PosBillingView() {
                   <div className="absolute left-0 right-0 top-8 z-50 rounded-[3px] border border-[#cbd5e1] bg-white shadow-lg max-h-56 overflow-y-auto divide-y divide-[#e2e8f0]">
                     {filteredCustomers.length > 0 ? (
                       <>
-                        {filteredCustomers.map((c) => (
+                        {filteredCustomers.map((c, cIdx) => (
                           <button
                             key={c.id}
                             type="button"
+                            onMouseEnter={() => setCustomerHighlightIdx(cIdx)}
                             onClick={() => {
                               setSelectedCustomer(c);
                               setCustomerPhoneInput(c.mobile || "");
                               setCustomerSearchQuery("");
                               setShowCustomerDropdown(false);
                             }}
-                            className="w-full text-left px-2.5 py-2 hover:bg-[#eef7fc] transition-colors flex items-center justify-between gap-2 cursor-pointer"
+                            className={`w-full text-left px-2.5 py-2 transition-colors flex items-center justify-between gap-2 cursor-pointer ${
+                              cIdx === customerHighlightIdx ? "bg-[#eef7fc]" : "hover:bg-[#eef7fc]"
+                            }`}
                           >
                             <div className="min-w-0">
                               <div className="text-xs font-medium text-[#0f172a] truncate">
@@ -3109,7 +3370,12 @@ export default function PosBillingView() {
             {/* Column 2 Row 2: Phone */}
             <div className="flex items-center gap-2">
               <label className="w-20 xl:w-24 shrink-0 font-medium text-[#991b1b] flex items-center justify-between">
-                <span>Phone</span>
+                <span className="inline-flex items-center gap-1">
+                  <span>Phone</span>
+                  <kbd className="rounded-[2px] border border-[#cbd5e1] bg-[#f4f5f7] px-1 text-[8.5px] font-mono text-[#475569]">
+                    Alt+N
+                  </kbd>
+                </span>
                 <span>:</span>
               </label>
               <div className="flex flex-1 items-center h-7 rounded-[3px] border border-[#cbd5e1] bg-[#f8fafc] px-2 min-w-0">
@@ -3120,13 +3386,15 @@ export default function PosBillingView() {
                   </span>
                 ) : (
                   <input
+                    ref={phoneInputRef}
                     type="tel"
-                    placeholder="Enter mobile or search..."
+                    placeholder="Enter mobile or search... [Alt+N]"
                     value={customerPhoneInput}
                     onChange={(e) => {
                       const val = e.target.value;
                       setCustomerPhoneInput(val);
                       setCustomerSearchQuery(val);
+                      setCustomerHighlightIdx(0);
                       setShowCustomerDropdown(Boolean(val.trim()));
                     }}
                     className="w-full bg-transparent font-mono text-xs text-[#0f172a] placeholder:text-[#64748b] focus:outline-hidden"
@@ -3138,14 +3406,21 @@ export default function PosBillingView() {
             {/* Column 3 Row 2: Payment Mode Select */}
             <div className="flex items-center gap-2">
               <label className="w-24 shrink-0 font-medium text-[#991b1b] flex items-center justify-between">
-                <span>Payment Mode</span>
+                <span className="inline-flex items-center gap-1">
+                  <span>Payment</span>
+                  <kbd className="rounded-[2px] border border-[#cbd5e1] bg-[#f4f5f7] px-1 text-[8.5px] font-mono text-[#475569]">
+                    Alt+5
+                  </kbd>
+                </span>
                 <span>:</span>
               </label>
               <select
+                ref={paymentModeSelectRef}
                 value={paymentMethod}
                 onChange={(e) =>
                   selectPaymentMode(e.target.value as "cash" | "upi" | "card" | "split")
                 }
+                title="Focus Payment Dropdown [Alt+5] or Alt+1..4 directly"
                 className="flex-1 h-7 rounded-[3px] border border-[#cbd5e1] bg-white px-2 text-xs font-medium text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden cursor-pointer"
               >
                 <option value="cash">Cash (Alt+1)</option>
@@ -3288,13 +3563,32 @@ export default function PosBillingView() {
                   value={productSearchQuery}
                   onChange={(e) => {
                     setProductSearchQuery(e.target.value);
+                    setProductHighlightIdx(0);
                     setShowProductDropdown(true);
                   }}
-                  onFocus={() => setShowProductDropdown(true)}
+                  onFocus={() => {
+                    setProductHighlightIdx(0);
+                    setShowProductDropdown(true);
+                  }}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" && filteredProducts.length > 0) {
+                    if (e.key === "ArrowDown") {
                       e.preventDefault();
-                      openAmountPromptForProduct(filteredProducts[0]);
+                      setShowProductDropdown(true);
+                      setProductHighlightIdx((prev) =>
+                        filteredProducts.length === 0
+                          ? 0
+                          : Math.min(prev + 1, filteredProducts.length - 1)
+                      );
+                    } else if (e.key === "ArrowUp") {
+                      e.preventDefault();
+                      setProductHighlightIdx((prev) => Math.max(prev - 1, 0));
+                    } else if (e.key === "Enter" && filteredProducts.length > 0) {
+                      e.preventDefault();
+                      const picked =
+                        filteredProducts[
+                          Math.min(productHighlightIdx, filteredProducts.length - 1)
+                        ] || filteredProducts[0];
+                      openAmountPromptForProduct(picked);
                     } else if (e.key === "Escape") {
                       setShowProductDropdown(false);
                     }
@@ -3307,11 +3601,14 @@ export default function PosBillingView() {
 
                 {showProductDropdown && filteredProducts.length > 0 && (
                   <div className="absolute left-0 right-0 top-9 z-50 rounded-[3px] border border-[#cbd5e1] bg-white shadow-lg max-h-60 overflow-y-auto divide-y divide-[#e2e8f0]">
-                    {filteredProducts.map((p) => (
+                    {filteredProducts.map((p, pIdx) => (
                       <div
                         key={p.id}
+                        onMouseEnter={() => setProductHighlightIdx(pIdx)}
                         onClick={() => openAmountPromptForProduct(p)}
-                        className="p-2.5 hover:bg-[#eef7fc] cursor-pointer transition-colors flex items-center justify-between"
+                        className={`p-2.5 cursor-pointer transition-colors flex items-center justify-between ${
+                          pIdx === productHighlightIdx ? "bg-[#eef7fc]" : "hover:bg-[#eef7fc]"
+                        }`}
                       >
                         <div className="min-w-0 pr-2">
                           <div className="text-xs font-medium text-[#0f172a] truncate">
@@ -3353,10 +3650,19 @@ export default function PosBillingView() {
                     ? "border-[#7f1d1d] bg-[#991b1b] text-white hover:bg-[#7f1d1d]"
                     : "border-[#c97a7e] bg-[#fdf2f2] text-[#8b1e2b] hover:bg-[#f6dfe1]"
                 }`}
-                title="Scan or pick custom items to deduct as Return / Exchange"
+                title="Scan or pick custom items to deduct as Return / Exchange [Alt+Z]"
               >
                 <ArrowLeftRight className="h-3.5 w-3.5" />
                 <span>{showReturnExchangeBar ? "Back to Sale Scan" : "Add Return / Exchange"}</span>
+                <kbd
+                  className={`rounded-[2px] border px-1 text-[8.5px] font-mono ${
+                    showReturnExchangeBar
+                      ? "border-[#e2b4b4]/40 bg-black/20 text-white"
+                      : "border-[#e2b4b4] bg-white text-[#8b1e2b]"
+                  }`}
+                >
+                  Alt+Z
+                </kbd>
               </button>
             </div>
 
@@ -3373,6 +3679,7 @@ export default function PosBillingView() {
                           ? "border-[#c97a7e] bg-[#f6dfe1] text-[#8b1e2b]"
                           : "border-[#cbd5e1] bg-[#f8fafc] text-[#334155] hover:bg-[#fdf2f2]"
                       }`}
+                      title="Select Return Mode [Alt+6]"
                     >
                       <input
                         type="radio"
@@ -3382,6 +3689,9 @@ export default function PosBillingView() {
                         className="h-3 w-3 accent-[#8b1e2b] cursor-pointer"
                       />
                       <span>Return (-)</span>
+                      <kbd className="rounded-[2px] border border-[#e2b4b4] bg-white px-1 text-[8.5px] font-mono text-[#8b1e2b]">
+                        Alt+6
+                      </kbd>
                     </label>
                     <label
                       className={`inline-flex items-center gap-1 rounded-[3px] border px-2 py-0.5 text-[11px] font-medium cursor-pointer ${
@@ -3389,6 +3699,7 @@ export default function PosBillingView() {
                           ? "border-[#9fa6e0] bg-[#e6e8fa] text-[#312e81]"
                           : "border-[#cbd5e1] bg-[#f8fafc] text-[#334155] hover:bg-[#eef2ff]"
                       }`}
+                      title="Select Exchange Mode [Alt+7]"
                     >
                       <input
                         type="radio"
@@ -3398,14 +3709,25 @@ export default function PosBillingView() {
                         className="h-3 w-3 accent-[#312e81] cursor-pointer"
                       />
                       <span>Exchange (-)</span>
+                      <kbd className="rounded-[2px] border border-[#c7cbe8] bg-white px-1 text-[8.5px] font-mono text-[#312e81]">
+                        Alt+7
+                      </kbd>
                     </label>
                   </div>
 
                   <div className="flex items-center gap-1.5">
-                    <label className="text-[11px] font-medium text-[#475569]">Reason:</label>
+                    <label className="text-[11px] font-medium text-[#475569] inline-flex items-center gap-1">
+                      <span>Reason</span>
+                      <kbd className="rounded-[2px] border border-[#cbd5e1] bg-[#f4f5f7] px-1 text-[8.5px] font-mono text-[#475569]">
+                        Alt+8
+                      </kbd>
+                      <span>:</span>
+                    </label>
                     <select
+                      ref={reasonSelectRef}
                       value={returnReason}
                       onChange={(e) => setReturnReason(e.target.value)}
+                      title="Focus Reason Dropdown [Alt+8]"
                       className="h-6 rounded-[3px] border border-[#cbd5e1] bg-white px-2 text-[11px] text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden cursor-pointer"
                     >
                       {(scanEntryMode === "exchange" ? EXCHANGE_REASONS : RETURN_REASONS).map((r) => (
@@ -3427,9 +3749,13 @@ export default function PosBillingView() {
                       setShowReturnExchangeBar(false);
                       barcodeInputRef.current?.focus();
                     }}
-                    className="h-6 rounded-[3px] border border-[#99d8b5] bg-[#ddf7ec] hover:bg-[#c8f2df] px-2 text-[10.5px] font-medium text-[#0e6b4c] cursor-pointer"
+                    className="h-6 rounded-[3px] border border-[#99d8b5] bg-[#ddf7ec] hover:bg-[#c8f2df] px-2 text-[10.5px] font-medium text-[#0e6b4c] inline-flex items-center gap-1 cursor-pointer"
+                    title="Return to Sale Scan [Alt+Z / Esc]"
                   >
-                    Done (Sale Mode)
+                    <span>Done (Sale Mode)</span>
+                    <kbd className="rounded-[2px] border border-[#99d8b5] bg-white px-1 text-[8.5px] font-mono text-[#0e6b4c]">
+                      Alt+Z
+                    </kbd>
                   </button>
                 </div>
               </div>
@@ -3452,10 +3778,10 @@ export default function PosBillingView() {
                       Product Name
                     </th>
                     <th className="w-32 px-2 py-2 text-left font-medium border-r border-[#6eb8e1]">
-                      Staff Code
+                      Staff Code <kbd className="rounded-[2px] border border-[#6eb8e1] bg-white/80 px-1 text-[8.5px] font-mono text-[#0f172a]">⇧F6</kbd>
                     </th>
-                    <th className="w-24 px-2 py-2 text-center font-medium border-r border-[#6eb8e1]">
-                      Qty
+                    <th className="w-24 px-2 py-2 text-center font-medium border-r border-[#6eb8e1]" title="Use Alt+= / Alt+- on active row">
+                      Qty <span className="text-[9px] font-mono font-normal opacity-80">[Alt±]</span>
                     </th>
                     <th className="w-20 px-2.5 py-2 text-right font-medium border-r border-[#6eb8e1]">
                       MRP
@@ -3472,7 +3798,7 @@ export default function PosBillingView() {
                     <th className="w-24 px-2.5 py-2 text-right font-medium border-r border-[#6eb8e1]">
                       Amount
                     </th>
-                    <th className="w-10 px-1.5 py-2 text-center font-medium">
+                    <th className="w-12 px-1.5 py-2 text-center font-medium" title="Delete selected row [Shift+Del]">
                       Del
                     </th>
                   </tr>
@@ -3528,9 +3854,16 @@ export default function PosBillingView() {
                           ? item.scannedBarcodes.join(", ")
                           : item.barcode || item.sku || "-";
 
+                      const activeRowSafe = Math.max(
+                        0,
+                        Math.min(selectedCartRowIndex, cartItems.length - 1)
+                      );
+                      const isRowFocused = index === activeRowSafe;
+
                       return (
                         <tr
                           key={item.id}
+                          onClick={() => setSelectedCartRowIndex(index)}
                           className={`${
                             isReturnLine
                               ? "bg-[#fdf2f2]/80"
@@ -3539,7 +3872,7 @@ export default function PosBillingView() {
                                 : index % 2 === 0
                                   ? "bg-white"
                                   : "bg-[#eef7fc]"
-                          } hover:bg-[#dff1fb] transition-colors`}
+                          } ${isRowFocused ? "outline-2 -outline-offset-2 outline-[#0284c7]/40" : ""} hover:bg-[#dff1fb] transition-colors`}
                         >
                           <td className="px-2 py-2 text-center font-mono text-[11px] font-medium text-[#475569] border-r border-[#dbe6f0]">
                             {index + 1}
@@ -3595,6 +3928,7 @@ export default function PosBillingView() {
                               <SearchableDropdown
                                 size="sm"
                                 allowClear
+                                triggerId={`pos-row-staff-trigger-${item.id}`}
                                 className="w-full"
                                 minMenuWidth={140}
                                 placeholder={isDeductionLine ? "-- Opt --" : "-- Code --"}
@@ -3697,7 +4031,7 @@ export default function PosBillingView() {
                               type="button"
                               onClick={() => handleRemoveItem(item.id)}
                               className="h-6 w-6 rounded-[3px] inline-flex items-center justify-center text-[#8b1e2b] bg-[#f6dfe1]/50 hover:bg-[#f6dfe1] cursor-pointer transition-colors"
-                              title="Remove item"
+                              title="Remove item [Shift+Del]"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -3788,9 +4122,13 @@ export default function PosBillingView() {
                       <button
                         type="button"
                         onClick={() => handleSelectExchange(ex)}
-                        className="shrink-0 rounded-[3px] border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-2 py-0.5 text-[10px] font-medium text-white cursor-pointer"
+                        className="shrink-0 rounded-[3px] border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-2 py-0.5 text-[10px] font-medium text-white cursor-pointer inline-flex items-center gap-1"
+                        title="Apply Exchange Credit [Shift+F8]"
                       >
-                        Apply -₹{formatCleanNumber(ex.exchangeValue)}
+                        <span>Apply -₹{formatCleanNumber(ex.exchangeValue)}</span>
+                        <kbd className="rounded-[2px] border border-white/30 bg-black/20 px-1 text-[8.5px] font-mono">
+                          ⇧F8
+                        </kbd>
                       </button>
                     </div>
                   ))}
@@ -3894,8 +4232,11 @@ export default function PosBillingView() {
               {/* Additional Discount Input (% or ₹ toggle, defaults to %) — Applies to Discountable Sale Products Only */}
               <div className="flex items-center justify-between gap-2 pt-1 border-t border-dashed border-[#cbd5e1]">
                 <div className="min-w-0">
-                  <label className="text-[11px] font-medium text-[#991b1b] block">
-                    Additional Discount (-)
+                  <label className="text-[11px] font-medium text-[#991b1b] flex items-center gap-1">
+                    <span>Additional Discount (-)</span>
+                    <kbd className="rounded-[2px] border border-[#cbd5e1] bg-[#f4f5f7] px-1 text-[8.5px] font-mono text-[#475569]">
+                      ⇧F7
+                    </kbd>
                   </label>
                   {discountableUnitCount > 0 && additionalDiscountTotal > 0 && (
                     <span className="text-[9.5px] font-mono text-[#0e6b4c]">
@@ -3916,9 +4257,9 @@ export default function PosBillingView() {
                           ? "bg-[#15803d] text-white"
                           : "text-[#475569] hover:bg-[#eef7fc]"
                       }`}
-                      title="Percentage off discountable products"
+                      title="Percentage off discountable products [Alt+9]"
                     >
-                      %
+                      % <span className="text-[8px] opacity-80">A9</span>
                     </button>
                     <button
                       type="button"
@@ -3929,9 +4270,9 @@ export default function PosBillingView() {
                           ? "bg-[#15803d] text-white"
                           : "text-[#475569] hover:bg-[#eef7fc]"
                       }`}
-                      title="Rupees distributed equally across discountable products"
+                      title="Rupees distributed equally across discountable products [Alt+0]"
                     >
-                      ₹
+                      ₹ <span className="text-[8px] opacity-80">A0</span>
                     </button>
                   </div>
                   <div className="relative flex items-center">
@@ -3939,6 +4280,7 @@ export default function PosBillingView() {
                       {additionalDiscountType === "percent" ? "%" : "₹"}
                     </span>
                     <input
+                      ref={additionalDiscountInputRef}
                       type="number"
                       min="0"
                       max={additionalDiscountType === "percent" ? 100 : undefined}
@@ -3952,8 +4294,8 @@ export default function PosBillingView() {
                         discountableUnitCount === 0 && cartItems.length > 0
                           ? "No discountable sale items in cart"
                           : additionalDiscountType === "percent"
-                            ? "Percentage off discountable sale items only"
-                            : "Rupees split equally across discountable sale items only"
+                            ? "Percentage off discountable sale items [Shift+F7]"
+                            : "Rupees split equally across discountable sale items [Shift+F7]"
                       }
                     />
                   </div>
@@ -4020,16 +4362,21 @@ export default function PosBillingView() {
             {/* Amount Received & Balance / Change */}
             <div className="px-3 py-2.5 bg-[#f8fafc] space-y-2 text-xs">
               <div className="flex items-center justify-between gap-3">
-                <label className="font-medium text-[#991b1b] shrink-0">
-                  {finalTotal < 0 ? "Refund Paid (₹)" : "Amount Received"}
+                <label className="font-medium text-[#991b1b] shrink-0 flex items-center gap-1">
+                  <span>{finalTotal < 0 ? "Refund Paid (₹)" : "Amount Received"}</span>
+                  <kbd className="rounded-[2px] border border-[#cbd5e1] bg-white px-1 text-[8.5px] font-mono text-[#475569]">
+                    Alt+J
+                  </kbd>
                 </label>
                 <input
+                  ref={amountReceivedInputRef}
                   type="number"
                   min={finalTotal < 0 ? undefined : "0"}
                   step="1"
                   value={amountReceivedInput}
                   onChange={(e) => setAmountReceivedInput(e.target.value)}
                   placeholder={String(finalTotal < 0 ? Math.abs(finalTotal) : finalTotal)}
+                  title="Focus Amount Received [Alt+J]"
                   className="w-36 h-7 rounded-[3px] border border-[#cbd5e1] bg-white px-2 text-right font-mono text-xs font-medium text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
                 />
               </div>
@@ -4166,9 +4513,10 @@ export default function PosBillingView() {
                                 cash: (splitPayment.cash || 0) + remaining,
                               })
                             }
+                            title="Auto-fill remaining split difference [Shift+F5]"
                             className="font-medium text-[#8b1e2b] hover:underline cursor-pointer"
                           >
-                            Diff: ₹{remaining} (Auto-Fill)
+                            Diff: ₹{remaining} (Auto-Fill ⇧F5)
                           </button>
                         ) : (
                           <span className="font-medium text-[#0e6b4c] flex items-center gap-1">
@@ -4190,18 +4538,24 @@ export default function PosBillingView() {
         {/* Customer Notes */}
         <div className="flex-1 max-w-md space-y-1">
           <div className="flex items-center justify-between">
-            <label className="text-[11px] font-medium text-[#991b1b]">Customer Notes :</label>
+            <label className="text-[11px] font-medium text-[#991b1b] inline-flex items-center gap-1">
+              <span>Customer Notes :</span>
+              <kbd className="rounded-[2px] border border-[#cbd5e1] bg-white px-1 text-[8.5px] font-mono text-[#475569]">
+                Alt+/
+              </kbd>
+            </label>
             {missingEmployeeCount > 0 && isEditable && (
               <span className="rounded-[3px] bg-[#fcf3cf] border border-[#e7ce7e] px-1.5 py-0.2 text-[10px] font-medium text-[#78350f]">
-                Assign Staff Code to {missingEmployeeCount} item{missingEmployeeCount > 1 ? "s" : ""}
+                Assign Staff Code to {missingEmployeeCount} item{missingEmployeeCount > 1 ? "s" : ""} (⇧F6)
               </span>
             )}
           </div>
           <textarea
+            ref={billNotesRef}
             rows={2}
             value={billNotes}
             onChange={(e) => setBillNotes(e.target.value)}
-            placeholder="Regular customer note / alteration / delivery remark..."
+            placeholder="Regular customer note / alteration / delivery remark... [Alt+/]"
             className="w-full rounded-[3px] border border-[#cbd5e1] bg-white px-2.5 py-1 text-xs text-[#0f172a] placeholder:text-[#64748b] focus:border-[#0284c7] focus:outline-hidden resize-none"
           />
         </div>
@@ -4948,6 +5302,98 @@ export default function PosBillingView() {
                 </div>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ================= MODAL: KEYBOARD SHORTCUTS REFERENCE (F1) ================= */}
+      {showShortcutsModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-2xl rounded-[3px] bg-white border border-[#cbd5e1] shadow-xl overflow-hidden flex flex-col max-h-[85vh]">
+            <div className="px-4 py-2.5 border-b border-[#96410f] flex items-center justify-between bg-[#b85418] text-white shrink-0">
+              <div className="flex items-center gap-2">
+                <Keyboard className="h-4 w-4 text-white" />
+                <div>
+                  <h3 className="text-sm font-medium text-white">POS Billing Keyboard Shortcuts</h3>
+                  <p className="text-[10px] text-white/80">Fast mouse-free controls for every button &amp; dropdown</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowShortcutsModal(false)}
+                className="h-7 w-7 rounded-[3px] hover:bg-white/15 flex items-center justify-center text-white cursor-pointer"
+                title="Close (Esc)"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="p-4 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-[#f8fafc]">
+              {[
+                {
+                  group: "Scanning & Items",
+                  items: [
+                    ["F2", "Focus Barcode Input (Enter adds)"],
+                    ["F3", "Search Custom Product Dropdown (↑/↓/Enter)"],
+                    ["Alt + Q", "Toggle Camera Barcode Scanner"],
+                    ["Ctrl + ↑ / ↓", "Move Highlighted Cart Row"],
+                    ["Alt + = / Alt + -", "Increase / Decrease Active Row Qty"],
+                    ["Shift + Del", "Remove Highlighted Cart Row"],
+                  ],
+                },
+                {
+                  group: "Return / Exchange Deduction",
+                  items: [
+                    ["Alt + Z", "Toggle Add Return / Exchange Bar"],
+                    ["Alt + 6", "Switch Scan Mode to Return (-)"],
+                    ["Alt + 7", "Switch Scan Mode to Exchange (-)"],
+                    ["Alt + 8", "Focus Return / Exchange Reason Dropdown"],
+                  ],
+                },
+                {
+                  group: "Header & Dropdowns",
+                  items: [
+                    ["F4", "Search / Open Customer Dropdown (↑/↓/Enter)"],
+                    ["Shift + F4", "Open Add New Customer Modal"],
+                    ["Alt + N", "Focus Customer Mobile Phone Input"],
+                    ["Alt + Y", "Focus / Open Billing Date Picker"],
+                    ["F6", "Open Default Staff Code Dropdown"],
+                    ["Shift + F6", "Open Cart Row Staff Code Dropdown"],
+                  ],
+                },
+                {
+                  group: "Discounts, Payment & Settle",
+                  items: [
+                    ["F7 / Shift + F7", "Coupon Modal / Focus Additional Discount"],
+                    ["Alt + 9 / Alt + 0", "Switch Additional Discount % / ₹"],
+                    ["F8 / Shift + F8", "Exchange Modal / Apply First Exchange"],
+                    ["Alt + 1 / 2 / 3 / 4", "Cash / UPI / Card / Split Payment"],
+                    ["Alt + 5", "Focus Payment Mode Dropdown"],
+                    ["Alt + J / Shift+F5", "Amount Received / Auto-Fill Split Diff"],
+                    ["Alt + /", "Focus Customer Notes"],
+                    ["F9 / F10 / Shift+F10", "Hold Draft / Open Drafts / Sales Ledger"],
+                    ["Alt + Del", "Clear All Cart Items"],
+                    ["Shift + Enter / F12", "Settle & Print / Refund"],
+                  ],
+                },
+              ].map((sec) => (
+                <div key={sec.group} className="rounded-[3px] border border-[#cbd5e1] bg-white overflow-hidden">
+                  <div className="border-b border-[#60acd6] bg-[#83c7ed] px-3 py-1.5 text-[11px] font-medium text-[#0f172a]">
+                    {sec.group}
+                  </div>
+                  <div className="divide-y divide-[#e2e8f0]">
+                    {sec.items.map(([key, desc]) => (
+                      <div key={key} className="px-3 py-1.5 flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-[#334155]">{desc}</span>
+                        <kbd className="shrink-0 rounded-[3px] border border-[#cbd5e1] bg-[#f4f5f7] px-1.5 py-0.5 text-[10px] font-mono font-medium text-[#0f172a]">
+                          {key}
+                        </kbd>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}
