@@ -117,14 +117,18 @@ function redistributeAdditionalDiscount(
   if (items.length === 0) return items;
 
   const normalized = items.map((item) => {
+    const lineType = item.lineType || "sale";
+    const isReturnOrExchange = lineType === "return" || lineType === "exchange";
     const qty = Math.max(1, Number(item.quantity) || 1);
-    const baseRate = typeof item.basePrice === "number" ? item.basePrice : Number(item.price) || 0;
+    const baseRate = Math.abs(
+      typeof item.basePrice === "number" ? item.basePrice : Number(item.price) || 0
+    );
     const originalMrp =
       typeof item.listPrice === "number" && item.listPrice > baseRate
         ? item.listPrice
         : baseRate;
-    const isDisc = Boolean(item.discountable);
-    return { item, qty, baseRate, originalMrp, isDisc };
+    const isDisc = !isReturnOrExchange && Boolean(item.discountable);
+    return { item, isReturnOrExchange, qty, baseRate, originalMrp, isDisc };
   });
 
   const maxDiscountable = normalized.reduce(
@@ -134,18 +138,20 @@ function redistributeAdditionalDiscount(
   const targetDisc = Math.max(0, Math.min(Number(additionalDiscTotalRaw) || 0, maxDiscountable));
 
   if (targetDisc <= 0 || maxDiscountable <= 0) {
-    return normalized.map(({ item, qty, baseRate, originalMrp }) => ({
+    return normalized.map(({ item, isReturnOrExchange, qty, baseRate, originalMrp }) => ({
       ...item,
       basePrice: baseRate,
       listPrice: originalMrp,
       price: baseRate,
       discount: 0,
       additionalDiscount: 0,
-      total: Number((baseRate * qty).toFixed(2)),
+      total: isReturnOrExchange
+        ? -Number((baseRate * qty).toFixed(2))
+        : Number((baseRate * qty).toFixed(2)),
     }));
   }
 
-  // Distribute equal per-unit discount ONLY across discountable units (spilling any item cap evenly)
+  // Distribute equal per-unit discount ONLY across discountable sale units (spilling any item cap evenly)
   const shares = new Array<number>(normalized.length).fill(0);
   let remainingDisc = targetDisc;
   let activeIndices = normalized
@@ -202,8 +208,72 @@ function redistributeAdditionalDiscount(
     }
   }
 
-  return normalized.map(({ item, qty, baseRate, originalMrp }, idx) => {
+  return normalized.map(({ item, isReturnOrExchange, qty, baseRate, originalMrp }, idx) => {
+    if (isReturnOrExchange) {
+      return {
+        ...item,
+        basePrice: baseRate,
+        listPrice: originalMrp,
+        price: baseRate,
+        discount: 0,
+        discountable: false,
+        additionalDiscount: 0,
+        total: -Number((baseRate * qty).toFixed(2)),
+      };
+    }
     const lineAddDisc = lineAddDiscounts[idx];
+    const lineTotal = Math.max(0, Number((baseRate * qty - lineAddDisc).toFixed(2)));
+    return {
+      ...item,
+      basePrice: baseRate,
+      listPrice: originalMrp,
+      price: baseRate,
+      discount: 0,
+      additionalDiscount: lineAddDisc,
+      total: lineTotal,
+    };
+  });
+}
+
+function applyAdditionalDiscount(
+  items: PosCartItem[],
+  mode: "percent" | "rupees",
+  rawValue: number
+): PosCartItem[] {
+  if (items.length === 0) return items;
+  if (mode === "rupees") {
+    return redistributeAdditionalDiscount(items, rawValue);
+  }
+  const pct = Math.max(0, Math.min(100, Number(rawValue) || 0));
+  return items.map((item) => {
+    const lineType = item.lineType || "sale";
+    const isReturnOrExchange = lineType === "return" || lineType === "exchange";
+    const qty = Math.max(1, Number(item.quantity) || 1);
+    const baseRate = Math.abs(
+      typeof item.basePrice === "number" ? item.basePrice : Number(item.price) || 0
+    );
+    const originalMrp =
+      typeof item.listPrice === "number" && item.listPrice > baseRate
+        ? item.listPrice
+        : baseRate;
+
+    if (isReturnOrExchange) {
+      return {
+        ...item,
+        basePrice: baseRate,
+        listPrice: originalMrp,
+        price: baseRate,
+        discount: 0,
+        discountable: false,
+        additionalDiscount: 0,
+        total: -Number((baseRate * qty).toFixed(2)),
+      };
+    }
+
+    const lineAddDisc =
+      item.discountable && pct > 0
+        ? Number(((baseRate * qty * pct) / 100).toFixed(2))
+        : 0;
     const lineTotal = Math.max(0, Number((baseRate * qty - lineAddDisc).toFixed(2)));
     return {
       ...item,
@@ -240,8 +310,10 @@ export default function PosBillingView() {
   const [verifiedOtpDate, setVerifiedOtpDate] = useState<string | null>(null);
   const [defaultEmployeeDocId, setDefaultEmployeeDocId] = useState<string>("");
   const [amountReceivedInput, setAmountReceivedInput] = useState<string>("");
+  const [additionalDiscountType, setAdditionalDiscountType] = useState<"percent" | "rupees">("percent");
   const [additionalDiscountInput, setAdditionalDiscountInput] = useState<string>("");
-  const [billingMode, setBillingMode] = useState<"sale" | "return" | "exchange">("sale");
+  const [showReturnExchangeBar, setShowReturnExchangeBar] = useState<boolean>(false);
+  const [scanEntryMode, setScanEntryMode] = useState<"return" | "exchange">("return");
   const [returnReason, setReturnReason] = useState<string>(RETURN_REASONS[0]);
   const [customerPhoneInput, setCustomerPhoneInput] = useState<string>("");
 
@@ -427,11 +499,12 @@ export default function PosBillingView() {
     fetchData();
   }, []);
 
-  const activeExchangeCustId = billingMode === "sale" ? selectedCustomer?.id || "" : "";
-  const activeExchangeRawMob =
-    billingMode === "sale"
-      ? (selectedCustomer?.mobile || customerPhoneInput || "").trim()
-      : "";
+  const activeEntryMode: "sale" | "return" | "exchange" = showReturnExchangeBar
+    ? scanEntryMode
+    : "sale";
+
+  const activeExchangeCustId = selectedCustomer?.id || "";
+  const activeExchangeRawMob = (selectedCustomer?.mobile || customerPhoneInput || "").trim();
   const activeExchangeDigits = activeExchangeRawMob.replace(/[^0-9]/g, "");
   const activeExchangeTail10 =
     activeExchangeDigits.length >= 10 ? activeExchangeDigits.slice(-10) : "";
@@ -513,7 +586,8 @@ export default function PosBillingView() {
     showProductDropdown,
     showCustomerDropdown,
     cartItems.length,
-    billingMode,
+    showReturnExchangeBar,
+    scanEntryMode,
   ]);
 
   // Unlock shared Web Audio context on user tap so camera scans reliably play sound on mobile
@@ -602,19 +676,25 @@ export default function PosBillingView() {
   };
 
   // Add item from scanned Purchase barcode (groups by same Short Code if variant, or same Product if no Short Code)
+  // Add item from scanned Purchase barcode (groups by same Short Code if variant, or same Product if no Short Code, and separates sale vs return/exchange lines)
   const addPurchaseRecordToCart = (
     pur: Partial<PurchaseEntryRecord> & { discountable?: boolean },
     scannedCode: string,
     trackUniqueBarcode = true,
-    reserveForSale = billingMode === "sale"
+    entryType: "sale" | "return" | "exchange" = activeEntryMode
   ) => {
+    const isReturnOrExchange = entryType === "return" || entryType === "exchange";
+    const reserveForSale = entryType === "sale";
     const itemTitle = String(pur.productName || "Untitled Product");
-    const salePrice = Number(pur.salePrice) || Number(pur.listPrice) || 0;
+    const salePrice = Math.abs(Number(pur.salePrice) || Number(pur.listPrice) || 0);
     const cleanScanned = scannedCode.trim();
     const scannedLower = cleanScanned.toLowerCase();
     const normProductId = String(pur.productId || "");
     const normShortcode = String(pur.shortcode || "").trim().toUpperCase();
-    const isDiscountableItem = resolveProductDiscountable(normProductId, pur.discountable);
+    const isDiscountableItem = isReturnOrExchange
+      ? false
+      : resolveProductDiscountable(normProductId, pur.discountable);
+    const entryReason = isReturnOrExchange ? returnReason : "";
 
     if (trackUniqueBarcode && isBarcodeAlreadyInCart(cleanScanned)) {
       playScanBeep("error");
@@ -627,8 +707,12 @@ export default function PosBillingView() {
     }
 
     const matchesExistingLine = (item: PosCartItem) => {
+      if ((item.lineType || "sale") !== entryType) return false;
+      if (isReturnOrExchange && (item.returnReason || "") !== entryReason) return false;
       const itemShortcode = (item.shortcode || "").trim().toUpperCase();
-      const baseItemPrice = typeof item.basePrice === "number" ? item.basePrice : Number(item.price);
+      const baseItemPrice = Math.abs(
+        typeof item.basePrice === "number" ? item.basePrice : Number(item.price)
+      );
       const samePrice = Math.abs(baseItemPrice - salePrice) < 0.001;
       if (!samePrice) return false;
       if (normShortcode) {
@@ -665,23 +749,31 @@ export default function PosBillingView() {
           return prev;
         }
         const newQty = existing.quantity + 1;
-        const unitBase = typeof existing.basePrice === "number" ? existing.basePrice : existing.price;
-        const existingAddDisc = Math.max(0, Number(existing.additionalDiscount) || 0);
+        const unitBase = Math.abs(
+          typeof existing.basePrice === "number" ? existing.basePrice : existing.price
+        );
+        const existingAddDisc = isReturnOrExchange
+          ? 0
+          : Math.max(0, Number(existing.additionalDiscount) || 0);
         updated[existingIndex] = {
           ...existing,
           scannedBarcodes: trackUniqueBarcode ? [...prevCodes, cleanScanned] : prevCodes,
           quantity: newQty,
-          total: Math.max(0, Number((newQty * unitBase - existingAddDisc).toFixed(2))),
+          total: isReturnOrExchange
+            ? -Number((newQty * unitBase).toFixed(2))
+            : Math.max(0, Number((newQty * unitBase - existingAddDisc).toFixed(2))),
         };
         const nextUpdated = updated.map((row) => row);
         if (!isManualAddDiscRef.current && addDiscNum > 0) {
-          return redistributeAdditionalDiscount(nextUpdated, addDiscNum);
+          return applyAdditionalDiscount(nextUpdated, additionalDiscountType, addDiscNum);
         }
         return nextUpdated;
       }
 
       const newItem: PosCartItem = {
         id: `item_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+        lineType: entryType,
+        returnReason: entryReason || undefined,
         productId: normProductId,
         variantId: "",
         title: itemTitle,
@@ -702,7 +794,7 @@ export default function PosBillingView() {
         price: salePrice,
         quantity: 1,
         discount: 0,
-        total: salePrice,
+        total: isReturnOrExchange ? -Number(salePrice.toFixed(2)) : salePrice,
         gstRate: 5,
         employeeDocId: defaultEmp?.id || "",
         employeeId: defaultEmp?.employeeId || (defaultEmp ? "00000000" : ""),
@@ -711,7 +803,7 @@ export default function PosBillingView() {
       };
       const nextList = [newItem, ...prev];
       return !isManualAddDiscRef.current && addDiscNum > 0
-        ? redistributeAdditionalDiscount(nextList, addDiscNum)
+        ? applyAdditionalDiscount(nextList, additionalDiscountType, addDiscNum)
         : nextList;
     });
 
@@ -729,16 +821,16 @@ export default function PosBillingView() {
     playScanBeep("success");
     setLastCameraScan(`${itemTitle} (${cleanScanned})`);
     const modeTag =
-      billingMode === "return"
-        ? "Return item: "
-        : billingMode === "exchange"
-          ? "Exchange item: "
+      entryType === "return"
+        ? "Return less: "
+        : entryType === "exchange"
+          ? "Exchange less: "
           : "";
     setToast({
       type: "success",
       message: alreadyInCart
         ? `${modeTag}Increased qty for ${normShortcode ? `${itemTitle} [${normShortcode}]` : itemTitle} (${cleanScanned})`
-        : `${modeTag}Added ${itemTitle}${normShortcode ? ` [${normShortcode}]` : ""} (${cleanScanned})${billingMode === "sale" && !defaultEmp ? " — select Staff required" : ""}`,
+        : `${modeTag}Added ${itemTitle}${normShortcode ? ` [${normShortcode}]` : ""} (${cleanScanned})${entryType === "sale" && !defaultEmp ? " — select Staff required" : ""}`,
     });
     setBarcodeInput("");
   };
@@ -748,15 +840,19 @@ export default function PosBillingView() {
     product: ProductItem,
     unitPrice: number,
     qty = 1,
-    scannedUniqueBarcode?: string
+    scannedUniqueBarcode?: string,
+    explicitEntryType?: "sale" | "return" | "exchange"
   ) => {
+    const entryType = explicitEntryType ?? activeEntryMode;
+    const isReturnOrExchange = entryType === "return" || entryType === "exchange";
     const displayName = product.name || product.title || "Untitled Product";
-    const safePrice = Number(unitPrice) || 0;
+    const safePrice = Math.abs(Number(unitPrice) || 0);
     const safeQty = Math.max(1, Math.floor(qty));
     const cleanScanned = scannedUniqueBarcode?.trim() || "";
     const targetBarcode = cleanScanned || product.barcode || "";
     const normShortcode = (product.shortcode || "").trim().toUpperCase();
-    const isDiscountableItem = Boolean(product.discountable);
+    const isDiscountableItem = isReturnOrExchange ? false : Boolean(product.discountable);
+    const entryReason = isReturnOrExchange ? returnReason : "";
 
     if (cleanScanned && isBarcodeAlreadyInCart(cleanScanned)) {
       playScanBeep("error");
@@ -775,8 +871,12 @@ export default function PosBillingView() {
 
     setCartItems((prev) => {
       const existingIndex = prev.findIndex((item) => {
+        if ((item.lineType || "sale") !== entryType) return false;
+        if (isReturnOrExchange && (item.returnReason || "") !== entryReason) return false;
         const itemShortcode = (item.shortcode || "").trim().toUpperCase();
-        const baseItemPrice = typeof item.basePrice === "number" ? item.basePrice : Number(item.price);
+        const baseItemPrice = Math.abs(
+          typeof item.basePrice === "number" ? item.basePrice : Number(item.price)
+        );
         const samePrice = Math.abs(baseItemPrice - safePrice) < 0.001;
         if (!samePrice) return false;
         if (normShortcode) {
@@ -804,21 +904,29 @@ export default function PosBillingView() {
           return prev;
         }
         const newQty = existing.quantity + safeQty;
-        const unitBase = typeof existing.basePrice === "number" ? existing.basePrice : existing.price;
-        const existingAddDisc = Math.max(0, Number(existing.additionalDiscount) || 0);
+        const unitBase = Math.abs(
+          typeof existing.basePrice === "number" ? existing.basePrice : existing.price
+        );
+        const existingAddDisc = isReturnOrExchange
+          ? 0
+          : Math.max(0, Number(existing.additionalDiscount) || 0);
         updated[existingIndex] = {
           ...existing,
           scannedBarcodes: cleanScanned ? [...prevCodes, cleanScanned] : prevCodes,
           quantity: newQty,
-          total: Math.max(0, Number((newQty * unitBase - existingAddDisc).toFixed(2))),
+          total: isReturnOrExchange
+            ? -Number((newQty * unitBase).toFixed(2))
+            : Math.max(0, Number((newQty * unitBase - existingAddDisc).toFixed(2))),
         };
         return !isManualAddDiscRef.current && addDiscNum > 0
-          ? redistributeAdditionalDiscount(updated, addDiscNum)
+          ? applyAdditionalDiscount(updated, additionalDiscountType, addDiscNum)
           : updated;
       }
 
       const newItem: PosCartItem = {
         id: `item_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+        lineType: entryType,
+        returnReason: entryReason || undefined,
         productId: product.id,
         variantId: "",
         title: displayName,
@@ -834,7 +942,9 @@ export default function PosBillingView() {
         price: safePrice,
         quantity: safeQty,
         discount: 0,
-        total: safePrice * safeQty,
+        total: isReturnOrExchange
+          ? -Number((safePrice * safeQty).toFixed(2))
+          : Number((safePrice * safeQty).toFixed(2)),
         gstRate: product.gstRate || 5,
         employeeDocId: defaultEmp?.id || "",
         employeeId: defaultEmp?.employeeId || (defaultEmp ? "00000000" : ""),
@@ -843,11 +953,11 @@ export default function PosBillingView() {
       };
       const nextList = [newItem, ...prev];
       return !isManualAddDiscRef.current && addDiscNum > 0
-        ? redistributeAdditionalDiscount(nextList, addDiscNum)
+        ? applyAdditionalDiscount(nextList, additionalDiscountType, addDiscNum)
         : nextList;
     });
 
-    if (billingMode === "sale" && cleanScanned) {
+    if (entryType === "sale" && cleanScanned) {
       void reserveBarcodesInPos(db, [
         {
           barcode: cleanScanned,
@@ -860,9 +970,15 @@ export default function PosBillingView() {
 
     playScanBeep("success");
     setLastCameraScan(displayName);
+    const modeTag =
+      entryType === "return"
+        ? "Return less: "
+        : entryType === "exchange"
+          ? "Exchange less: "
+          : "";
     setToast({
       type: "success",
-      message: `Added ${displayName} at ₹${safePrice.toFixed(2)}${billingMode === "sale" && !defaultEmp ? " — select Staff required" : ""}`,
+      message: `${modeTag}Added ${displayName} at ${isReturnOrExchange ? "-" : ""}₹${safePrice.toFixed(2)}${entryType === "sale" && !defaultEmp ? " — select Staff required" : ""}`,
     });
     setBarcodeInput("");
     setProductSearchQuery("");
@@ -907,22 +1023,10 @@ export default function PosBillingView() {
     // Live lookup in Firestore
     setScanningBarcode(true);
     try {
-      // Return or Exchange mode: look up sold/purchase/product barcode directly without blocking on used_barcodes
-      if (billingMode !== "sale") {
+      // Return or Exchange inline scan mode: look up sold/purchase/product barcode directly without blocking on used_barcodes
+      if (activeEntryMode !== "sale") {
         const lookup = await lookupBarcodeForReturnExchange(code);
         if (lookup) {
-          let isDiscountable = resolveProductDiscountable(lookup.productId);
-          if (lookup.productId && !products.some((p) => p.id === lookup.productId)) {
-            try {
-              const pSnap = await getDoc(doc(db, "products", lookup.productId));
-              if (pSnap.exists()) {
-                isDiscountable = Boolean(pSnap.data()?.discountable);
-              }
-            } catch {
-              // Ignore lookup failure
-            }
-          }
-
           if (!selectedCustomer) {
             if (lookup.customerId || lookup.customerMobile) {
               const matchedCust = customers.find(
@@ -953,12 +1057,34 @@ export default function PosBillingView() {
               design: lookup.design,
               listPrice: lookup.listPrice,
               salePrice: lookup.salePrice,
-              discountable: isDiscountable,
+              discountable: false,
             },
             code,
             lookup.source === "purchase",
-            false
+            activeEntryMode
           );
+          return;
+        }
+
+        const matchedCatalogReturn = products.find(
+          (p) =>
+            p.barcode?.toLowerCase() === codeLower ||
+            p.sku?.toLowerCase() === codeLower
+        );
+        if (matchedCatalogReturn) {
+          if ((matchedCatalogReturn.salePrice || matchedCatalogReturn.listPrice || 0) > 0) {
+            handleAddProductWithAmount(
+              matchedCatalogReturn,
+              matchedCatalogReturn.salePrice || matchedCatalogReturn.listPrice || 0,
+              1,
+              undefined,
+              activeEntryMode
+            );
+          } else {
+            playScanBeep("success");
+            setBarcodeInput("");
+            openAmountPromptForProduct(matchedCatalogReturn);
+          }
           return;
         }
 
@@ -1021,7 +1147,7 @@ export default function PosBillingView() {
       // 1. O(1) in-memory map hit (zero array scan)
       if (cachedInMap) {
         const isDisc = await fetchDiscountableFlag(cachedInMap.productId);
-        addPurchaseRecordToCart({ ...cachedInMap, discountable: isDisc }, code, true, true);
+        addPurchaseRecordToCart({ ...cachedInMap, discountable: isDisc }, code, true, "sale");
         return;
       }
 
@@ -1049,7 +1175,7 @@ export default function PosBillingView() {
           discountable: isDisc,
         };
         barcodeMapRef.current.set(codeLower, indexedPur);
-        addPurchaseRecordToCart(indexedPur, code, true, true);
+        addPurchaseRecordToCart(indexedPur, code, true, "sale");
         return;
       }
 
@@ -1095,7 +1221,7 @@ export default function PosBillingView() {
           salePrice: Number(pur.salePrice) || 0,
           createdAt: pur.createdAt || new Date().toISOString(),
         }).catch(() => {});
-        addPurchaseRecordToCart({ ...pur, discountable: isDisc }, code, true, true);
+        addPurchaseRecordToCart({ ...pur, discountable: isDisc }, code, true, "sale");
         return;
       }
 
@@ -1241,10 +1367,11 @@ export default function PosBillingView() {
     };
   }, [cameraScannerOpen]);
 
-  // Collect tracked unique barcodes from one or more cart items
+  // Collect tracked unique barcodes from sale cart items only (never reserve return/exchange lines)
   const collectBarcodesFromItems = (itemsList: PosCartItem[]): string[] => {
     const out: string[] = [];
     for (const item of itemsList) {
+      if (item.lineType === "return" || item.lineType === "exchange") continue;
       if (Array.isArray(item.scannedBarcodes) && item.scannedBarcodes.length > 0) {
         out.push(...item.scannedBarcodes);
       } else if (
@@ -1257,54 +1384,33 @@ export default function PosBillingView() {
     return out;
   };
 
-  // Switch POS billing mode cleanly (Sale / Return / Exchange)
-  const handleBillingModeChange = (nextMode: "sale" | "return" | "exchange") => {
-    if (nextMode === billingMode) return;
-    const isCrossingSaleBoundary =
-      (billingMode === "sale" && nextMode !== "sale") ||
-      (billingMode !== "sale" && nextMode === "sale");
-
-    if (isCrossingSaleBoundary && cartItems.length > 0) {
-      if (
-        !confirm(
-          `Switching to ${nextMode.toUpperCase()} mode will clear the current cart items. Continue?`
-        )
-      ) {
-        return;
-      }
-      if (billingMode === "sale") {
-        const codes = collectBarcodesFromItems(cartItems);
-        if (codes.length > 0) {
-          void releaseReservedBarcodes(db, codes).catch(() => {});
-        }
-      }
-      setCartItems([]);
-      setAppliedCoupon(null);
-      setAppliedExchange(null);
-      setActiveDraftId(null);
-      setAdditionalDiscountInput("");
-      setAmountReceivedInput("");
-    }
-
-    setBillingMode(nextMode);
-    if (nextMode === "return") {
-      setReturnReason(RETURN_REASONS[0]);
-    } else if (nextMode === "exchange") {
-      setReturnReason(EXCHANGE_REASONS[0]);
+  // Toggle inline Return / Exchange item entry bar above items list
+  const toggleReturnExchangeBar = () => {
+    if (showReturnExchangeBar) {
+      setShowReturnExchangeBar(false);
+    } else {
+      setShowReturnExchangeBar(true);
+      setReturnReason(scanEntryMode === "exchange" ? EXCHANGE_REASONS[0] : RETURN_REASONS[0]);
     }
     barcodeInputRef.current?.focus();
   };
 
-  // Update item quantity (releasing excess barcodes from Reserved in POS when reduced in Sale mode)
+  const handleSelectReturnOrExchangeEntryType = (nextType: "return" | "exchange") => {
+    setScanEntryMode(nextType);
+    setReturnReason(nextType === "exchange" ? EXCHANGE_REASONS[0] : RETURN_REASONS[0]);
+    barcodeInputRef.current?.focus();
+  };
+
+  // Update item quantity (releasing excess barcodes from Reserved in POS when reduced on Sale lines)
   const handleUpdateQuantity = (lineId: string, newQty: number) => {
     if (newQty <= 0) {
       handleRemoveItem(lineId);
       return;
     }
     const targetItem = cartItems.find((item) => item.id === lineId);
+    const isSaleLine = targetItem && (targetItem.lineType || "sale") === "sale";
     if (
-      billingMode === "sale" &&
-      targetItem &&
+      isSaleLine &&
       Array.isArray(targetItem.scannedBarcodes) &&
       newQty < targetItem.scannedBarcodes.length
     ) {
@@ -1317,11 +1423,13 @@ export default function PosBillingView() {
     setCartItems((prev) => {
       const next = prev.map((item) => {
         if (item.id !== lineId) return item;
-        const unitBase = typeof item.basePrice === "number" ? item.basePrice : item.price;
-        const lineAdd = Math.min(
-          unitBase * newQty,
-          Math.max(0, Number(item.additionalDiscount) || 0)
+        const isLineRetOrExch = item.lineType === "return" || item.lineType === "exchange";
+        const unitBase = Math.abs(
+          typeof item.basePrice === "number" ? item.basePrice : item.price
         );
+        const lineAdd = isLineRetOrExch
+          ? 0
+          : Math.min(unitBase * newQty, Math.max(0, Number(item.additionalDiscount) || 0));
         return {
           ...item,
           quantity: newQty,
@@ -1329,24 +1437,24 @@ export default function PosBillingView() {
             ? item.scannedBarcodes.slice(0, newQty)
             : item.scannedBarcodes,
           additionalDiscount: lineAdd,
-          total: Math.max(0, Number((newQty * unitBase - lineAdd).toFixed(2))),
+          total: isLineRetOrExch
+            ? -Number((newQty * unitBase).toFixed(2))
+            : Math.max(0, Number((newQty * unitBase - lineAdd).toFixed(2))),
         };
       });
       return !isManualAddDiscRef.current && addDiscNum > 0
-        ? redistributeAdditionalDiscount(next, addDiscNum)
+        ? applyAdditionalDiscount(next, additionalDiscountType, addDiscNum)
         : next;
     });
   };
 
-  // Remove item and release its POS-reserved barcodes back to Available (in Sale mode)
+  // Remove item and release its POS-reserved barcodes back to Available (on Sale lines)
   const handleRemoveItem = (lineId: string) => {
-    if (billingMode === "sale") {
-      const targetItem = cartItems.find((item) => item.id === lineId);
-      if (targetItem) {
-        const codesToRelease = collectBarcodesFromItems([targetItem]);
-        if (codesToRelease.length > 0) {
-          void releaseReservedBarcodes(db, codesToRelease).catch(() => {});
-        }
+    const targetItem = cartItems.find((item) => item.id === lineId);
+    if (targetItem && (targetItem.lineType || "sale") === "sale") {
+      const codesToRelease = collectBarcodesFromItems([targetItem]);
+      if (codesToRelease.length > 0) {
+        void releaseReservedBarcodes(db, codesToRelease).catch(() => {});
       }
     }
     const addDiscNum = Math.max(0, Number(additionalDiscountInput) || 0);
@@ -1356,12 +1464,15 @@ export default function PosBillingView() {
       setAdditionalDiscountInput("");
       isManualAddDiscRef.current = false;
     } else if (!isManualAddDiscRef.current && addDiscNum > 0) {
-      setCartItems(redistributeAdditionalDiscount(remaining, addDiscNum));
+      setCartItems(applyAdditionalDiscount(remaining, additionalDiscountType, addDiscNum));
     } else {
       setCartItems(remaining);
       if (isManualAddDiscRef.current) {
         const nextSum = remaining.reduce(
-          (acc, it) => acc + Math.max(0, Number(it.additionalDiscount) || 0),
+          (acc, it) =>
+            it.lineType === "return" || it.lineType === "exchange"
+              ? acc
+              : acc + Math.max(0, Number(it.additionalDiscount) || 0),
           0
         );
         setAdditionalDiscountInput(nextSum > 0 ? String(Number(nextSum.toFixed(2))) : "");
@@ -1369,35 +1480,71 @@ export default function PosBillingView() {
     }
   };
 
-  // Distribute entered Additional Discount equally across ONLY discountable items
-  const handleAdditionalDiscountChange = (rawVal: string) => {
+  // Apply Additional Discount (% or ₹) to ONLY discountable sale products
+  const handleAdditionalDiscountChange = (
+    rawVal: string,
+    overrideMode?: "percent" | "rupees"
+  ) => {
+    const mode = overrideMode ?? additionalDiscountType;
     const sanitized = rawVal.replace(/[^0-9.]/g, "");
-    const num = Math.max(0, parseFloat(sanitized) || 0);
+    let num = Math.max(0, parseFloat(sanitized) || 0);
+    if (mode === "percent" && num > 100) {
+      num = 100;
+    }
+    const displayStr =
+      mode === "percent" && num === 100 && parseFloat(sanitized) > 100 ? "100" : sanitized;
+
     if (sanitized === "") {
       isManualAddDiscRef.current = false;
       setAdditionalDiscountInput("");
-      setCartItems((prev) => redistributeAdditionalDiscount(prev, 0));
+      setCartItems((prev) => applyAdditionalDiscount(prev, mode, 0));
       return;
     }
-    if (num > 0 && cartItems.length > 0 && !cartItems.some((item) => item.discountable)) {
+    const hasDiscountableSale = cartItems.some(
+      (item) =>
+        item.lineType !== "return" && item.lineType !== "exchange" && Boolean(item.discountable)
+    );
+    if (num > 0 && cartItems.length > 0 && !hasDiscountableSale) {
       setAdditionalDiscountInput("");
       setToast({
         type: "error",
         message:
-          "No discountable products for auto-split — edit Additional Discount directly on individual items in the table.",
+          "No discountable sale products for auto-split — edit Additional Discount directly on individual sale items in the table.",
       });
       return;
     }
     isManualAddDiscRef.current = false;
-    setAdditionalDiscountInput(sanitized);
-    setCartItems((prev) => redistributeAdditionalDiscount(prev, num));
+    setAdditionalDiscountInput(displayStr);
+    setCartItems((prev) => applyAdditionalDiscount(prev, mode, num));
   };
 
-  // Directly edit Additional Discount on ANY item row (discountable or non-discountable) & sync bill total
+  const handleAdditionalDiscountModeSwitch = (nextMode: "percent" | "rupees") => {
+    if (nextMode === additionalDiscountType) return;
+    setAdditionalDiscountType(nextMode);
+    if (isManualAddDiscRef.current) {
+      isManualAddDiscRef.current = false;
+      setAdditionalDiscountInput("");
+      setCartItems((prev) => applyAdditionalDiscount(prev, nextMode, 0));
+      return;
+    }
+    const num = Math.max(0, Number(additionalDiscountInput) || 0);
+    if (num > 0) {
+      handleAdditionalDiscountChange(
+        nextMode === "percent" && num > 100 ? "100" : additionalDiscountInput,
+        nextMode
+      );
+    }
+  };
+
+  // Directly edit Additional Discount on ANY sale item row (discountable or non-discountable) & sync bill total
   const handleItemAdditionalDiscountChange = (lineId: string, rawVal: string) => {
+    const target = cartItems.find((item) => item.id === lineId);
+    if (!target || target.lineType === "return" || target.lineType === "exchange") return;
+
     const sanitized = rawVal.replace(/[^0-9.]/g, "");
     const parsed = Math.max(0, parseFloat(sanitized) || 0);
     isManualAddDiscRef.current = true;
+    setAdditionalDiscountType("rupees");
     const nextCart = cartItems.map((item) => {
       if (item.id !== lineId) return item;
       const qty = Math.max(1, Number(item.quantity) || 1);
@@ -1413,7 +1560,10 @@ export default function PosBillingView() {
     });
     setCartItems(nextCart);
     const totalSum = nextCart.reduce(
-      (acc, it) => acc + Math.max(0, Number(it.additionalDiscount) || 0),
+      (acc, it) =>
+        it.lineType === "return" || it.lineType === "exchange"
+          ? acc
+          : acc + Math.max(0, Number(it.additionalDiscount) || 0),
       0
     );
     setAdditionalDiscountInput(totalSum > 0 ? String(Number(totalSum.toFixed(2))) : "");
@@ -1501,14 +1651,21 @@ export default function PosBillingView() {
     );
   };
 
+  // Partition cart items into Sale vs inline Return / Exchange deductions
+  const saleCartItems = cartItems.filter(
+    (it) => it.lineType !== "return" && it.lineType !== "exchange"
+  );
+  const returnCartItems = cartItems.filter((it) => it.lineType === "return");
+  const exchangeCartItems = cartItems.filter((it) => it.lineType === "exchange");
+
   // Calculate bill totals
-  const additionalDiscountTotal = cartItems.reduce(
+  const additionalDiscountTotal = saleCartItems.reduce(
     (acc, it) => acc + Math.max(0, Number(it.additionalDiscount) || 0),
     0
   );
   const subtotal = Math.max(
     0,
-    cartItems.reduce(
+    saleCartItems.reduce(
       (acc, item) =>
         acc +
         (Number(item.price) || 0) * (Number(item.quantity) || 1) -
@@ -1517,11 +1674,21 @@ export default function PosBillingView() {
       0
     )
   );
+  const returnDeductionTotal = returnCartItems.reduce(
+    (acc, it) =>
+      acc + Math.abs(Number(it.total) || (Number(it.price) || 0) * (Number(it.quantity) || 1)),
+    0
+  );
+  const exchangeItemDeductionTotal = exchangeCartItems.reduce(
+    (acc, it) =>
+      acc + Math.abs(Number(it.total) || (Number(it.price) || 0) * (Number(it.quantity) || 1)),
+    0
+  );
   const totalQuantity = cartItems.reduce((acc, item) => acc + item.quantity, 0);
 
-  // Calculate coupon discount
+  // Calculate coupon discount (applies to Sale subtotal only)
   let discountAmount = 0;
-  if (appliedCoupon) {
+  if (appliedCoupon && subtotal > 0) {
     if (appliedCoupon.method === "percentage") {
       discountAmount = (subtotal * appliedCoupon.value) / 100;
       if (appliedCoupon.maxDiscountAmount && discountAmount > appliedCoupon.maxDiscountAmount) {
@@ -1533,11 +1700,18 @@ export default function PosBillingView() {
     if (discountAmount > subtotal) discountAmount = subtotal;
   }
 
-  // Tax calculation (5% inclusive) + full Exchange deduction (allows negative refund balance when exchange > bill)
+  // Tax calculation (5% inclusive) + full Return/Exchange deduction (allows negative refund balance when deductions > sale bill)
   const subtotalAfterDiscount = Math.max(0, subtotal - discountAmount);
   const rawExchangeValue = appliedExchange ? Number(appliedExchange.exchangeValue || 0) : 0;
   const exchangeCreditApplied = Number(rawExchangeValue.toFixed(2));
-  const netPayableSubtotal = Number((subtotalAfterDiscount - exchangeCreditApplied).toFixed(2));
+  const netPayableSubtotal = Number(
+    (
+      subtotalAfterDiscount -
+      returnDeductionTotal -
+      exchangeItemDeductionTotal -
+      exchangeCreditApplied
+    ).toFixed(2)
+  );
   const taxAmount = netPayableSubtotal > 0 ? (netPayableSubtotal * 5) / 105 : 0;
   const finalTotal = Math.round(netPayableSubtotal);
   const exchangeRefundDue = finalTotal < 0 ? Math.abs(finalTotal) : 0;
@@ -1713,16 +1887,20 @@ export default function PosBillingView() {
       return;
     }
 
-    const draftId = activeDraftId || `DRAFT-${Date.now().toString().slice(-6)}`;
+    const draftNow = new Date();
+    const draftTs = draftNow.getTime();
+    const draftId = activeDraftId || `DRAFT-${draftTs.toString().slice(-6)}`;
     const newDraft: DraftBill = {
       id: draftId,
-      createdAt: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
-      timestamp: Date.now(),
+      createdAt: draftNow.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
+      timestamp: draftTs,
       customer: selectedCustomer,
       items: cartItems,
       subtotal,
       discountAmount,
       additionalDiscountAmount: additionalDiscountTotal,
+      additionalDiscountMode: additionalDiscountType,
+      additionalDiscountValue: Math.max(0, Number(additionalDiscountInput) || 0),
       couponCode: appliedCoupon?.code,
       couponName: appliedCoupon?.name,
       taxAmount,
@@ -1743,7 +1921,9 @@ export default function PosBillingView() {
     setActiveDraftId(null);
     setBillNotes("");
     setAmountReceivedInput("");
+    setAdditionalDiscountType("percent");
     setAdditionalDiscountInput("");
+    isManualAddDiscRef.current = false;
 
     setToast({
       type: "success",
@@ -1753,19 +1933,34 @@ export default function PosBillingView() {
 
   // Resume drafted bill
   const handleResumeDraft = (draft: DraftBill) => {
-    const hydratedItems = draft.items.map((item) => ({
-      ...item,
-      discountable: resolveProductDiscountable(item.productId, item.discountable),
-      additionalDiscount: Math.max(0, Number(item.additionalDiscount) || 0),
-    }));
+    const hydratedItems = draft.items.map((item) => {
+      const lineType = item.lineType || "sale";
+      const isRetOrExch = lineType === "return" || lineType === "exchange";
+      return {
+        ...item,
+        lineType,
+        discountable: isRetOrExch
+          ? false
+          : resolveProductDiscountable(item.productId, item.discountable),
+        additionalDiscount: isRetOrExch ? 0 : Math.max(0, Number(item.additionalDiscount) || 0),
+      };
+    });
     setCartItems(hydratedItems);
     setSelectedCustomer(draft.customer);
     setCustomerPhoneInput(draft.customer?.mobile || "");
     setActiveDraftId(draft.id);
     setBillNotes(draft.notes || "");
-    const draftAddDisc =
-      Number(draft.additionalDiscountAmount ?? draft.customDiscountAmount) || 0;
-    setAdditionalDiscountInput(draftAddDisc > 0 ? String(draftAddDisc) : "");
+    const draftMode = draft.additionalDiscountMode === "rupees" ? "rupees" : "percent";
+    setAdditionalDiscountType(draftMode);
+    const draftInputVal =
+      draft.additionalDiscountMode === "percent"
+        ? Number(draft.additionalDiscountValue) || 0
+        : Number(
+            draft.additionalDiscountValue ??
+              draft.additionalDiscountAmount ??
+              draft.customDiscountAmount
+          ) || 0;
+    setAdditionalDiscountInput(draftInputVal > 0 ? String(draftInputVal) : "");
 
     if (draft.couponCode) {
       const cp = coupons.find((c) => c.code === draft.couponCode);
@@ -1828,7 +2023,7 @@ export default function PosBillingView() {
     };
   };
 
-  // Settle bill (Sale, Return Bill, or Exchange Bill)
+  // Settle bill (supports unified Sale + inline Return / Exchange deductions + negative refund tracking)
   const handleSettleBill = async () => {
     if (cartItems.length === 0) {
       setToast({ type: "error", message: "Please scan or add items before settling." });
@@ -1837,40 +2032,29 @@ export default function PosBillingView() {
 
     const resolvedCustomerMobile = (selectedCustomer?.mobile || customerPhoneInput || "").trim();
 
-    if (billingMode === "exchange") {
-      const mobileDigits = resolvedCustomerMobile.replace(/[^0-9]/g, "");
-      if (mobileDigits.length < 10) {
-        setToast({
-          type: "error",
-          message:
-            "Enter a valid Customer Mobile Number (10+ digits) so this Exchange Credit can be redeemed on their next visit.",
-        });
-        return;
-      }
+    // Require employee selection on every Sale line item (return/exchange items do not require staff)
+    const missingEmployeeItem = cartItems.find(
+      (item) =>
+        item.lineType !== "return" && item.lineType !== "exchange" && !item.employeeDocId
+    );
+    if (missingEmployeeItem) {
+      setToast({
+        type: "error",
+        message: `Select an Employee / Staff for "${missingEmployeeItem.title}" before settling.`,
+      });
+      return;
     }
 
-    if (billingMode === "sale") {
-      // Require employee selection on every line item for employee sales tracking
-      const missingEmployeeItem = cartItems.find((item) => !item.employeeDocId);
-      if (missingEmployeeItem) {
+    if (paymentMethod === "split") {
+      const targetAbs = Math.abs(finalTotal);
+      const splitTotal =
+        (splitPayment.cash || 0) + (splitPayment.upi || 0) + (splitPayment.card || 0);
+      if (splitTotal !== targetAbs) {
         setToast({
           type: "error",
-          message: `Select an Employee / Staff for "${missingEmployeeItem.title}" before settling.`,
+          message: `Split payment sum (₹${splitTotal}) does not match ${finalTotal < 0 ? "Refund" : "Total"} (₹${targetAbs}). Difference: ₹${targetAbs - splitTotal}`,
         });
         return;
-      }
-
-      if (paymentMethod === "split") {
-        const targetAbs = Math.abs(finalTotal);
-        const splitTotal =
-          (splitPayment.cash || 0) + (splitPayment.upi || 0) + (splitPayment.card || 0);
-        if (splitTotal !== targetAbs) {
-          setToast({
-            type: "error",
-            message: `Split payment sum (₹${splitTotal}) does not match ${finalTotal < 0 ? "Refund" : "Total"} (₹${targetAbs}). Difference: ₹${targetAbs - splitTotal}`,
-          });
-          return;
-        }
       }
     }
 
@@ -1942,6 +2126,8 @@ export default function PosBillingView() {
       // Clean items to ensure no undefined fields
       const cleanItems: PosCartItem[] = cartItems.map((item) => ({
         id: item.id || `item_${Date.now()}`,
+        lineType: item.lineType || "sale",
+        ...(item.returnReason ? { returnReason: item.returnReason } : {}),
         productId: item.productId || "",
         variantId: item.variantId || "",
         title: item.title || "Product Item",
@@ -1956,9 +2142,12 @@ export default function PosBillingView() {
         listPrice: Number(item.listPrice) || 0,
         discountRupees: Number(item.discountRupees) || 0,
         discountable: Boolean(item.discountable),
-        additionalDiscount: Math.max(0, Number(item.additionalDiscount) || 0),
+        additionalDiscount:
+          item.lineType === "return" || item.lineType === "exchange"
+            ? 0
+            : Math.max(0, Number(item.additionalDiscount) || 0),
         categoryName: item.categoryName || "General",
-        price: Number(item.price) || 0,
+        price: Math.abs(Number(item.price) || 0),
         quantity: Number(item.quantity) || 1,
         discount: Number(item.discount) || 0,
         total: Number(item.total) || 0,
@@ -1969,7 +2158,13 @@ export default function PosBillingView() {
         employeeRole: item.employeeRole || "",
       }));
 
-      const grossSubtotalCalc = cleanItems.reduce((acc, it) => {
+      const saleItemsOnly = cleanItems.filter(
+        (it) => it.lineType !== "return" && it.lineType !== "exchange"
+      );
+      const returnItemsOnly = cleanItems.filter((it) => it.lineType === "return");
+      const exchangeItemsOnly = cleanItems.filter((it) => it.lineType === "exchange");
+
+      const grossSubtotalCalc = saleItemsOnly.reduce((acc, it) => {
         const lu =
           typeof it.listPrice === "number" && it.listPrice > it.price
             ? it.listPrice
@@ -1977,101 +2172,21 @@ export default function PosBillingView() {
         return acc + lu * (Number(it.quantity) || 1);
       }, 0);
 
-      // Direct Return Bill or Exchange Bill flow (no modal)
-      if (billingMode === "return" || billingMode === "exchange") {
-        const result = await processPosReturnOrExchangeBill({
-          mode: billingMode,
-          items: cleanItems.map((it) => ({
-            productId: it.productId,
-            variantId: it.variantId,
-            title: it.title,
-            barcode: it.barcode,
-            scannedBarcodes: it.scannedBarcodes,
-            brand: it.brand,
-            size: it.size,
-            color: it.color,
-            design: it.design,
-            quantity: it.quantity,
-            unitPrice: it.price,
-            lineTotal: it.total,
-          })),
-          totalAmount: finalTotal,
-          reason: returnReason,
-          notes: billNotes,
-          billDate: billDateObj,
-          customerId: selectedCustomer?.id || "",
-          customerCode: selectedCustomer?.customerCode || "",
-          customerName: selectedCustomer?.customerName || "Walk-in Retail Buyer",
-          customerMobile: resolvedCustomerMobile,
-        });
-
-        // Clear released barcodes from local POS caches so they can be sold immediately
-        if (result.releasedBarcodes.length > 0) {
-          const releasedLowerSet = new Set(
-            result.releasedBarcodes.map((bc) => bc.trim().toLowerCase())
-          );
-          for (const rel of releasedLowerSet) {
-            usedBarcodesRef.current.delete(rel);
-          }
-          purchasesCacheRef.current = purchasesCacheRef.current.map((p) =>
-            Array.isArray(p.usedBarcodes)
-              ? {
-                  ...p,
-                  usedBarcodes: p.usedBarcodes.filter(
-                    (ub) => !releasedLowerSet.has(ub.trim().toLowerCase())
-                  ),
-                }
-              : p
-          );
-        }
-
-        const returnOrExchangeReceiptBill: SettledBill = {
-          id: result.recordId,
-          billNo: result.refNo,
-          billType: billingMode,
-          date: billDateObj.toISOString(),
-          timestamp: billDateObj.getTime(),
-          customer: cleanCustomer,
-          items: cleanItems,
-          itemCount: cleanItems.length,
-          totalQuantity,
-          subtotal: Number(subtotal) || 0,
-          grossSubtotal: Math.round(grossSubtotalCalc * 100) / 100,
-          discountAmount: 0,
-          customerDiscountAmount: 0,
-          couponDiscountAmount: 0,
-          additionalDiscountAmount: additionalDiscountTotal,
-          reason: returnReason,
-          taxAmount: 0,
-          totalAmount: Number(finalTotal) || 0,
-          paymentMethod,
-          status: "completed",
-          notes: billNotes || "",
-          store: "Secunderabad Outlet",
-          createdAt: new Date().toISOString(),
-        };
-
-        setToast({
-          type: "success",
-          message:
-            billingMode === "exchange"
-              ? `Exchange Bill ${result.refNo} saved (Credit ₹${formatCleanNumber(finalTotal)} on ${resolvedCustomerMobile}) & sent to print!`
-              : `Return Bill ${result.refNo} saved (+${totalQuantity} stock restored) & sent to print!`,
-        });
-        void printThermalReceipt(returnOrExchangeReceiptBill, preOpenedPrintWin);
-        handleInitiateNewBill();
-        return;
-      }
-
       const billNo = await generateDailyBillNumber(billDateObj);
       const isCustomerDiscount = appliedCoupon?.type === "customer";
       const customerDiscountAmount = isCustomerDiscount ? Number(discountAmount) || 0 : 0;
       const couponDiscountAmount = isCustomerDiscount ? 0 : Number(discountAmount) || 0;
+      const resolvedBillType: "sale" | "return" | "exchange" =
+        saleItemsOnly.length > 0
+          ? "sale"
+          : exchangeItemsOnly.length > 0 && returnItemsOnly.length === 0
+            ? "exchange"
+            : "return";
 
       const newBill: SettledBill = {
         id: "",
         billNo,
-        billType: "sale",
+        billType: resolvedBillType,
         date: billDateObj.toISOString(),
         timestamp: billDateObj.getTime(),
         customer: cleanCustomer,
@@ -2084,6 +2199,10 @@ export default function PosBillingView() {
         customerDiscountAmount: Math.round(customerDiscountAmount * 100) / 100,
         couponDiscountAmount: Math.round(couponDiscountAmount * 100) / 100,
         additionalDiscountAmount: Math.round(additionalDiscountTotal * 100) / 100,
+        additionalDiscountMode: additionalDiscountType,
+        additionalDiscountValue: Math.max(0, Number(additionalDiscountInput) || 0),
+        returnDeductionAmount: Math.round(returnDeductionTotal * 100) / 100,
+        exchangeItemDeductionAmount: Math.round(exchangeItemDeductionTotal * 100) / 100,
         couponCode: appliedCoupon?.code || "",
         couponName: appliedCoupon?.name || "",
         ...(appliedExchange
@@ -2093,6 +2212,18 @@ export default function PosBillingView() {
               exchangeBillNo: appliedExchange.billNo,
               exchangeAmount: Number(exchangeCreditApplied) || 0,
               exchangeRefundAmount: exchangeRefundDue,
+            }
+          : exchangeRefundDue > 0
+            ? {
+                exchangeRefundAmount: exchangeRefundDue,
+              }
+            : {}),
+        ...(returnItemsOnly.length > 0 || exchangeItemsOnly.length > 0
+          ? {
+              reason:
+                returnItemsOnly[0]?.returnReason ||
+                exchangeItemsOnly[0]?.returnReason ||
+                returnReason,
             }
           : {}),
         taxAmount: Number(taxAmount) || 0,
@@ -2120,7 +2251,90 @@ export default function PosBillingView() {
       const docRef = await addDoc(collection(db, "sales"), payloadToSave);
       newBill.id = docRef.id;
 
-      // Mark all scanned unique barcodes in this settled bill as USED so they cannot be scanned/sold again
+      // Record & restore Return / Exchange items included in this unified POS bill
+      const clearReleasedFromCaches = (releasedBarcodes: string[]) => {
+        if (releasedBarcodes.length === 0) return;
+        const releasedLowerSet = new Set(releasedBarcodes.map((bc) => bc.trim().toLowerCase()));
+        for (const rel of releasedLowerSet) {
+          usedBarcodesRef.current.delete(rel);
+        }
+        purchasesCacheRef.current = purchasesCacheRef.current.map((p) =>
+          Array.isArray(p.usedBarcodes)
+            ? {
+                ...p,
+                usedBarcodes: p.usedBarcodes.filter(
+                  (ub) => !releasedLowerSet.has(ub.trim().toLowerCase())
+                ),
+              }
+            : p
+        );
+      };
+
+      if (returnItemsOnly.length > 0) {
+        const retRes = await processPosReturnOrExchangeBill({
+          mode: "return",
+          billId: docRef.id,
+          billNo,
+          items: returnItemsOnly.map((it) => ({
+            productId: it.productId,
+            variantId: it.variantId,
+            title: it.title,
+            barcode: it.barcode,
+            scannedBarcodes: it.scannedBarcodes,
+            brand: it.brand,
+            size: it.size,
+            color: it.color,
+            design: it.design,
+            quantity: it.quantity,
+            unitPrice: it.price,
+            lineTotal: Math.abs(Number(it.total) || 0),
+          })),
+          totalAmount: returnDeductionTotal,
+          reason: returnItemsOnly[0]?.returnReason || returnReason,
+          notes: billNotes,
+          billDate: billDateObj,
+          customerId: selectedCustomer?.id || "",
+          customerCode: selectedCustomer?.customerCode || "",
+          customerName: selectedCustomer?.customerName || "Walk-in Retail Buyer",
+          customerMobile: resolvedCustomerMobile,
+        });
+        clearReleasedFromCaches(retRes.releasedBarcodes);
+      }
+
+      if (exchangeItemsOnly.length > 0) {
+        const exchRes = await processPosReturnOrExchangeBill({
+          mode: "exchange",
+          billId: docRef.id,
+          billNo,
+          markExchangeRedeemed: true,
+          cashRefundedToCustomer: exchangeRefundDue,
+          items: exchangeItemsOnly.map((it) => ({
+            productId: it.productId,
+            variantId: it.variantId,
+            title: it.title,
+            barcode: it.barcode,
+            scannedBarcodes: it.scannedBarcodes,
+            brand: it.brand,
+            size: it.size,
+            color: it.color,
+            design: it.design,
+            quantity: it.quantity,
+            unitPrice: it.price,
+            lineTotal: Math.abs(Number(it.total) || 0),
+          })),
+          totalAmount: exchangeItemDeductionTotal,
+          reason: exchangeItemsOnly[0]?.returnReason || returnReason,
+          notes: billNotes,
+          billDate: billDateObj,
+          customerId: selectedCustomer?.id || "",
+          customerCode: selectedCustomer?.customerCode || "",
+          customerName: selectedCustomer?.customerName || "Walk-in Retail Buyer",
+          customerMobile: resolvedCustomerMobile,
+        });
+        clearReleasedFromCaches(exchRes.releasedBarcodes);
+      }
+
+      // Mark all scanned unique barcodes in SALE lines as USED so they cannot be scanned/sold again
       try {
         const soldNowIso = new Date().toISOString();
         const usedRecords: Array<{
@@ -2130,7 +2344,7 @@ export default function PosBillingView() {
           shortcode: string;
           price: number;
         }> = [];
-        for (const item of cleanItems) {
+        for (const item of saleItemsOnly) {
           const itemCodes = Array.isArray(item.scannedBarcodes) ? [...item.scannedBarcodes] : [];
           if (
             itemCodes.length === 0 &&
@@ -2218,9 +2432,9 @@ export default function PosBillingView() {
         saveDraftsToStorage(remainingDrafts);
       }
 
-      // Decrement product totalStock & record lastSoldAt in Firestore
+      // Decrement product totalStock & record lastSoldAt in Firestore ONLY for Sale lines
       try {
-        for (const item of cartItems) {
+        for (const item of saleItemsOnly) {
           if (item.productId) {
             const pRef = doc(db, "products", item.productId);
             getDoc(pRef)
@@ -2239,7 +2453,13 @@ export default function PosBillingView() {
         console.warn("Stock adjustment notice:", e);
       }
 
-      setToast({ type: "success", message: `Bill ${billNo} settled & sent to print!` });
+      setToast({
+        type: "success",
+        message:
+          finalTotal < 0
+            ? `Bill ${billNo} settled — Refund ₹${formatCleanNumber(Math.abs(finalTotal))} to customer & sent to print!`
+            : `Bill ${billNo} settled & sent to print!`,
+      });
       void printThermalReceipt(newBill, preOpenedPrintWin);
       handleInitiateNewBill();
     } catch (err) {
@@ -2262,9 +2482,11 @@ export default function PosBillingView() {
     setActiveDraftId(null);
     setBillNotes("");
     setAmountReceivedInput("");
+    setAdditionalDiscountType("percent");
     setAdditionalDiscountInput("");
     isManualAddDiscRef.current = false;
-    setBillingMode("sale");
+    setShowReturnExchangeBar(false);
+    setScanEntryMode("return");
     setReturnReason(RETURN_REASONS[0]);
     setBillDate(getTodayLocalIso());
     setPaymentMethod("cash");
@@ -2331,7 +2553,7 @@ export default function PosBillingView() {
         .slice(0, 10)
     : [];
 
-  const missingEmployeeCount = cartItems.filter((item) => !item.employeeDocId).length;
+  const missingEmployeeCount = saleCartItems.filter((item) => !item.employeeDocId).length;
 
   useEffect(() => {
     shortcutHandlersRef.current = {
@@ -2351,11 +2573,9 @@ export default function PosBillingView() {
       handleClear: () => {
         if (cartItems.length > 0 && isEditable) {
           if (confirm("Are you sure you want to clear current billing items?")) {
-            if (billingMode === "sale") {
-              const codes = collectBarcodesFromItems(cartItems);
-              if (codes.length > 0) {
-                void releaseReservedBarcodes(db, codes).catch(() => {});
-              }
+            const codes = collectBarcodesFromItems(cartItems);
+            if (codes.length > 0) {
+              void releaseReservedBarcodes(db, codes).catch(() => {});
             }
             setCartItems([]);
             setAppliedCoupon(null);
@@ -2363,6 +2583,7 @@ export default function PosBillingView() {
             setActiveDraftId(null);
             setAmountReceivedInput("");
             setAdditionalDiscountInput("");
+            isManualAddDiscRef.current = false;
           }
         }
       },
@@ -2505,14 +2726,14 @@ export default function PosBillingView() {
     return parts.length === 3 ? `${parts[2]}${parts[1]}${parts[0]}` : billDate;
   })();
 
-  const grossSubtotal = cartItems.reduce((acc, it) => {
+  const grossSubtotal = saleCartItems.reduce((acc, it) => {
     const lu =
       typeof it.listPrice === "number" && it.listPrice > it.price
         ? it.listPrice
         : it.price;
     return acc + lu * (Number(it.quantity) || 1);
   }, 0);
-  const itemDiscountTotal = cartItems.reduce((acc, it) => {
+  const itemDiscountTotal = saleCartItems.reduce((acc, it) => {
     const q = Number(it.quantity) || 1;
     const lu =
       typeof it.listPrice === "number" && it.listPrice > it.price
@@ -2520,7 +2741,7 @@ export default function PosBillingView() {
         : it.price;
     return acc + Math.max(0, lu - it.price) * q + (Number(it.discount) || 0);
   }, 0);
-  const discountableUnitCount = cartItems.reduce(
+  const discountableUnitCount = saleCartItems.reduce(
     (acc, it) => acc + (it.discountable ? Math.max(1, Number(it.quantity) || 1) : 0),
     0
   );
@@ -2548,11 +2769,7 @@ export default function PosBillingView() {
           </div>
           <div className="flex flex-wrap items-center gap-2 min-w-0">
             <h1 className="text-sm sm:text-[15px] font-medium text-white tracking-tight truncate">
-              {billingMode === "return"
-                ? "Return Bill (POS Direct Return)"
-                : billingMode === "exchange"
-                  ? "Exchange Bill (POS Exchange Credit)"
-                  : "Sales Invoice (Retail Billing / POS)"}
+              Sales Invoice (Retail Billing / POS)
             </h1>
             <span className="rounded-[3px] border border-[#d67a42] bg-[#9e4510] px-2 py-0.5 text-[10px] font-mono font-medium text-white">
               {cartItems.length} {cartItems.length === 1 ? "Line" : "Lines"} • {totalQuantity} Units
@@ -2624,82 +2841,6 @@ export default function PosBillingView() {
       {/* Invoice Metadata Header Form */}
       <div className="px-3 pt-2 shrink-0">
         <div className="rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-2 space-y-2">
-          {/* POS Billing Mode Radio Select: Sale / Return / Exchange */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#e2e8f0] text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-medium text-[#991b1b] text-[11px]">Bill Type :</span>
-              <div role="radiogroup" aria-label="POS Bill Mode" className="flex flex-wrap items-center gap-1.5">
-                {[
-                  {
-                    id: "sale" as const,
-                    label: "Sale Bill",
-                    activeClass: "border-[#15803d] bg-[#ddf7ec] text-[#0e6b4c]",
-                    dotClass: "accent-[#15803d]",
-                  },
-                  {
-                    id: "return" as const,
-                    label: "Return",
-                    activeClass: "border-[#c97a7e] bg-[#f6dfe1] text-[#8b1e2b]",
-                    dotClass: "accent-[#8b1e2b]",
-                  },
-                  {
-                    id: "exchange" as const,
-                    label: "Exchange",
-                    activeClass: "border-[#9fa6e0] bg-[#e6e8fa] text-[#312e81]",
-                    dotClass: "accent-[#312e81]",
-                  },
-                ].map((opt) => {
-                  const selected = billingMode === opt.id;
-                  return (
-                    <label
-                      key={opt.id}
-                      className={`inline-flex items-center gap-1.5 rounded-[3px] border px-2.5 py-1 text-[11px] font-medium cursor-pointer transition-colors ${
-                        selected
-                          ? opt.activeClass
-                          : "border-[#cbd5e1] bg-[#f8fafc] text-[#334155] hover:bg-[#eef7fc]"
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="pos-billing-mode"
-                        value={opt.id}
-                        checked={selected}
-                        disabled={!isEditable}
-                        onChange={() => handleBillingModeChange(opt.id)}
-                        className={`h-3.5 w-3.5 cursor-pointer ${opt.dotClass}`}
-                      />
-                      <span>{opt.label}</span>
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-
-            {billingMode !== "sale" && (
-              <div className="flex items-center gap-2 min-w-0">
-                <label className="text-[11px] font-medium text-[#991b1b] shrink-0">
-                  {billingMode === "exchange" ? "Exchange Reason :" : "Return Reason :"}
-                </label>
-                <select
-                  value={returnReason}
-                  onChange={(e) => setReturnReason(e.target.value)}
-                  className="h-7 rounded-[3px] border border-[#cbd5e1] bg-white px-2 text-xs text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden cursor-pointer"
-                >
-                  {(billingMode === "exchange" ? EXCHANGE_REASONS : RETURN_REASONS).map((r) => (
-                    <option key={r} value={r}>
-                      {r}
-                    </option>
-                  ))}
-                </select>
-                {billingMode === "exchange" && (
-                  <span className="hidden sm:inline-flex items-center rounded-[3px] border border-[#c7cbe8] bg-[#e6e8fa] px-2 py-0.5 text-[10px] font-medium text-[#312e81]">
-                    Customer mobile required to save exchange credit
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-5 gap-y-2 text-xs">
             {/* Column 1 Row 1: Invoice No */}
             <div className="flex items-center gap-2">
@@ -2968,19 +3109,10 @@ export default function PosBillingView() {
             {/* Column 2 Row 2: Phone */}
             <div className="flex items-center gap-2">
               <label className="w-20 xl:w-24 shrink-0 font-medium text-[#991b1b] flex items-center justify-between">
-                <span>
-                  Phone{billingMode === "exchange" ? " *" : ""}
-                </span>
+                <span>Phone</span>
                 <span>:</span>
               </label>
-              <div
-                className={`flex flex-1 items-center h-7 rounded-[3px] border px-2 min-w-0 ${
-                  billingMode === "exchange" &&
-                  !(selectedCustomer?.mobile || customerPhoneInput.trim())
-                    ? "border-[#c7cbe8] bg-[#eef2ff]"
-                    : "border-[#cbd5e1] bg-[#f8fafc]"
-                }`}
-              >
+              <div className="flex flex-1 items-center h-7 rounded-[3px] border border-[#cbd5e1] bg-[#f8fafc] px-2 min-w-0">
                 <Phone className="h-3 w-3 text-[#64748b] mr-1.5 shrink-0" />
                 {selectedCustomer ? (
                   <span className="font-mono text-xs font-medium text-[#0f172a] truncate">
@@ -2989,19 +3121,13 @@ export default function PosBillingView() {
                 ) : (
                   <input
                     type="tel"
-                    placeholder={
-                      billingMode === "exchange"
-                        ? "Customer mobile (required for exchange credit)..."
-                        : "Enter mobile or search..."
-                    }
+                    placeholder="Enter mobile or search..."
                     value={customerPhoneInput}
                     onChange={(e) => {
                       const val = e.target.value;
                       setCustomerPhoneInput(val);
-                      if (billingMode === "sale") {
-                        setCustomerSearchQuery(val);
-                        setShowCustomerDropdown(Boolean(val.trim()));
-                      }
+                      setCustomerSearchQuery(val);
+                      setShowCustomerDropdown(Boolean(val.trim()));
                     }}
                     className="w-full bg-transparent font-mono text-xs text-[#0f172a] placeholder:text-[#64748b] focus:outline-hidden"
                   />
@@ -3072,8 +3198,8 @@ export default function PosBillingView() {
             </div>
           )}
 
-          {/* Product / Barcode Scanner Bar */}
-          <div className="rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-2 shrink-0">
+          {/* Product / Barcode Scanner Bar + Inline Add Return / Exchange */}
+          <div className="rounded-[3px] border border-[#cbd5e1] bg-white px-3 py-2 space-y-2 shrink-0">
             <div className="flex flex-col xl:flex-row items-stretch xl:items-center gap-2">
               <div className="flex flex-1 flex-col sm:flex-row items-stretch sm:items-center gap-2 min-w-0">
                 <label className="text-xs font-medium text-[#991b1b] whitespace-nowrap shrink-0">
@@ -3089,18 +3215,18 @@ export default function PosBillingView() {
                       ref={barcodeInputRef}
                       type="text"
                       placeholder={
-                        billingMode === "return"
-                          ? "Scan item barcode for Return Bill [F2]..."
-                          : billingMode === "exchange"
-                            ? "Scan item barcode for Exchange Bill [F2]..."
+                        activeEntryMode === "return"
+                          ? "Scan barcode to LESS Return item [F2]..."
+                          : activeEntryMode === "exchange"
+                            ? "Scan barcode to LESS Exchange item [F2]..."
                             : "Scan barcode / enter code [F2]..."
                       }
                       value={barcodeInput}
                       onChange={(e) => setBarcodeInput(e.target.value)}
                       className={`w-full h-8 rounded-[3px] border pl-2.5 pr-8 text-xs font-mono font-medium text-[#0f172a] placeholder:text-[#64748b] focus:bg-white focus:outline-hidden transition-colors ${
-                        billingMode === "return"
+                        activeEntryMode === "return"
                           ? "border-[#e2b4b4] bg-[#fdf2f2] focus:border-[#8b1e2b]"
-                          : billingMode === "exchange"
+                          : activeEntryMode === "exchange"
                             ? "border-[#c7cbe8] bg-[#eef2ff] focus:border-[#312e81]"
                             : "border-[#99d8b5] bg-[#ecf8f1] focus:border-[#15803d]"
                       }`}
@@ -3127,9 +3253,9 @@ export default function PosBillingView() {
                     type="submit"
                     disabled={scanningBarcode}
                     className={`h-8 px-3 shrink-0 rounded-[3px] border disabled:opacity-60 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                      billingMode === "return"
+                      activeEntryMode === "return"
                         ? "border-[#7f1d1d] bg-[#991b1b] hover:bg-[#7f1d1d]"
-                        : billingMode === "exchange"
+                        : activeEntryMode === "exchange"
                           ? "border-[#312e81] bg-[#4338ca] hover:bg-[#3730a3]"
                           : "border-[#14532d] bg-[#15803d] hover:bg-[#166534]"
                     }`}
@@ -3138,9 +3264,9 @@ export default function PosBillingView() {
                     <span>
                       {scanningBarcode
                         ? "Finding..."
-                        : billingMode === "return"
+                        : activeEntryMode === "return"
                           ? "Add Return"
-                          : billingMode === "exchange"
+                          : activeEntryMode === "exchange"
                             ? "Add Exch"
                             : "Add (Enter)"}
                     </span>
@@ -3149,12 +3275,16 @@ export default function PosBillingView() {
               </div>
 
               {/* Quick Manual Product / Short Code / SKU Search */}
-              <div className="relative w-full xl:w-64 shrink-0">
+              <div className="relative w-full xl:w-56 shrink-0">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#64748b]" />
                 <input
                   ref={productSearchInputRef}
                   type="text"
-                  placeholder="Search item / SC / SKU... [F3]"
+                  placeholder={
+                    showReturnExchangeBar
+                      ? `Custom ${scanEntryMode} item... [F3]`
+                      : "Search item / SC / SKU... [F3]"
+                  }
                   value={productSearchQuery}
                   onChange={(e) => {
                     setProductSearchQuery(e.target.value);
@@ -3212,7 +3342,98 @@ export default function PosBillingView() {
                   </div>
                 )}
               </div>
+
+              {/* Toggle Inline Return / Exchange Item Entry */}
+              <button
+                type="button"
+                disabled={!isEditable}
+                onClick={toggleReturnExchangeBar}
+                className={`h-8 px-2.5 shrink-0 rounded-[3px] border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50 ${
+                  showReturnExchangeBar
+                    ? "border-[#7f1d1d] bg-[#991b1b] text-white hover:bg-[#7f1d1d]"
+                    : "border-[#c97a7e] bg-[#fdf2f2] text-[#8b1e2b] hover:bg-[#f6dfe1]"
+                }`}
+                title="Scan or pick custom items to deduct as Return / Exchange"
+              >
+                <ArrowLeftRight className="h-3.5 w-3.5" />
+                <span>{showReturnExchangeBar ? "Back to Sale Scan" : "Add Return / Exchange"}</span>
+              </button>
             </div>
+
+            {showReturnExchangeBar && (
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-dashed border-[#cbd5e1] text-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-medium text-[#8b1e2b]">
+                    Deduction Entry Type :
+                  </span>
+                  <div className="inline-flex items-center gap-1.5" role="radiogroup" aria-label="Return or Exchange entry type">
+                    <label
+                      className={`inline-flex items-center gap-1 rounded-[3px] border px-2 py-0.5 text-[11px] font-medium cursor-pointer ${
+                        scanEntryMode === "return"
+                          ? "border-[#c97a7e] bg-[#f6dfe1] text-[#8b1e2b]"
+                          : "border-[#cbd5e1] bg-[#f8fafc] text-[#334155] hover:bg-[#fdf2f2]"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="pos-inline-ret-exch-mode"
+                        checked={scanEntryMode === "return"}
+                        onChange={() => handleSelectReturnOrExchangeEntryType("return")}
+                        className="h-3 w-3 accent-[#8b1e2b] cursor-pointer"
+                      />
+                      <span>Return (-)</span>
+                    </label>
+                    <label
+                      className={`inline-flex items-center gap-1 rounded-[3px] border px-2 py-0.5 text-[11px] font-medium cursor-pointer ${
+                        scanEntryMode === "exchange"
+                          ? "border-[#9fa6e0] bg-[#e6e8fa] text-[#312e81]"
+                          : "border-[#cbd5e1] bg-[#f8fafc] text-[#334155] hover:bg-[#eef2ff]"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="pos-inline-ret-exch-mode"
+                        checked={scanEntryMode === "exchange"}
+                        onChange={() => handleSelectReturnOrExchangeEntryType("exchange")}
+                        className="h-3 w-3 accent-[#312e81] cursor-pointer"
+                      />
+                      <span>Exchange (-)</span>
+                    </label>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <label className="text-[11px] font-medium text-[#475569]">Reason:</label>
+                    <select
+                      value={returnReason}
+                      onChange={(e) => setReturnReason(e.target.value)}
+                      className="h-6 rounded-[3px] border border-[#cbd5e1] bg-white px-2 text-[11px] text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden cursor-pointer"
+                    >
+                      {(scanEntryMode === "exchange" ? EXCHANGE_REASONS : RETURN_REASONS).map((r) => (
+                        <option key={r} value={r}>
+                          {r}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="hidden sm:inline text-[10.5px] text-[#475569]">
+                    Scan barcode [F2] or search custom item [F3] to add less
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowReturnExchangeBar(false);
+                      barcodeInputRef.current?.focus();
+                    }}
+                    className="h-6 rounded-[3px] border border-[#99d8b5] bg-[#ddf7ec] hover:bg-[#c8f2df] px-2 text-[10.5px] font-medium text-[#0e6b4c] cursor-pointer"
+                  >
+                    Done (Sale Mode)
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Spreadsheet-Style Cart Items Table — #83c7ed Sky Cyan header & #949da8 Slate floor */}
@@ -3291,12 +3512,17 @@ export default function PosBillingView() {
                     </tr>
                   ) : (
                     cartItems.map((item, index) => {
+                      const isReturnLine = item.lineType === "return";
+                      const isExchangeLine = item.lineType === "exchange";
+                      const isDeductionLine = isReturnLine || isExchangeLine;
                       const mrpVal =
                         typeof item.listPrice === "number" && item.listPrice > item.price
                           ? item.listPrice
                           : item.price;
-                      const perUnitDisc = Math.max(0, mrpVal - item.price);
-                      const lineDiscTotal = perUnitDisc * item.quantity + (Number(item.discount) || 0);
+                      const perUnitDisc = isDeductionLine ? 0 : Math.max(0, mrpVal - item.price);
+                      const lineDiscTotal = isDeductionLine
+                        ? 0
+                        : perUnitDisc * item.quantity + (Number(item.discount) || 0);
                       const primaryCode =
                         Array.isArray(item.scannedBarcodes) && item.scannedBarcodes.length > 0
                           ? item.scannedBarcodes.join(", ")
@@ -3306,7 +3532,13 @@ export default function PosBillingView() {
                         <tr
                           key={item.id}
                           className={`${
-                            index % 2 === 0 ? "bg-white" : "bg-[#eef7fc]"
+                            isReturnLine
+                              ? "bg-[#fdf2f2]/80"
+                              : isExchangeLine
+                                ? "bg-[#eef2ff]/80"
+                                : index % 2 === 0
+                                  ? "bg-white"
+                                  : "bg-[#eef7fc]"
                           } hover:bg-[#dff1fb] transition-colors`}
                         >
                           <td className="px-2 py-2 text-center font-mono text-[11px] font-medium text-[#475569] border-r border-[#dbe6f0]">
@@ -3325,8 +3557,18 @@ export default function PosBillingView() {
                           </td>
 
                           <td className="px-2.5 py-2 border-r border-[#dbe6f0] min-w-[180px]">
-                            <div className="font-medium text-[#0f172a] leading-tight">
-                              {item.title}
+                            <div className="flex flex-wrap items-center gap-1.5 font-medium text-[#0f172a] leading-tight">
+                              {isReturnLine && (
+                                <span className="rounded-[3px] border border-[#e2b4b4] bg-[#f6dfe1] px-1 py-0.2 text-[9px] font-mono font-medium text-[#8b1e2b]">
+                                  RETURN (-)
+                                </span>
+                              )}
+                              {isExchangeLine && (
+                                <span className="rounded-[3px] border border-[#c7cbe8] bg-[#e6e8fa] px-1 py-0.2 text-[9px] font-mono font-medium text-[#312e81]">
+                                  EXCHANGE (-)
+                                </span>
+                              )}
+                              <span>{item.title}</span>
                             </div>
                             <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px] text-[#64748b]">
                               <span>{item.categoryName}</span>
@@ -3334,15 +3576,20 @@ export default function PosBillingView() {
                               {item.size && <span>• Sz: {item.size}</span>}
                               {item.color && <span>• {item.color}</span>}
                               {item.design && <span>• {item.design}</span>}
+                              {isDeductionLine && item.returnReason && (
+                                <span className="text-[#8b1e2b]">• {item.returnReason}</span>
+                              )}
                             </div>
                           </td>
 
                           <td className="px-2 py-1.5 border-r border-[#dbe6f0]">
                             <div
                               className={`rounded-[3px] border ${
-                                item.employeeDocId
-                                  ? "border-[#99d8b5] bg-[#ddf7ec]"
-                                  : "border-[#e7ce7e] bg-[#fcf3cf]"
+                                isDeductionLine
+                                  ? "border-[#cbd5e1] bg-[#f8fafc]"
+                                  : item.employeeDocId
+                                    ? "border-[#99d8b5] bg-[#ddf7ec]"
+                                    : "border-[#e7ce7e] bg-[#fcf3cf]"
                               }`}
                             >
                               <SearchableDropdown
@@ -3350,7 +3597,7 @@ export default function PosBillingView() {
                                 allowClear
                                 className="w-full"
                                 minMenuWidth={140}
-                                placeholder="-- Code --"
+                                placeholder={isDeductionLine ? "-- Opt --" : "-- Code --"}
                                 searchPlaceholder="Code..."
                                 value={item.employeeDocId}
                                 onChange={(val) => handleItemEmployeeChange(item.id, val)}
@@ -3404,31 +3651,45 @@ export default function PosBillingView() {
                           </td>
 
                           <td className="px-1.5 py-1.5 border-r border-[#dbe6f0] text-right">
-                            <input
-                              type="number"
-                              min="0"
-                              step="1"
-                              disabled={!isEditable}
-                              value={item.additionalDiscount ? String(item.additionalDiscount) : ""}
-                              onChange={(e) =>
-                                handleItemAdditionalDiscountChange(item.id, e.target.value)
-                              }
-                              placeholder="0"
-                              title={
-                                item.discountable
-                                  ? "Edit Additional Discount for this discountable item"
-                                  : "Manual Additional Discount (product excluded from auto-split)"
-                              }
-                              className={`w-20 h-6 rounded-[3px] border px-1.5 text-right font-mono text-[11px] font-medium text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden disabled:bg-[#f4f5f7] ${
-                                item.discountable
-                                  ? "border-[#cbd5e1] bg-white"
-                                  : "border-[#e7ce7e] bg-[#fffdf5]"
-                              }`}
-                            />
+                            {isDeductionLine ? (
+                              <span className="inline-block w-20 text-center font-mono text-[11px] text-[#64748b]">
+                                —
+                              </span>
+                            ) : (
+                              <input
+                                type="number"
+                                min="0"
+                                step="1"
+                                disabled={!isEditable}
+                                value={item.additionalDiscount ? String(item.additionalDiscount) : ""}
+                                onChange={(e) =>
+                                  handleItemAdditionalDiscountChange(item.id, e.target.value)
+                                }
+                                placeholder="0"
+                                title={
+                                  item.discountable
+                                    ? "Edit Additional Discount for this discountable item"
+                                    : "Manual Additional Discount (product excluded from auto-split)"
+                                }
+                                className={`w-20 h-6 rounded-[3px] border px-1.5 text-right font-mono text-[11px] font-medium text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden disabled:bg-[#f4f5f7] ${
+                                  item.discountable
+                                    ? "border-[#cbd5e1] bg-white"
+                                    : "border-[#e7ce7e] bg-[#fffdf5]"
+                                }`}
+                              />
+                            )}
                           </td>
 
-                          <td className="px-2.5 py-2 border-r border-[#dbe6f0] text-right font-mono text-xs font-medium text-[#0e6b4c] bg-[#ddf7ec]/70">
-                            {formatCleanNumber(item.total)}
+                          <td
+                            className={`px-2.5 py-2 border-r border-[#dbe6f0] text-right font-mono text-xs font-medium ${
+                              isDeductionLine || Number(item.total) < 0
+                                ? "text-[#8b1e2b] bg-[#f6dfe1]/70"
+                                : "text-[#0e6b4c] bg-[#ddf7ec]/70"
+                            }`}
+                          >
+                            {isDeductionLine || Number(item.total) < 0
+                              ? `-${formatCleanNumber(Math.abs(Number(item.total) || 0))}`
+                              : formatCleanNumber(item.total)}
                           </td>
 
                           <td className="px-1.5 py-2 text-center">
@@ -3490,7 +3751,7 @@ export default function PosBillingView() {
 
             <div className="lg:flex-1 lg:min-h-0 overflow-y-auto scrollbar-2px">
               {/* Direct Customer Exchange Credit Banner (auto-displayed on customer select — no modal click needed) */}
-              {billingMode === "sale" && customerAvailableExchanges.length > 0 && !appliedExchange && (
+              {customerAvailableExchanges.length > 0 && !appliedExchange && (
                 <div className="border-b border-[#c7cbe8] bg-[#eef2ff] px-3 py-2 space-y-1.5 text-xs">
                   <div className="flex items-center justify-between text-[11px] font-medium text-[#312e81]">
                     <span className="flex items-center gap-1">
@@ -3585,6 +3846,24 @@ export default function PosBillingView() {
                 </span>
               </div>
 
+              {returnDeductionTotal > 0 && (
+                <div className="flex items-center justify-between text-[#8b1e2b]">
+                  <span>Return Items Less ({returnCartItems.length})</span>
+                  <span className="font-mono font-medium">
+                    -{formatCleanNumber(returnDeductionTotal)}
+                  </span>
+                </div>
+              )}
+
+              {exchangeItemDeductionTotal > 0 && (
+                <div className="flex items-center justify-between text-[#312e81]">
+                  <span>Exchange Items Less ({exchangeCartItems.length})</span>
+                  <span className="font-mono font-medium">
+                    -{formatCleanNumber(exchangeItemDeductionTotal)}
+                  </span>
+                </div>
+              )}
+
               {appliedExchange ? (
                 <div className="space-y-1">
                   <div className="flex items-center justify-between text-[#312e81]">
@@ -3612,7 +3891,7 @@ export default function PosBillingView() {
                 </div>
               ) : null}
 
-              {/* Additional Discount Input — Equally Distributed Across Discountable Items */}
+              {/* Additional Discount Input (% or ₹ toggle, defaults to %) — Applies to Discountable Sale Products Only */}
               <div className="flex items-center justify-between gap-2 pt-1 border-t border-dashed border-[#cbd5e1]">
                 <div className="min-w-0">
                   <label className="text-[11px] font-medium text-[#991b1b] block">
@@ -3620,28 +3899,61 @@ export default function PosBillingView() {
                   </label>
                   {discountableUnitCount > 0 && additionalDiscountTotal > 0 && (
                     <span className="text-[9.5px] font-mono text-[#0e6b4c]">
-                      -₹{formatCleanNumber(Number((additionalDiscountTotal / discountableUnitCount).toFixed(2)))}/item ({discountableUnitCount} disc.)
+                      {additionalDiscountType === "percent"
+                        ? `${additionalDiscountInput || 0}% on ${discountableUnitCount} disc. (-₹${formatCleanNumber(additionalDiscountTotal)})`
+                        : `-₹${formatCleanNumber(Number((additionalDiscountTotal / discountableUnitCount).toFixed(2)))}/item (${discountableUnitCount} disc.)`}
                     </span>
                   )}
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
-                  <div className="relative flex items-center">
-                    <span className="pointer-events-none absolute left-2 text-[11px] font-mono text-[#64748b]">
+                  <div className="inline-flex rounded-[3px] border border-[#cbd5e1] overflow-hidden bg-[#f8fafc] h-7">
+                    <button
+                      type="button"
+                      disabled={!isEditable}
+                      onClick={() => handleAdditionalDiscountModeSwitch("percent")}
+                      className={`px-1.5 text-[10.5px] font-mono font-medium cursor-pointer transition-colors ${
+                        additionalDiscountType === "percent"
+                          ? "bg-[#15803d] text-white"
+                          : "text-[#475569] hover:bg-[#eef7fc]"
+                      }`}
+                      title="Percentage off discountable products"
+                    >
+                      %
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!isEditable}
+                      onClick={() => handleAdditionalDiscountModeSwitch("rupees")}
+                      className={`px-1.5 text-[10.5px] font-mono font-medium border-l border-[#cbd5e1] cursor-pointer transition-colors ${
+                        additionalDiscountType === "rupees"
+                          ? "bg-[#15803d] text-white"
+                          : "text-[#475569] hover:bg-[#eef7fc]"
+                      }`}
+                      title="Rupees distributed equally across discountable products"
+                    >
                       ₹
+                    </button>
+                  </div>
+                  <div className="relative flex items-center">
+                    <span className="pointer-events-none absolute left-1.5 text-[10.5px] font-mono text-[#64748b]">
+                      {additionalDiscountType === "percent" ? "%" : "₹"}
                     </span>
                     <input
                       type="number"
                       min="0"
+                      max={additionalDiscountType === "percent" ? 100 : undefined}
                       step="1"
                       disabled={!isEditable || cartItems.length === 0 || discountableUnitCount === 0}
                       value={additionalDiscountInput}
                       onChange={(e) => handleAdditionalDiscountChange(e.target.value)}
                       placeholder="0"
-                      className="w-28 h-7 rounded-[3px] border border-[#cbd5e1] bg-white pl-5 pr-2 text-right font-mono text-xs font-medium text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden disabled:bg-[#f4f5f7] disabled:text-[#64748b]"
+                      className="w-20 h-7 rounded-[3px] border border-[#cbd5e1] bg-white pl-5 pr-1.5 text-right font-mono text-xs font-medium text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden disabled:bg-[#f4f5f7] disabled:text-[#64748b]"
                       title={
                         discountableUnitCount === 0 && cartItems.length > 0
-                          ? "No discountable items in cart"
-                          : "Distributes discount equally across discountable items only"
+                          ? "No discountable sale items in cart"
+                          : additionalDiscountType === "percent"
+                            ? "Percentage off discountable sale items only"
+                            : "Rupees split equally across discountable sale items only"
                       }
                     />
                   </div>
@@ -3676,34 +3988,22 @@ export default function PosBillingView() {
             {/* Highlighted Net Amount Banner */}
             <div
               className={`border-y px-3 py-2 flex items-center justify-between ${
-                billingMode === "return" || (billingMode === "sale" && finalTotal < 0)
+                finalTotal < 0
                   ? "border-[#e2b4b4] bg-[#f6dfe1]"
-                  : billingMode === "exchange"
-                    ? "border-[#c7cbe8] bg-[#e6e8fa]"
-                    : "border-[#99d8b5] bg-[#ddf7ec]"
+                  : "border-[#99d8b5] bg-[#ddf7ec]"
               }`}
             >
               <div>
                 <div className="text-sm font-medium text-[#991b1b] flex items-center gap-1">
                   <span className="text-[10px]">&#9656;</span>
                   <span>
-                    {billingMode === "return"
-                      ? "Return Bill Total"
-                      : billingMode === "exchange"
-                        ? "Exchange Credit Value"
-                        : finalTotal < 0
-                          ? "Refund to Customer"
-                          : "Net Amount"}
+                    {finalTotal < 0 ? "Refund to Customer" : "Net Amount"}
                   </span>
                 </div>
                 <div className={`text-[10px] ${finalTotal < 0 ? "text-[#8b1e2b]" : "text-[#0e6b4c]"}`}>
-                  {billingMode === "return"
-                    ? "(Stock & Barcode Restored)"
-                    : billingMode === "exchange"
-                      ? "(Saved on customer mobile for next bill)"
-                      : finalTotal < 0
-                        ? `(Return ₹${formatCleanNumber(Math.abs(finalTotal))} balance cash to customer)`
-                        : "(Inclusive of all taxes)"}
+                  {finalTotal < 0
+                    ? `(Return ₹${formatCleanNumber(Math.abs(finalTotal))} balance cash to customer)`
+                    : "(Inclusive of all taxes)"}
                 </div>
               </div>
               <div
@@ -3891,7 +4191,7 @@ export default function PosBillingView() {
         <div className="flex-1 max-w-md space-y-1">
           <div className="flex items-center justify-between">
             <label className="text-[11px] font-medium text-[#991b1b]">Customer Notes :</label>
-            {billingMode === "sale" && missingEmployeeCount > 0 && isEditable && (
+            {missingEmployeeCount > 0 && isEditable && (
               <span className="rounded-[3px] bg-[#fcf3cf] border border-[#e7ce7e] px-1.5 py-0.2 text-[10px] font-medium text-[#78350f]">
                 Assign Staff Code to {missingEmployeeCount} item{missingEmployeeCount > 1 ? "s" : ""}
               </span>
@@ -3914,11 +4214,9 @@ export default function PosBillingView() {
               disabled={cartItems.length === 0}
               onClick={() => {
                 if (confirm("Are you sure you want to clear current billing items?")) {
-                  if (billingMode === "sale") {
-                    const codes = collectBarcodesFromItems(cartItems);
-                    if (codes.length > 0) {
-                      void releaseReservedBarcodes(db, codes).catch(() => {});
-                    }
+                  const codes = collectBarcodesFromItems(cartItems);
+                  if (codes.length > 0) {
+                    void releaseReservedBarcodes(db, codes).catch(() => {});
                   }
                   setCartItems([]);
                   setAppliedCoupon(null);
@@ -3926,6 +4224,7 @@ export default function PosBillingView() {
                   setActiveDraftId(null);
                   setAmountReceivedInput("");
                   setAdditionalDiscountInput("");
+                  isManualAddDiscRef.current = false;
                 }
               }}
               className="h-10 px-3.5 rounded-[3px] border border-[#cbd5e1] bg-white hover:bg-[#f1f5f9] disabled:opacity-40 text-[#1e293b] flex items-center gap-2 text-xs font-medium cursor-pointer transition-colors"
@@ -3938,56 +4237,42 @@ export default function PosBillingView() {
             </button>
           )}
 
-          {billingMode === "sale" && (
-            <button
-              type="button"
-              onClick={handleDraftBill}
-              disabled={cartItems.length === 0 || !isEditable}
-              className="h-10 px-3.5 rounded-[3px] border border-[#99d8b5] bg-[#eefcf3] hover:bg-[#ddf7ec] disabled:opacity-40 text-[#157444] flex items-center gap-2 text-xs font-medium cursor-pointer transition-colors"
-            >
-              <Save className="h-4 w-4 text-[#157444]" />
-              <div className="text-left leading-tight">
-                <div>Hold / Draft</div>
-                <div className="text-[10px] font-mono opacity-80">(F9)</div>
-              </div>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={handleDraftBill}
+            disabled={cartItems.length === 0 || !isEditable}
+            className="h-10 px-3.5 rounded-[3px] border border-[#99d8b5] bg-[#eefcf3] hover:bg-[#ddf7ec] disabled:opacity-40 text-[#157444] flex items-center gap-2 text-xs font-medium cursor-pointer transition-colors"
+          >
+            <Save className="h-4 w-4 text-[#157444]" />
+            <div className="text-left leading-tight">
+              <div>Hold / Draft</div>
+              <div className="text-[10px] font-mono opacity-80">(F9)</div>
+            </div>
+          </button>
 
           <button
             type="button"
             onClick={handleSettleBill}
             disabled={cartItems.length === 0 || settlingBill || !isEditable}
             className={`h-10 px-4 sm:px-5 rounded-[3px] border disabled:opacity-50 text-white flex items-center gap-2.5 text-xs font-medium cursor-pointer transition-colors ${
-              billingMode === "return"
+              finalTotal < 0
                 ? "border-[#7f1d1d] bg-[#991b1b] hover:bg-[#7f1d1d]"
-                : billingMode === "exchange"
-                  ? "border-[#312e81] bg-[#4338ca] hover:bg-[#3730a3]"
-                  : "border-[#14532d] bg-[#15803d] hover:bg-[#166534]"
+                : "border-[#14532d] bg-[#15803d] hover:bg-[#166534]"
             }`}
           >
             {settlingBill ? (
               <span className="flex items-center gap-2">
                 <span className="h-4 w-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
-                <span>
-                  {billingMode === "return"
-                    ? "Saving Return..."
-                    : billingMode === "exchange"
-                      ? "Saving Exchange..."
-                      : "Settling Bill..."}
-                </span>
+                <span>Settling Bill...</span>
               </span>
             ) : (
               <>
                 <Printer className="h-4 w-4 text-white/90" />
                 <div className="text-left leading-tight">
                   <div>
-                    {billingMode === "return"
-                      ? `Settle Return Bill (${formatCurrency(finalTotal)})`
-                      : billingMode === "exchange"
-                        ? `Settle Exchange Bill (${formatCurrency(finalTotal)})`
-                        : finalTotal < 0
-                          ? `Settle & Refund (-₹${formatCleanNumber(Math.abs(finalTotal))})`
-                          : `Settle & Print (${formatCurrency(finalTotal)})`}
+                    {finalTotal < 0
+                      ? `Settle & Refund (-₹${formatCleanNumber(Math.abs(finalTotal))})`
+                      : `Settle & Print (${formatCurrency(finalTotal)})`}
                   </div>
                   <div className="text-[10px] font-mono text-white/85">(Shift+Enter)</div>
                 </div>
@@ -4001,10 +4286,28 @@ export default function PosBillingView() {
       {pendingAmountProduct && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-sm rounded-[3px] bg-white border border-[#cbd5e1] shadow-xl overflow-hidden">
-            <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#96410f] bg-[#b85418] text-white">
+            <div
+              className={`flex items-center justify-between px-4 py-2.5 border-b text-white ${
+                activeEntryMode === "return"
+                  ? "border-[#7f1d1d] bg-[#991b1b]"
+                  : activeEntryMode === "exchange"
+                    ? "border-[#312e81] bg-[#4338ca]"
+                    : "border-[#96410f] bg-[#b85418]"
+              }`}
+            >
               <div>
-                <h3 className="text-sm font-medium text-white">Enter Item Amount</h3>
-                <p className="text-[11px] text-white/80">Set sale price before adding to bill</p>
+                <h3 className="text-sm font-medium text-white">
+                  {activeEntryMode === "return"
+                    ? "Enter Return Item Amount (-)"
+                    : activeEntryMode === "exchange"
+                      ? "Enter Exchange Item Amount (-)"
+                      : "Enter Item Amount"}
+                </h3>
+                <p className="text-[11px] text-white/80">
+                  {activeEntryMode !== "sale"
+                    ? `Will deduct as ${activeEntryMode} item (${returnReason})`
+                    : "Set sale price before adding to bill"}
+                </p>
               </div>
               <button
                 type="button"
@@ -4088,9 +4391,19 @@ export default function PosBillingView() {
                 </button>
                 <button
                   type="submit"
-                  className="rounded-[3px] border border-[#14532d] bg-[#15803d] hover:bg-[#166534] px-4 py-1.5 text-xs font-medium text-white cursor-pointer"
+                  className={`rounded-[3px] border px-4 py-1.5 text-xs font-medium text-white cursor-pointer ${
+                    activeEntryMode === "return"
+                      ? "border-[#7f1d1d] bg-[#991b1b] hover:bg-[#7f1d1d]"
+                      : activeEntryMode === "exchange"
+                        ? "border-[#312e81] bg-[#4338ca] hover:bg-[#3730a3]"
+                        : "border-[#14532d] bg-[#15803d] hover:bg-[#166534]"
+                  }`}
                 >
-                  Add to Bill
+                  {activeEntryMode === "return"
+                    ? "Add Return (-)"
+                    : activeEntryMode === "exchange"
+                      ? "Add Exchange (-)"
+                      : "Add to Bill"}
                 </button>
               </div>
             </form>
@@ -4473,7 +4786,7 @@ export default function PosBillingView() {
                     return (
                       <div className="py-10 text-center text-xs text-[#64748b]">
                         No available exchange credit found for &ldquo;{exchangeSearchQuery || "all"}&rdquo;.
-                        Select <span className="font-medium text-[#0f172a]">Bill Type → Exchange</span> above and settle an Exchange Bill with this customer mobile number.
+                        Use <span className="font-medium text-[#0f172a]">Add Return / Exchange</span> above the items list or create an Exchange record first.
                       </div>
                     );
                   }

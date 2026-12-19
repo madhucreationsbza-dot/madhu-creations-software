@@ -250,6 +250,9 @@ export default function SalesManagerView() {
         const qtyRestoreByProduct = new Map<string, number>();
 
         for (const item of existingBill.items) {
+          if (item.lineType === "return" || item.lineType === "exchange") {
+            continue;
+          }
           if (Array.isArray(item.scannedBarcodes) && item.scannedBarcodes.length > 0) {
             barcodesToRelease.push(...item.scannedBarcodes);
           } else if (
@@ -926,22 +929,27 @@ export default function SalesManagerView() {
                     <tbody className="divide-y divide-[#d8e3ec]">
                       {viewingBill.items?.map((item, idx) => {
                         const qty = Math.max(1, Number(item.quantity) || 1);
+                        const isRet = item.lineType === "return";
+                        const isExc = item.lineType === "exchange";
                         const listUnit =
                           typeof item.listPrice === "number" && item.listPrice > 0
                             ? item.listPrice
                             : item.price;
                         const itemDisc =
-                          Math.max(0, listUnit - item.price) * qty +
-                          (Number(item.discount) || 0) +
-                          (Number(item.additionalDiscount) || 0);
+                          isRet || isExc
+                            ? 0
+                            : Math.max(0, listUnit - item.price) * qty +
+                              (Number(item.discount) || 0) +
+                              (Number(item.additionalDiscount) || 0);
                         return (
                           <tr
                             key={item.id}
                             className={`${idx % 2 === 0 ? "bg-white" : "bg-[#eef7fc]"} hover:bg-[#dff1fb]`}
                           >
                             <td className="p-2 border-r border-[#e2e8f0]">
-                              <div className="font-medium text-[#0f172a]">
-                                {item.employeeId ? `[${item.employeeId}] ` : ""}
+                              <div className={`font-medium ${isRet || isExc ? "text-[#8b1e2b]" : "text-[#0f172a]"}`}>
+                                {isRet ? "[RETURN] " : isExc ? "[EXCHANGE] " : ""}
+                                {!isRet && !isExc && item.employeeId ? `[${item.employeeId}] ` : ""}
                                 {item.title}
                               </div>
                               <div className="text-[10px] text-[#64748b] font-mono">BC: {item.barcode || "—"}</div>
@@ -957,7 +965,9 @@ export default function SalesManagerView() {
                             <td className="p-2 border-r border-[#e2e8f0] text-right font-mono text-[#0e6b4c]">
                               {itemDisc > 0 ? `-₹${formatCleanNumber(itemDisc)}` : "₹0"}
                             </td>
-                            <td className="p-2 text-right font-mono font-medium text-[#0f172a]">₹{formatCleanNumber(item.total)}</td>
+                            <td className={`p-2 text-right font-mono font-medium ${item.total < 0 ? "text-[#8b1e2b]" : "text-[#0f172a]"}`}>
+                              {item.total < 0 ? `-₹${formatCleanNumber(Math.abs(item.total))}` : `₹${formatCleanNumber(item.total)}`}
+                            </td>
                           </tr>
                         );
                       })}
@@ -969,9 +979,10 @@ export default function SalesManagerView() {
               {/* Total Calculation */}
               {(() => {
                 const grossSubtotal =
-                  typeof viewingBill.grossSubtotal === "number" && viewingBill.grossSubtotal > 0
+                  typeof viewingBill.grossSubtotal === "number"
                     ? viewingBill.grossSubtotal
                     : (viewingBill.items || []).reduce((acc, it) => {
+                        if (it.lineType === "return" || it.lineType === "exchange") return acc;
                         const q = Math.max(1, Number(it.quantity) || 1);
                         const lu =
                           typeof it.listPrice === "number" && it.listPrice > it.price
@@ -980,12 +991,16 @@ export default function SalesManagerView() {
                         return acc + lu * q;
                       }, 0);
                 const itemDiscTotal = (viewingBill.items || []).reduce((acc, it) => {
+                  if (it.lineType === "return" || it.lineType === "exchange") return acc;
                   const q = Math.max(1, Number(it.quantity) || 1);
                   const lu = typeof it.listPrice === "number" && it.listPrice > it.price ? it.listPrice : it.price;
                   return acc + Math.max(0, lu - it.price) * q + (Number(it.discount) || 0);
                 }, 0);
                 const itemAddDiscTotal = (viewingBill.items || []).reduce(
-                  (acc, it) => acc + Math.max(0, Number(it.additionalDiscount) || 0),
+                  (acc, it) =>
+                    it.lineType === "return" || it.lineType === "exchange"
+                      ? acc
+                      : acc + Math.max(0, Number(it.additionalDiscount) || 0),
                   0
                 );
                 const addDisc =
@@ -994,6 +1009,20 @@ export default function SalesManagerView() {
                     : typeof viewingBill.additionalDiscountAmount === "number"
                       ? Math.max(0, viewingBill.additionalDiscountAmount)
                       : 0;
+                const returnItemsLess =
+                  (viewingBill.items || []).reduce(
+                    (acc, it) => (it.lineType === "return" ? acc + Math.abs(Number(it.total) || 0) : acc),
+                    0
+                  ) ||
+                  Number(viewingBill.returnDeductionAmount) ||
+                  0;
+                const exchangeItemsLess =
+                  (viewingBill.items || []).reduce(
+                    (acc, it) => (it.lineType === "exchange" ? acc + Math.abs(Number(it.total) || 0) : acc),
+                    0
+                  ) ||
+                  Number(viewingBill.exchangeItemDeductionAmount) ||
+                  0;
                 const custDisc = Number(viewingBill.customerDiscountAmount) || 0;
                 const couponDisc =
                   typeof viewingBill.couponDiscountAmount === "number"
@@ -1021,6 +1050,16 @@ export default function SalesManagerView() {
                     <div className="text-[#0e6b4c] font-medium">
                       Total Discount: {totalDisc > 0 ? `-₹${formatCleanNumber(totalDisc)}` : "₹0"}
                     </div>
+                    {returnItemsLess > 0 && (
+                      <div className="text-[#8b1e2b]">
+                        Return Items Less: -₹{formatCleanNumber(returnItemsLess)}
+                      </div>
+                    )}
+                    {exchangeItemsLess > 0 && (
+                      <div className="text-[#312e81]">
+                        Exchange Items Less: -₹{formatCleanNumber(exchangeItemsLess)}
+                      </div>
+                    )}
                     {(viewingBill.exchangeAmount || 0) > 0 && (
                       <div className="text-[#312e81]">
                         Exchange ({viewingBill.exchangeNo || viewingBill.exchangeBillNo || "Credit"}):{" "}

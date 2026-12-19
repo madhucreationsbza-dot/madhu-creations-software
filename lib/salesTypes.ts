@@ -3,6 +3,8 @@ import { allocateSingleDailyId, getTodayDDMMYYYY } from "./dailySequence";
 
 export interface PosCartItem {
   id: string; // unique item line id
+  lineType?: "sale" | "return" | "exchange";
+  returnReason?: string;
   productId: string;
   variantId?: string;
   title: string;
@@ -49,6 +51,8 @@ export interface DraftBill {
   customerDiscountAmount?: number;
   couponDiscountAmount?: number;
   additionalDiscountAmount?: number;
+  additionalDiscountMode?: "percent" | "rupees";
+  additionalDiscountValue?: number;
   customDiscountAmount?: number;
   couponCode?: string;
   couponName?: string;
@@ -86,7 +90,11 @@ export interface SettledBill {
   customerDiscountAmount?: number;
   couponDiscountAmount?: number;
   additionalDiscountAmount?: number;
+  additionalDiscountMode?: "percent" | "rupees";
+  additionalDiscountValue?: number;
   customDiscountAmount?: number;
+  returnDeductionAmount?: number;
+  exchangeItemDeductionAmount?: number;
   reason?: string;
   couponCode?: string;
   couponName?: string;
