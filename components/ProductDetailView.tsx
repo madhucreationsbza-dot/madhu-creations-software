@@ -9,7 +9,6 @@ import Toast, { type ToastMessage } from "@/components/Toast";
 import type { ProductItem } from "@/components/ProductsView";
 import type { PurchaseEntryRecord } from "@/components/PurchasesView";
 import { EditProductModal } from "@/components/ProductModals";
-import { releaseReservedBarcodes } from "@/lib/barcodeIndex";
 import {
   ArrowLeft,
   Barcode,
@@ -54,10 +53,6 @@ interface UsedBarcodeMeta {
   price?: number;
 }
 
-interface ReservedBarcodeMeta {
-  reservedAt?: string;
-}
-
 interface AttachedBarcodeCardItem {
   barcode: string;
   purchaseNo: string;
@@ -71,10 +66,9 @@ interface AttachedBarcodeCardItem {
   salePrice: number;
   listPrice: number;
   createdAt: string;
-  status: "available" | "reserved" | "sold";
+  status: "available" | "sold";
   isUsed: boolean;
   usedMeta?: UsedBarcodeMeta;
-  reservedMeta?: ReservedBarcodeMeta;
 }
 
 const BARCODES_PER_PAGE = 24;
@@ -178,8 +172,7 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
     }>
   >([]);
   const [usedBarcodesMap, setUsedBarcodesMap] = useState<Record<string, UsedBarcodeMeta>>({});
-  const [reservedBarcodesMap, setReservedBarcodesMap] = useState<Record<string, ReservedBarcodeMeta>>({});
-  const [barcodeFilter, setBarcodeFilter] = useState<"all" | "available" | "reserved" | "used">("all");
+  const [barcodeFilter, setBarcodeFilter] = useState<"all" | "available" | "used">("all");
   const [barcodePage, setBarcodePage] = useState<number>(1);
   const [copiedBarcode, setCopiedBarcode] = useState<string | null>(null);
   const [expandedPurchaseId, setExpandedPurchaseId] = useState<string | null>(null);
@@ -190,11 +183,10 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
   const loadProductData = useCallback(async () => {
-    const [snap, purSnap, usedSnap, reservedSnap, scSnap] = await Promise.all([
+    const [snap, purSnap, usedSnap, scSnap] = await Promise.all([
       getDoc(doc(db, "products", productDocId)),
       getDocs(query(collection(db, "purchases"), where("productId", "==", productDocId))),
       getDocs(query(collection(db, "used_barcodes"), where("productId", "==", productDocId))),
-      getDocs(query(collection(db, "reserved_barcodes"), where("productId", "==", productDocId))),
       getDocs(query(collection(db, "shortcodes"), where("productId", "==", productDocId))),
     ]);
 
@@ -226,17 +218,6 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
       }
     });
 
-    const nextReservedMap: Record<string, ReservedBarcodeMeta> = {};
-    reservedSnap.docs.forEach((d) => {
-      const data = d.data();
-      const bc = String(data.barcode || d.id || "").trim();
-      if (bc && !nextUsedMap[bc]) {
-        nextReservedMap[bc] = {
-          reservedAt: typeof data.reservedAt === "string" ? data.reservedAt : undefined,
-        };
-      }
-    });
-
     const purList = purSnap.docs
       .map((d) => mapPurchaseSnapshot(d.id, d.data()))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -262,7 +243,6 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
       purchases: purList,
       shortCodeDocs: scDocs,
       usedMap: nextUsedMap,
-      reservedMap: nextReservedMap,
     };
   }, [productDocId]);
 
@@ -280,7 +260,6 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
       setPurchases(res.purchases);
       setShortCodeDocs(res.shortCodeDocs);
       setUsedBarcodesMap(res.usedMap);
-      setReservedBarcodesMap(res.reservedMap);
     } catch (err) {
       console.error("Failed to load product details:", err);
       setToast({
@@ -309,7 +288,6 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
         setPurchases(res.purchases);
         setShortCodeDocs(res.shortCodeDocs);
         setUsedBarcodesMap(res.usedMap);
-        setReservedBarcodesMap(res.reservedMap);
       } catch (err) {
         if (!cancelled) {
           console.error("Failed to load product details:", err);
@@ -373,12 +351,7 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
       if (!bc || seenBarcodes.has(bc)) continue;
       seenBarcodes.add(bc);
       const usedMeta = usedBarcodesMap[bc];
-      const reservedMeta = !usedMeta ? reservedBarcodesMap[bc] : undefined;
-      const status: "available" | "reserved" | "sold" = usedMeta
-        ? "sold"
-        : reservedMeta
-          ? "reserved"
-          : "available";
+      const status: "available" | "sold" = usedMeta ? "sold" : "available";
       allAttachedBarcodes.push({
         barcode: bc,
         purchaseNo: pur.purchaseNo,
@@ -395,13 +368,12 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
         status,
         isUsed: Boolean(usedMeta),
         usedMeta,
-        reservedMeta,
       });
     }
   }
 
-  // Sort Available first, then Reserved in POS, then Sold
-  const statusRank = { available: 0, reserved: 1, sold: 2 };
+  // Sort Available first, then Sold
+  const statusRank = { available: 0, sold: 1 };
   const sortedBarcodes = [...allAttachedBarcodes].sort((a, b) => {
     if (statusRank[a.status] !== statusRank[b.status]) {
       return statusRank[a.status] - statusRank[b.status];
@@ -409,14 +381,12 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
     return b.createdAt.localeCompare(a.createdAt);
   });
   const availableBarcodesCount = sortedBarcodes.filter((item) => item.status === "available").length;
-  const reservedBarcodesCount = sortedBarcodes.filter((item) => item.status === "reserved").length;
   const usedBarcodesCount = sortedBarcodes.filter((item) => item.status === "sold").length;
   // Stock count is strictly the count of available barcodes
   const stockCountFromBarcodes = availableBarcodesCount;
 
   const filteredBarcodes = sortedBarcodes.filter((item) => {
     if (barcodeFilter === "available") return item.status === "available";
-    if (barcodeFilter === "reserved") return item.status === "reserved";
     if (barcodeFilter === "used") return item.status === "sold";
     return true;
   });
@@ -628,12 +598,12 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                   {sortedBarcodes.length}
                 </div>
               </div>
-              <div className="rounded-[3px] border border-[#e7ce7e] bg-[#fcf3cf] p-4 shadow-2xs">
-                <div className="text-[10px] font-medium uppercase text-[#78350f]">
-                  Sold / Reserved in POS
+              <div className="rounded-[3px] border border-[#e2b4b4] bg-[#f6dfe1] p-4 shadow-2xs">
+                <div className="text-[10px] font-medium uppercase text-[#8b1e2b]">
+                  Sold Barcodes
                 </div>
-                <div className="mt-1 text-2xl font-medium font-mono text-[#78350f]">
-                  {usedBarcodesCount} <span className="text-xs font-medium text-[#78350f]">({reservedBarcodesCount} POS)</span>
+                <div className="mt-1 text-2xl font-medium font-mono text-[#8b1e2b]">
+                  {usedBarcodesCount}
                 </div>
               </div>
               <div className="rounded-[3px] border border-[#c7cbe8] bg-[#e6e8fa] p-4 shadow-2xs">
@@ -1205,10 +1175,6 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                     <span className="h-2 w-2 rounded-full bg-[#15803d]" />
                     Available (Stock): {availableBarcodesCount}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded border border-[#e7ce7e] bg-[#fcf3cf] px-2.5 py-1 text-xs font-medium text-[#78350f]">
-                    <span className="h-2 w-2 rounded-full bg-[#b4832c]" />
-                    Reserved in POS: {reservedBarcodesCount}
-                  </span>
                   <span className="inline-flex items-center gap-1.5 rounded border border-[#e2b4b4] bg-[#f6dfe1] px-2.5 py-1 text-xs font-medium text-[#8b1e2b]">
                     <span className="h-2 w-2 rounded-full bg-[#a64449]" />
                     Sold: {usedBarcodesCount}
@@ -1220,7 +1186,6 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                     [
                       { id: "all", label: `All (${sortedBarcodes.length})` },
                       { id: "available", label: `Available (${availableBarcodesCount})` },
-                      { id: "reserved", label: `Reserved in POS (${reservedBarcodesCount})` },
                       { id: "used", label: `Sold (${usedBarcodesCount})` },
                     ] as const
                   ).map((f) => {
@@ -1237,8 +1202,6 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                           active
                             ? f.id === "available"
                               ? "border border-[#14532d] bg-[#15803d] text-white"
-                              : f.id === "reserved"
-                              ? "border border-[#a87e28] bg-[#b4832c] text-white"
                               : f.id === "used"
                               ? "border border-[#8c3439] bg-[#a64449] text-white"
                               : "border border-[#14532d] bg-[#15803d] text-white"
@@ -1259,7 +1222,7 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                 <p className="mt-3 text-sm font-medium text-[#0f172a]">
                   {sortedBarcodes.length === 0
                     ? "No barcodes generated from purchases for this product yet"
-                    : `No ${barcodeFilter === "available" ? "available" : barcodeFilter === "reserved" ? "reserved" : "sold"} barcodes found`}
+                    : `No ${barcodeFilter === "available" ? "available" : "sold"} barcodes found`}
                 </p>
               </div>
             ) : (
@@ -1270,15 +1233,12 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                       .filter(Boolean)
                       .join(" / ");
                     const isSold = item.status === "sold";
-                    const isReserved = item.status === "reserved";
                     return (
                       <div
                         key={item.barcode}
                         className={`rounded-[3px] border p-4 shadow-2xs transition-all ${
                           isSold
                             ? "border-[#e2b4b4] bg-[#f6dfe1] hover:border-[#d39c9c]"
-                            : isReserved
-                            ? "border-[#e7ce7e] bg-[#fcf3cf] hover:border-[#d6ba78]"
                             : "border-[#99d8b5] bg-[#ddf7ec] hover:border-[#8fc7a2]"
                         }`}
                       >
@@ -1287,11 +1247,7 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                             <div className="flex items-center gap-1.5">
                               <span
                                 className={`font-mono text-sm font-medium tracking-tight ${
-                                  isSold
-                                    ? "text-[#8b1e2b]"
-                                    : isReserved
-                                    ? "text-[#78350f]"
-                                    : "text-[#0e6b4c]"
+                                  isSold ? "text-[#8b1e2b]" : "text-[#0e6b4c]"
                                 }`}
                               >
                                 {item.barcode}
@@ -1302,8 +1258,6 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                                 className={`rounded p-1 transition-colors cursor-pointer ${
                                   isSold
                                     ? "text-[#8b1e2b] hover:bg-white/15"
-                                    : isReserved
-                                    ? "text-[#78350f] hover:bg-white/15"
                                     : "text-[#0e6b4c] hover:bg-white/15"
                                 }`}
                                 title="Copy barcode"
@@ -1332,21 +1286,15 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                             className={`inline-flex shrink-0 items-center gap-1.5 rounded border px-2.5 py-0.5 text-[11px] font-medium ${
                               isSold
                                 ? "border-[#e2b4b4] bg-white/85 text-[#8b1e2b]"
-                                : isReserved
-                                ? "border-[#e7ce7e] bg-white/85 text-[#78350f]"
                                 : "border-[#99d8b5] bg-white/85 text-[#0e6b4c]"
                             }`}
                           >
                             <span
                               className={`h-1.5 w-1.5 rounded-full ${
-                                isSold
-                                  ? "bg-[#a64449]"
-                                  : isReserved
-                                  ? "bg-[#b4832c]"
-                                  : "bg-[#15803d]"
+                                isSold ? "bg-[#a64449]" : "bg-[#15803d]"
                               }`}
                             />
-                            {isSold ? "Sold" : isReserved ? "Reserved in POS" : "Available"}
+                            {isSold ? "Sold" : "Available"}
                           </span>
                         </div>
 
@@ -1356,11 +1304,7 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
 
                         <div
                           className={`mt-3 flex items-center justify-between border-t pt-2.5 text-[11px] ${
-                            isSold
-                              ? "border-[#e2b4b4]"
-                              : isReserved
-                              ? "border-[#e7ce7e]"
-                              : "border-[#99d8b5]"
+                            isSold ? "border-[#e2b4b4]" : "border-[#99d8b5]"
                           }`}
                         >
                           <div>
@@ -1373,24 +1317,6 @@ export default function ProductDetailView({ productDocId }: ProductDetailViewPro
                             <div className="text-right text-[#8b1e2b] font-medium">
                               {item.usedMeta?.billNo ? `Bill ${item.usedMeta.billNo}` : "Sold in POS"}
                               {item.usedMeta?.usedAt ? ` • ${formatDateTime(item.usedMeta.usedAt)}` : ""}
-                            </div>
-                          ) : isReserved ? (
-                            <div className="flex items-center gap-2 text-right text-[#78350f] font-medium">
-                              <span>In active POS bill</span>
-                              {isEditable && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    void releaseReservedBarcodes(db, [item.barcode]).then(() =>
-                                      void loadProduct()
-                                    );
-                                  }}
-                                  className="rounded border border-[#e7ce7e] bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#78350f] hover:bg-[#fcf3cf] cursor-pointer"
-                                  title="Release POS reservation"
-                                >
-                                  Release
-                                </button>
-                              )}
                             </div>
                           ) : (
                             <div className="text-right text-[#0e6b4c] font-medium">

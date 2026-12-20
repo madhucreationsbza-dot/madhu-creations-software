@@ -11,7 +11,7 @@ import {
   type Firestore,
 } from "firebase/firestore";
 
-export type BarcodeLifecycleStatus = "available" | "reserved" | "sold";
+export type BarcodeLifecycleStatus = "available" | "sold";
 
 export interface BarcodeIndexEntry {
   barcode: string;
@@ -100,79 +100,7 @@ export async function deleteBarcodeIndexEntries(
 }
 
 /**
- * Marks scanned barcodes as Reserved in POS so other sessions cannot scan them while in an active cart.
- */
-export async function reserveBarcodesInPos(
-  db: Firestore,
-  entries: Array<{
-    barcode: string;
-    productId?: string;
-    productTitle?: string;
-    shortcode?: string;
-  }>
-): Promise<void> {
-  if (!Array.isArray(entries) || entries.length === 0) return;
-  const nowIso = new Date().toISOString();
-  const CHUNK_SIZE = 200;
-
-  for (let i = 0; i < entries.length; i += CHUNK_SIZE) {
-    const slice = entries.slice(i, i + CHUNK_SIZE);
-    const batch = writeBatch(db);
-    for (const entry of slice) {
-      const barcode = String(entry.barcode || "").trim();
-      if (!barcode) continue;
-      const safeId = getBarcodeDocId(barcode);
-      batch.set(doc(db, "reserved_barcodes", safeId), {
-        barcode,
-        productId: entry.productId || "",
-        productTitle: entry.productTitle || "",
-        shortcode: entry.shortcode || "",
-        status: "reserved",
-        reservedAt: nowIso,
-      });
-      batch.set(
-        doc(db, "barcode_index", safeId),
-        { barcode, status: "reserved", updatedAt: nowIso },
-        { merge: true }
-      );
-    }
-    await batch.commit();
-  }
-}
-
-/**
- * Releases POS barcode reservations back to Available when removed from POS cart or draft discarded.
- */
-export async function releaseReservedBarcodes(
-  db: Firestore,
-  barcodes: string[]
-): Promise<void> {
-  const cleanList = Array.from(
-    new Set((barcodes || []).map((b) => String(b || "").trim()).filter(Boolean))
-  );
-  if (cleanList.length === 0) return;
-
-  const nowIso = new Date().toISOString();
-  const CHUNK_SIZE = 200;
-
-  for (let i = 0; i < cleanList.length; i += CHUNK_SIZE) {
-    const slice = cleanList.slice(i, i + CHUNK_SIZE);
-    const batch = writeBatch(db);
-    for (const barcode of slice) {
-      const safeId = getBarcodeDocId(barcode);
-      batch.delete(doc(db, "reserved_barcodes", safeId));
-      batch.set(
-        doc(db, "barcode_index", safeId),
-        { barcode, status: "available", updatedAt: nowIso },
-        { merge: true }
-      );
-    }
-    await batch.commit();
-  }
-}
-
-/**
- * Releases sold/used/reserved barcodes back to Available (used when deleting a settled bill or processing returns).
+ * Releases sold/used barcodes back to Available (used when deleting a settled bill or processing returns).
  */
 export async function releaseSoldBarcodesToAvailable(
   db: Firestore,
@@ -222,7 +150,6 @@ export async function releaseSoldBarcodesToAvailable(
     for (const barcode of slice) {
       const safeId = getBarcodeDocId(barcode);
       batch.delete(doc(db, "used_barcodes", safeId));
-      batch.delete(doc(db, "reserved_barcodes", safeId));
       batch.set(
         doc(db, "barcode_index", safeId),
         { barcode, status: "available", updatedAt: nowIso },

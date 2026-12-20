@@ -29,8 +29,6 @@ import type { EmployeeItem } from "@/components/EmployeesView";
 import type { ProductItem } from "@/components/ProductsView";
 import {
   getBarcodeDocId,
-  releaseReservedBarcodes,
-  reserveBarcodesInPos,
   type BarcodeIndexEntry,
 } from "@/lib/barcodeIndex";
 import type { PurchaseEntryRecord } from "@/components/PurchasesView";
@@ -845,7 +843,6 @@ export default function PosBillingView() {
     entryType: "sale" | "return" | "exchange" = activeEntryMode
   ) => {
     const isReturnOrExchange = entryType === "return" || entryType === "exchange";
-    const reserveForSale = entryType === "sale";
     const itemTitle = String(pur.productName || "Untitled Product");
     const salePrice = Math.abs(Number(pur.salePrice) || Number(pur.listPrice) || 0);
     const initAddDisc = isReturnOrExchange
@@ -988,17 +985,6 @@ export default function PosBillingView() {
       }
       return nextList;
     });
-
-    if (reserveForSale && trackUniqueBarcode && cleanScanned) {
-      void reserveBarcodesInPos(db, [
-        {
-          barcode: cleanScanned,
-          productId: normProductId,
-          productTitle: itemTitle,
-          shortcode: normShortcode,
-        },
-      ]).catch(() => {});
-    }
 
     playScanBeep("success");
     setLastCameraScan(`${itemTitle} (${cleanScanned})`);
@@ -1153,17 +1139,6 @@ export default function PosBillingView() {
         : nextList;
     });
 
-    if (entryType === "sale" && cleanScanned) {
-      void reserveBarcodesInPos(db, [
-        {
-          barcode: cleanScanned,
-          productId: product.id,
-          productTitle: displayName,
-          shortcode: normShortcode,
-        },
-      ]).catch(() => {});
-    }
-
     playScanBeep("success");
     setLastCameraScan(displayName);
     const modeTag =
@@ -1298,9 +1273,8 @@ export default function PosBillingView() {
       const safeDocId = getBarcodeDocId(code);
       const cachedInMap = barcodeMapRef.current.get(codeLower);
 
-      const [usedSnap, reservedSnap, indexSnap] = await Promise.all([
+      const [usedSnap, indexSnap] = await Promise.all([
         getDoc(doc(db, "used_barcodes", safeDocId)),
-        getDoc(doc(db, "reserved_barcodes", safeDocId)),
         cachedInMap ? Promise.resolve(null) : getDoc(doc(db, "barcode_index", safeDocId)),
       ]);
 
@@ -1312,15 +1286,6 @@ export default function PosBillingView() {
         setToast({
           type: "error",
           message: `Barcode (${code}) is already SOLD${priorBill ? ` in Bill ${priorBill}` : ""} — never usable again!`,
-        });
-        setBarcodeInput("");
-        return;
-      }
-      if (reservedSnap.exists()) {
-        playScanBeep("error");
-        setToast({
-          type: "error",
-          message: `Barcode (${code}) is currently RESERVED in POS — remove it from active POS before rescanning!`,
         });
         setBarcodeInput("");
         return;
@@ -1597,23 +1562,6 @@ export default function PosBillingView() {
     };
   }, [cameraScannerOpen]);
 
-  // Collect tracked unique barcodes from sale cart items only (never reserve return/exchange lines)
-  const collectBarcodesFromItems = (itemsList: PosCartItem[]): string[] => {
-    const out: string[] = [];
-    for (const item of itemsList) {
-      if (item.lineType === "return" || item.lineType === "exchange") continue;
-      if (Array.isArray(item.scannedBarcodes) && item.scannedBarcodes.length > 0) {
-        out.push(...item.scannedBarcodes);
-      } else if (
-        item.barcode &&
-        item.barcode.trim().toUpperCase() !== (item.shortcode || "").trim().toUpperCase()
-      ) {
-        out.push(item.barcode.trim());
-      }
-    }
-    return out;
-  };
-
   // Toggle inline Return / Exchange item entry bar above items list
   const toggleReturnExchangeBar = () => {
     if (showReturnExchangeBar) {
@@ -1631,23 +1579,11 @@ export default function PosBillingView() {
     barcodeInputRef.current?.focus();
   };
 
-  // Update item quantity (releasing excess barcodes from Reserved in POS when reduced on Sale lines)
+  // Update item quantity
   const handleUpdateQuantity = (lineId: string, newQty: number) => {
     if (newQty <= 0) {
       handleRemoveItem(lineId);
       return;
-    }
-    const targetItem = cartItems.find((item) => item.id === lineId);
-    const isSaleLine = targetItem && (targetItem.lineType || "sale") === "sale";
-    if (
-      isSaleLine &&
-      Array.isArray(targetItem.scannedBarcodes) &&
-      newQty < targetItem.scannedBarcodes.length
-    ) {
-      const removedCodes = targetItem.scannedBarcodes.slice(newQty);
-      if (removedCodes.length > 0) {
-        void releaseReservedBarcodes(db, removedCodes).catch(() => {});
-      }
     }
     const addDiscNum = Math.max(0, Number(additionalDiscountInput) || 0);
     setCartItems((prev) => {
@@ -1700,15 +1636,8 @@ export default function PosBillingView() {
     });
   };
 
-  // Remove item and release its POS-reserved barcodes back to Available (on Sale lines)
+  // Remove item from current cart
   const handleRemoveItem = (lineId: string) => {
-    const targetItem = cartItems.find((item) => item.id === lineId);
-    if (targetItem && (targetItem.lineType || "sale") === "sale") {
-      const codesToRelease = collectBarcodesFromItems([targetItem]);
-      if (codesToRelease.length > 0) {
-        void releaseReservedBarcodes(db, codesToRelease).catch(() => {});
-      }
-    }
     const addDiscNum = Math.max(0, Number(additionalDiscountInput) || 0);
     const remaining = cartItems.filter((item) => item.id !== lineId);
     if (remaining.length === 0) {
@@ -2374,15 +2303,8 @@ export default function PosBillingView() {
     setToast({ type: "info", message: `Resumed parked bill ${draft.id}` });
   };
 
-  // Discard draft and release any POS-reserved barcodes back to Available
+  // Discard parked draft
   const handleDiscardDraft = (draftId: string) => {
-    const targetDraft = draftedBills.find((d) => d.id === draftId);
-    if (targetDraft && Array.isArray(targetDraft.items)) {
-      const codesToRelease = collectBarcodesFromItems(targetDraft.items);
-      if (codesToRelease.length > 0) {
-        void releaseReservedBarcodes(db, codesToRelease).catch(() => {});
-      }
-    }
     const updated = draftedBills.filter((d) => d.id !== draftId);
     saveDraftsToStorage(updated);
     if (activeDraftId === draftId) {
@@ -2829,7 +2751,6 @@ export default function PosBillingView() {
 
           for (const rec of usedRecords) {
             const safeDocId = getBarcodeDocId(rec.barcode);
-            batch.delete(doc(db, "reserved_barcodes", safeDocId));
             batch.set(doc(db, "used_barcodes", safeDocId), {
               barcode: rec.barcode,
               productId: rec.productId,
@@ -2961,10 +2882,6 @@ export default function PosBillingView() {
   const handleClearCurrentBill = () => {
     if (cartItems.length === 0) return;
     if (!confirm("Are you sure you want to clear current billing items?")) return;
-    const codes = collectBarcodesFromItems(cartItems);
-    if (codes.length > 0) {
-      void releaseReservedBarcodes(db, codes).catch(() => {});
-    }
     setCartItems([]);
     setAppliedCoupon(null);
     setAppliedExchange(null);
