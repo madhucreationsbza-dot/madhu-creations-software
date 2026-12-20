@@ -171,6 +171,12 @@ function redistributeAdditionalDiscount(
           discount: 0,
           additionalDiscount: preservedAdd,
           manualAdditionalDiscount: true,
+          ...(item.manualAdditionalDiscountMode
+            ? { manualAdditionalDiscountMode: item.manualAdditionalDiscountMode }
+            : {}),
+          ...(typeof item.manualAdditionalDiscountValue === "number"
+            ? { manualAdditionalDiscountValue: item.manualAdditionalDiscountValue }
+            : {}),
           total: Math.max(0, Number((baseRate * qty - preservedAdd).toFixed(2))),
         };
       }
@@ -182,6 +188,8 @@ function redistributeAdditionalDiscount(
         discount: 0,
         additionalDiscount: 0,
         manualAdditionalDiscount: false,
+        manualAdditionalDiscountMode: undefined,
+        manualAdditionalDiscountValue: undefined,
         total: Number((baseRate * qty).toFixed(2)),
       };
     });
@@ -281,6 +289,8 @@ function redistributeAdditionalDiscount(
       discount: 0,
       additionalDiscount: lineAddDisc,
       manualAdditionalDiscount: false,
+      manualAdditionalDiscountMode: undefined,
+      manualAdditionalDiscountValue: undefined,
       total: lineTotal,
     };
   });
@@ -384,6 +394,8 @@ function applyAdditionalDiscount(
       discount: 0,
       additionalDiscount: lineAddDisc,
       manualAdditionalDiscount: false,
+      manualAdditionalDiscountMode: undefined,
+      manualAdditionalDiscountValue: undefined,
       total: lineTotal,
     };
   });
@@ -1447,8 +1459,40 @@ export default function PosBillingView() {
     }
   };
 
+  const focusRowAddDisc = (rowIdx: number) => {
+    if (cartItems.length === 0) return;
+    const clamped = Math.max(0, Math.min(rowIdx, cartItems.length - 1));
+    setSelectedCartRowIndex(clamped);
+    requestAnimationFrame(() => {
+      const el = document.getElementById(`pos-row-add-disc-${clamped}`) as HTMLInputElement | null;
+      if (el) {
+        el.focus();
+        el.select();
+      }
+    });
+  };
+
+  const focusRowQty = (rowIdx: number) => {
+    if (cartItems.length === 0) return;
+    const clamped = Math.max(0, Math.min(rowIdx, cartItems.length - 1));
+    setSelectedCartRowIndex(clamped);
+    requestAnimationFrame(() => {
+      const el = document.getElementById(`pos-row-qty-${clamped}`) as HTMLInputElement | null;
+      if (el) {
+        el.focus();
+        el.select();
+      }
+    });
+  };
+
   const handleBarcodeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!barcodeInput.trim()) {
+      if (cartItems.length > 0) {
+        focusRowAddDisc(0);
+      }
+      return;
+    }
     await processBarcodeCode(barcodeInput);
   };
 
@@ -1615,9 +1659,22 @@ export default function PosBillingView() {
           typeof item.basePrice === "number" ? item.basePrice : item.price
         );
         const currentAdd = Math.max(0, Number(item.additionalDiscount) || 0);
-        const lineAdd = isLineRetOrExch
+        const isManualPct =
+          item.manualAdditionalDiscount &&
+          item.manualAdditionalDiscountMode === "percent" &&
+          typeof item.manualAdditionalDiscountValue === "number";
+        let lineAdd = isLineRetOrExch
           ? Math.min(unitBase * newQty, Number(((currentAdd / oldQty) * newQty).toFixed(2)))
-          : Math.min(unitBase * newQty, currentAdd);
+          : isManualPct
+            ? Number(((unitBase * newQty * (item.manualAdditionalDiscountValue || 0)) / 100).toFixed(2))
+            : Math.min(unitBase * newQty, currentAdd);
+        if (!isLineRetOrExch && !isAdmin && isManualPct && staffMaxDiscAmt !== null) {
+          const otherSaleAdd = prev.reduce((acc, it) => {
+            if (it.id === lineId || it.lineType === "return" || it.lineType === "exchange") return acc;
+            return acc + Math.max(0, Number(it.additionalDiscount) || 0);
+          }, 0);
+          lineAdd = Math.min(lineAdd, Math.max(0, staffMaxDiscAmt - otherSaleAdd));
+        }
         return {
           ...item,
           quantity: newQty,
@@ -1793,16 +1850,34 @@ export default function PosBillingView() {
     }
   };
 
-  // Directly edit Additional Discount at product level (protects row from right-side bulk apply without changing right-side input)
-  const handleItemAdditionalDiscountChange = (lineId: string, rawVal: string) => {
+  // Directly edit Additional Discount (% or ₹) at product level (protects row from right-side bulk apply without changing right-side input)
+  const handleItemAdditionalDiscountChange = (
+    lineId: string,
+    rawVal: string,
+    overrideMode?: "percent" | "rupees"
+  ) => {
     const target = cartItems.find((item) => item.id === lineId);
     if (!target) return;
 
+    const isTargetDeduction = target.lineType === "return" || target.lineType === "exchange";
+    const mode =
+      overrideMode ??
+      target.manualAdditionalDiscountMode ??
+      (isTargetDeduction && (Number(target.additionalDiscount) || 0) > 0 ? "rupees" : "percent");
     const sanitized = rawVal.replace(/[^0-9.]/g, "");
     let parsed = Math.max(0, parseFloat(sanitized) || 0);
-    const isTargetDeduction = target.lineType === "return" || target.lineType === "exchange";
+    if (mode === "percent" && parsed > 100) parsed = 100;
 
-    if (!isTargetDeduction && !isAdmin && parsed > 0) {
+    const qty = Math.max(1, Number(target.quantity) || 1);
+    const unitBase = Math.abs(
+      typeof target.basePrice === "number" ? target.basePrice : Number(target.price) || 0
+    );
+    const rowGross = unitBase * qty;
+
+    let rupeesDisc =
+      mode === "percent" ? Number(((rowGross * parsed) / 100).toFixed(2)) : Math.min(parsed, rowGross);
+
+    if (!isTargetDeduction && !isAdmin && rupeesDisc > 0) {
       const otherSaleAddDisc = cartItems.reduce((acc, it) => {
         if (it.id === lineId || it.lineType === "return" || it.lineType === "exchange") return acc;
         return acc + Math.max(0, Number(it.additionalDiscount) || 0);
@@ -1819,8 +1894,14 @@ export default function PosBillingView() {
           ? Number(((totalSaleRateBase * staffMaxDiscPct) / 100).toFixed(2))
           : Infinity;
       const maxBillDiscAllowed = Math.min(capByAmt, capByPct);
-      if (otherSaleAddDisc + parsed > maxBillDiscAllowed + 0.001) {
-        parsed = Math.max(0, Number((maxBillDiscAllowed - otherSaleAddDisc).toFixed(2)));
+      if (otherSaleAddDisc + rupeesDisc > maxBillDiscAllowed + 0.001) {
+        rupeesDisc = Math.max(0, Number((maxBillDiscAllowed - otherSaleAddDisc).toFixed(2)));
+        if (mode === "percent" && rowGross > 0) {
+          parsed = Math.max(0, Math.floor(((rupeesDisc / rowGross) * 100) * 100) / 100);
+          rupeesDisc = Number(((rowGross * parsed) / 100).toFixed(2));
+        } else {
+          parsed = rupeesDisc;
+        }
         setToast({
           type: "error",
           message: `Staff discount limit exceeded (Max: ${staffMaxDiscPct !== null ? `${staffMaxDiscPct}%` : "No % cap"}${staffMaxDiscAmt !== null ? ` / ₹${staffMaxDiscAmt}` : ""}).`,
@@ -1828,26 +1909,62 @@ export default function PosBillingView() {
       }
     }
 
+    const storedVal = mode === "percent" ? parsed : rupeesDisc;
+    const isManualActive = !isTargetDeduction && sanitized !== "" && rupeesDisc > 0;
+
     const nextCart = cartItems.map((item) => {
       if (item.id !== lineId) return item;
-      const qty = Math.max(1, Number(item.quantity) || 1);
-      const unitBase = Math.abs(
-        typeof item.basePrice === "number" ? item.basePrice : Number(item.price) || 0
-      );
-      const clampedDisc = Math.min(parsed, unitBase * qty);
       const isLineRetOrExch = item.lineType === "return" || item.lineType === "exchange";
       return {
         ...item,
         basePrice: unitBase,
         price: unitBase,
-        additionalDiscount: clampedDisc,
-        manualAdditionalDiscount: !isLineRetOrExch && sanitized !== "" && clampedDisc > 0,
+        additionalDiscount: rupeesDisc,
+        manualAdditionalDiscount: isManualActive,
+        manualAdditionalDiscountMode: mode,
+        manualAdditionalDiscountValue: sanitized === "" ? 0 : storedVal,
         total: isLineRetOrExch
-          ? -Math.max(0, Number((unitBase * qty - clampedDisc).toFixed(2)))
-          : Math.max(0, Number((unitBase * qty - clampedDisc).toFixed(2))),
+          ? -Math.max(0, Number((rowGross - rupeesDisc).toFixed(2)))
+          : Math.max(0, Number((rowGross - rupeesDisc).toFixed(2))),
       };
     });
     setCartItems(nextCart);
+  };
+
+  const handleItemAdditionalDiscountModeSwitch = (
+    lineId: string,
+    nextMode: "percent" | "rupees"
+  ) => {
+    const target = cartItems.find((item) => item.id === lineId);
+    if (!target) return;
+    const isTargetDeduction = target.lineType === "return" || target.lineType === "exchange";
+    const qty = Math.max(1, Number(target.quantity) || 1);
+    const unitBase = Math.abs(
+      typeof target.basePrice === "number" ? target.basePrice : Number(target.price) || 0
+    );
+    const rowGross = unitBase * qty;
+    const existingRupees = Math.max(0, Number(target.additionalDiscount) || 0);
+    const convertedVal =
+      existingRupees > 0
+        ? nextMode === "percent"
+          ? rowGross > 0
+            ? Number(((existingRupees / rowGross) * 100).toFixed(2))
+            : 0
+          : existingRupees
+        : 0;
+
+    setCartItems((prev) =>
+      prev.map((item) =>
+        item.id !== lineId
+          ? item
+          : {
+              ...item,
+              manualAdditionalDiscountMode: nextMode,
+              manualAdditionalDiscountValue: convertedVal,
+              ...(existingRupees > 0 && !isTargetDeduction ? { manualAdditionalDiscount: true } : {}),
+            }
+      )
+    );
   };
 
   // Change employee assigned to an item + ask whether to apply same employee to all line items
@@ -2454,6 +2571,13 @@ export default function PosBillingView() {
         discountRupees: Number(item.discountRupees) || 0,
         discountable: Boolean(item.discountable),
         additionalDiscount: Math.max(0, Number(item.additionalDiscount) || 0),
+        manualAdditionalDiscount: Boolean(item.manualAdditionalDiscount),
+        ...(item.manualAdditionalDiscountMode
+          ? { manualAdditionalDiscountMode: item.manualAdditionalDiscountMode }
+          : {}),
+        ...(typeof item.manualAdditionalDiscountValue === "number"
+          ? { manualAdditionalDiscountValue: item.manualAdditionalDiscountValue }
+          : {}),
         categoryName: item.categoryName || "General",
         price: Math.abs(Number(item.price) || 0),
         quantity: Number(item.quantity) || 1,
@@ -4083,7 +4207,7 @@ export default function PosBillingView() {
           {/* Spreadsheet-Style Cart Items Table — #83c7ed Sky Cyan header & #949da8 Slate floor */}
           <div className="flex-1 flex flex-col rounded-[3px] border border-[#cbd5e1] bg-[#949da8] overflow-hidden min-h-[250px] lg:min-h-0">
             <div className="flex-1 overflow-auto bg-[#949da8]">
-              <table className="w-full border-collapse text-xs min-w-[840px]">
+              <table className="w-full border-collapse text-xs min-w-[890px]">
                 <thead className="sticky top-0 z-10 bg-[#83c7ed] border-b border-[#60acd6] text-[#0f172a]">
                   <tr>
                     <th className="w-11 px-2 py-2 text-center font-medium border-r border-[#6eb8e1]">
@@ -4110,8 +4234,8 @@ export default function PosBillingView() {
                     <th className="w-16 px-2 py-2 text-right font-medium border-r border-[#6eb8e1]">
                       Disc
                     </th>
-                    <th className="w-24 px-2 py-2 text-right font-medium border-r border-[#6eb8e1]">
-                      Add. Dis
+                    <th className="w-32 px-2 py-2 text-right font-medium border-r border-[#6eb8e1]">
+                      Add. Dis (% / ₹)
                     </th>
                     <th className="w-24 px-2.5 py-2 text-right font-medium border-r border-[#6eb8e1]">
                       Amount
@@ -4271,11 +4395,29 @@ export default function PosBillingView() {
                                 <Minus className="h-2.5 w-2.5" />
                               </button>
                               <input
+                                id={`pos-row-qty-${index}`}
                                 type="number"
                                 value={item.quantity}
+                                onFocus={() => setSelectedCartRowIndex(index)}
                                 onChange={(e) =>
                                   handleUpdateQuantity(item.id, parseInt(e.target.value) || 1)
                                 }
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey) {
+                                    e.preventDefault();
+                                    focusRowAddDisc(index);
+                                  } else if (e.key === "ArrowDown") {
+                                    e.preventDefault();
+                                    if (index < cartItems.length - 1) {
+                                      focusRowQty(index + 1);
+                                    } else {
+                                      focusRowAddDisc(0);
+                                    }
+                                  } else if (e.key === "ArrowUp") {
+                                    e.preventDefault();
+                                    focusRowQty(Math.max(0, index - 1));
+                                  }
+                                }}
                                 className="w-9 text-center font-mono font-medium text-[11px] bg-transparent focus:outline-hidden"
                                 min="1"
                               />
@@ -4302,31 +4444,144 @@ export default function PosBillingView() {
                           </td>
 
                           <td className="px-1.5 py-1.5 border-r border-[#dbe6f0] text-right">
-                            <input
-                              type="number"
-                              min="0"
-                              step="1"
-                              disabled={!isEditable}
-                              value={item.additionalDiscount ? String(item.additionalDiscount) : ""}
-                              onChange={(e) =>
-                                handleItemAdditionalDiscountChange(item.id, e.target.value)
-                              }
-                              placeholder="0"
-                              title={
-                                isDeductionLine
-                                  ? "Additional Discount deducted from Return/Exchange value"
-                                  : item.discountable
-                                    ? "Edit Additional Discount for this discountable item"
-                                    : "Manual Additional Discount (product excluded from auto-split)"
-                              }
-                              className={`w-20 h-6 rounded-[3px] border px-1.5 text-right font-mono text-[11px] font-medium text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden disabled:bg-[#f4f5f7] ${
-                                isDeductionLine
-                                  ? "border-[#e2b4b4] bg-[#fdf2f2]"
-                                  : item.discountable
-                                    ? "border-[#cbd5e1] bg-white"
-                                    : "border-[#e7ce7e] bg-[#fffdf5]"
-                              }`}
-                            />
+                            {(() => {
+                              const rowDiscAmt = Math.max(0, Number(item.additionalDiscount) || 0);
+                              const rowBaseGross =
+                                Math.max(1, Number(item.quantity) || 1) *
+                                Math.abs(
+                                  typeof item.basePrice === "number"
+                                    ? item.basePrice
+                                    : Number(item.price) || 0
+                                );
+                              const rowMode: "percent" | "rupees" =
+                                item.manualAdditionalDiscountMode ||
+                                (!item.manualAdditionalDiscount &&
+                                rowDiscAmt > 0 &&
+                                !isDeductionLine
+                                  ? additionalDiscountType
+                                  : isDeductionLine && rowDiscAmt > 0
+                                    ? "rupees"
+                                    : "percent");
+                              const rowDisplayVal = item.manualAdditionalDiscountMode
+                                ? item.manualAdditionalDiscountValue
+                                  ? String(item.manualAdditionalDiscountValue)
+                                  : ""
+                                : rowMode === "percent" && rowDiscAmt > 0 && rowBaseGross > 0
+                                  ? String(Number(((rowDiscAmt / rowBaseGross) * 100).toFixed(2)))
+                                  : rowDiscAmt > 0
+                                    ? String(rowDiscAmt)
+                                    : "";
+
+                              return (
+                                <div className="inline-flex flex-col items-end gap-0.5">
+                                  <div className="inline-flex items-center gap-0.5">
+                                    <div className="inline-flex rounded-[3px] border border-[#cbd5e1] overflow-hidden bg-[#f8fafc] h-6">
+                                      <button
+                                        type="button"
+                                        disabled={!isEditable}
+                                        onClick={() =>
+                                          handleItemAdditionalDiscountModeSwitch(item.id, "percent")
+                                        }
+                                        className={`px-1 text-[9.5px] font-mono font-medium cursor-pointer transition-colors ${
+                                          rowMode === "percent"
+                                            ? "bg-[#15803d] text-white"
+                                            : "text-[#475569] hover:bg-[#eef7fc]"
+                                        }`}
+                                        title="Item Additional Discount in Percentage (%)"
+                                      >
+                                        %
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={!isEditable}
+                                        onClick={() =>
+                                          handleItemAdditionalDiscountModeSwitch(item.id, "rupees")
+                                        }
+                                        className={`px-1 text-[9.5px] font-mono font-medium border-l border-[#cbd5e1] cursor-pointer transition-colors ${
+                                          rowMode === "rupees"
+                                            ? "bg-[#15803d] text-white"
+                                            : "text-[#475569] hover:bg-[#eef7fc]"
+                                        }`}
+                                        title="Item Additional Discount in Rupees (₹)"
+                                      >
+                                        ₹
+                                      </button>
+                                    </div>
+                                    <input
+                                      id={`pos-row-add-disc-${index}`}
+                                      type="number"
+                                      min="0"
+                                      max={rowMode === "percent" ? 100 : undefined}
+                                      step="1"
+                                      disabled={!isEditable}
+                                      value={rowDisplayVal}
+                                      onFocus={() => setSelectedCartRowIndex(index)}
+                                      onChange={(e) =>
+                                        handleItemAdditionalDiscountChange(
+                                          item.id,
+                                          e.target.value,
+                                          rowMode
+                                        )
+                                      }
+                                      onKeyDown={(e) => {
+                                        if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey) {
+                                          e.preventDefault();
+                                          if (index < cartItems.length - 1) {
+                                            focusRowAddDisc(index + 1);
+                                          } else if (
+                                            additionalDiscountInputRef.current &&
+                                            !additionalDiscountInputRef.current.disabled
+                                          ) {
+                                            additionalDiscountInputRef.current.focus();
+                                            additionalDiscountInputRef.current.select();
+                                          } else if (amountReceivedInputRef.current) {
+                                            amountReceivedInputRef.current.focus();
+                                            amountReceivedInputRef.current.select();
+                                          }
+                                        } else if (e.key === "ArrowDown") {
+                                          e.preventDefault();
+                                          if (index < cartItems.length - 1) {
+                                            focusRowAddDisc(index + 1);
+                                          } else if (
+                                            additionalDiscountInputRef.current &&
+                                            !additionalDiscountInputRef.current.disabled
+                                          ) {
+                                            additionalDiscountInputRef.current.focus();
+                                            additionalDiscountInputRef.current.select();
+                                          } else if (amountReceivedInputRef.current) {
+                                            amountReceivedInputRef.current.focus();
+                                            amountReceivedInputRef.current.select();
+                                          }
+                                        } else if (e.key === "ArrowUp") {
+                                          e.preventDefault();
+                                          focusRowAddDisc(Math.max(0, index - 1));
+                                        }
+                                      }}
+                                      placeholder="0"
+                                      title={
+                                        isDeductionLine
+                                          ? `Additional Discount (${rowMode === "percent" ? "%" : "₹"}) deducted from Return/Exchange value`
+                                          : item.discountable
+                                            ? `Product-level Additional Discount (${rowMode === "percent" ? "%" : "₹"})`
+                                            : `Manual Additional Discount (${rowMode === "percent" ? "%" : "₹"})`
+                                      }
+                                      className={`w-16 h-6 rounded-[3px] border px-1 text-right font-mono text-[11px] font-medium text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden disabled:bg-[#f4f5f7] ${
+                                        isDeductionLine
+                                          ? "border-[#e2b4b4] bg-[#fdf2f2]"
+                                          : item.discountable
+                                            ? "border-[#cbd5e1] bg-white"
+                                            : "border-[#e7ce7e] bg-[#fffdf5]"
+                                      }`}
+                                    />
+                                  </div>
+                                  {rowMode === "percent" && rowDiscAmt > 0 && (
+                                    <span className="text-[9px] font-mono text-[#0e6b4c] leading-none">
+                                      -₹{formatCleanNumber(rowDiscAmt)}
+                                    </span>
+                                  )}
+                                </div>
+                              );
+                            })()}
                           </td>
 
                           <td
@@ -4620,6 +4875,22 @@ export default function PosBillingView() {
                       disabled={!isEditable || cartItems.length === 0 || discountableUnitCount === 0}
                       value={additionalDiscountInput}
                       onChange={(e) => handleAdditionalDiscountChange(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey) {
+                          e.preventDefault();
+                          amountReceivedInputRef.current?.focus();
+                          amountReceivedInputRef.current?.select();
+                        } else if (e.key === "ArrowDown") {
+                          e.preventDefault();
+                          amountReceivedInputRef.current?.focus();
+                          amountReceivedInputRef.current?.select();
+                        } else if (e.key === "ArrowUp") {
+                          e.preventDefault();
+                          if (cartItems.length > 0) {
+                            focusRowAddDisc(cartItems.length - 1);
+                          }
+                        }
+                      }}
                       placeholder="0"
                       className="w-20 h-7 rounded-[3px] border border-[#cbd5e1] bg-white pl-5 pr-1.5 text-right font-mono text-xs font-medium text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden disabled:bg-[#f4f5f7] disabled:text-[#64748b]"
                       title={
@@ -4707,6 +4978,20 @@ export default function PosBillingView() {
                   step="1"
                   value={amountReceivedInput}
                   onChange={(e) => setAmountReceivedInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "ArrowUp") {
+                      e.preventDefault();
+                      if (
+                        additionalDiscountInputRef.current &&
+                        !additionalDiscountInputRef.current.disabled
+                      ) {
+                        additionalDiscountInputRef.current.focus();
+                        additionalDiscountInputRef.current.select();
+                      } else if (cartItems.length > 0) {
+                        focusRowAddDisc(cartItems.length - 1);
+                      }
+                    }
+                  }}
                   placeholder={String(finalTotal < 0 ? Math.abs(finalTotal) : finalTotal)}
                   title="Focus Amount Received [Alt+J]"
                   className="w-36 h-7 rounded-[3px] border border-[#cbd5e1] bg-white px-2 text-right font-mono text-xs font-medium text-[#0f172a] focus:border-[#0284c7] focus:outline-hidden"
@@ -5651,9 +5936,10 @@ export default function PosBillingView() {
                 {
                   group: "Scanning & Items",
                   items: [
-                    ["F2", "Focus Barcode Input (Enter adds)"],
+                    ["F2", "Focus Barcode Input (Enter adds / empty jumps to Add. Dis)"],
                     ["F3", "Search Custom Product Dropdown (↑/↓/Enter)"],
                     ["Alt + Q", "Toggle Camera Barcode Scanner"],
+                    ["Enter / ↑ / ↓ (in Add. Dis)", "Move Next / Prev Item Additional Discount"],
                     ["Ctrl + ↑ / ↓", "Move Highlighted Cart Row"],
                     ["Alt + = / Alt + -", "Increase / Decrease Active Row Qty"],
                     ["Shift + Del", "Remove Highlighted Cart Row"],
