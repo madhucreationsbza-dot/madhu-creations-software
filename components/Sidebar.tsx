@@ -199,6 +199,26 @@ const SUB_ITEM_META: Record<string, SubItemMeta> = {
     shortcut: "Alt+U",
     activeIconClass: "text-emerald-700",
   },
+  analytics_products: {
+    href: "/analytics/products",
+    label: "Product Analytics",
+    icon: Boxes,
+    activeIconClass: "text-amber-700",
+  },
+  analytics_categories: {
+    href: "/analytics/categories",
+    label: "Category Analytics",
+    icon: FolderTree,
+    activeIconClass: "text-blue-700",
+  },
+  analytics_sales: {
+    href: "/analytics/sales",
+    label: "Sales Analytics",
+    icon: BarChart3,
+    shortcut: "Alt+A",
+    activeIconClass: "text-emerald-700",
+    checkActive: (pathname, isActive) => pathname === "/analytics" || isActive("/analytics/sales"),
+  },
 };
 
 interface HoverPopoverState {
@@ -302,7 +322,7 @@ const SIDEBAR_SHORTCUTS: Array<{ key: string; path: string }> = [
   { key: "t", path: "/stores" },
   { key: "w", path: "/warehouses" },
   { key: "c", path: "/customers" },
-  { key: "a", path: "/analytics" },
+  { key: "a", path: "/analytics/sales" },
   { key: ",", path: "/settings" },
 ];
 
@@ -322,6 +342,7 @@ export default function Sidebar() {
   const [salesManagerOpen, setSalesManagerOpen] = useState(true);
   const [purchaseManagerOpen, setPurchaseManagerOpen] = useState(true);
   const [returnExchangeOpen, setReturnExchangeOpen] = useState(true);
+  const [analyticsOpen, setAnalyticsOpen] = useState(true);
 
   const clearHoverTimer = useCallback(() => {
     if (hoverCloseTimerRef.current) {
@@ -1010,6 +1031,55 @@ export default function Sidebar() {
             </Link>
           </div>
         );
+      case "analytics_products":
+        return (
+          <div className={`flex items-center gap-1 rounded ${dragBorder}`}>
+            <DragHandle handleProps={dragHandleProps} />
+            <Link
+              href="/analytics/products"
+              className={`flex-1 flex items-center gap-2 rounded px-2 py-1.5 cursor-pointer transition-colors ${
+                isActive("/analytics/products") ? activeSubCls : idleSubCls
+              }`}
+            >
+              <Boxes className={`h-3.5 w-3.5 shrink-0 ${isActive("/analytics/products") ? "text-[#b85418]" : "text-[#c46b37]"}`} />
+              <span>Product Analytics</span>
+            </Link>
+          </div>
+        );
+      case "analytics_categories":
+        return (
+          <div className={`flex items-center gap-1 rounded ${dragBorder}`}>
+            <DragHandle handleProps={dragHandleProps} />
+            <Link
+              href="/analytics/categories"
+              className={`flex-1 flex items-center gap-2 rounded px-2 py-1.5 cursor-pointer transition-colors ${
+                isActive("/analytics/categories") ? activeSubCls : idleSubCls
+              }`}
+            >
+              <FolderTree className={`h-3.5 w-3.5 shrink-0 ${isActive("/analytics/categories") ? "text-[#1e5cb3]" : "text-[#4f77a3]"}`} />
+              <span>Category Analytics</span>
+            </Link>
+          </div>
+        );
+      case "analytics_sales": {
+        const salesAnalyticsActive =
+          pathname === "/analytics" || isActive("/analytics/sales");
+        return (
+          <div className={`flex items-center gap-1 rounded ${dragBorder}`}>
+            <DragHandle handleProps={dragHandleProps} />
+            <Link
+              href="/analytics/sales"
+              className={`flex-1 flex items-center gap-2 rounded px-2 py-1.5 cursor-pointer transition-colors ${
+                salesAnalyticsActive ? activeSubCls : idleSubCls
+              }`}
+            >
+              <BarChart3 className={`h-3.5 w-3.5 shrink-0 ${salesAnalyticsActive ? "text-[#1e663d]" : "text-[#458560]"}`} />
+              <span>Sales Analytics</span>
+              <ShortcutBadge keys="Alt+A" />
+            </Link>
+          </div>
+        );
+      }
       default:
         return null;
     }
@@ -1066,6 +1136,10 @@ export default function Sidebar() {
           return showPurchaseAnalytics;
         case "suppliers":
           return showSuppliers;
+        case "analytics_products":
+        case "analytics_categories":
+        case "analytics_sales":
+          return showAnalytics;
         default:
           return false;
       }
@@ -1197,10 +1271,9 @@ export default function Sidebar() {
         };
       case "analytics":
         return {
-          label: "Analytics",
+          label: "Reports & Analytics",
           icon: BarChart3,
-          href: "/analytics",
-          shortcut: "Alt+A",
+          accordionGroupId: "analytics",
           isActive: isActive("/analytics"),
         };
       case "logs":
@@ -1759,22 +1832,47 @@ export default function Sidebar() {
           </div>
         );
 
-      case "analytics":
+      case "analytics": {
+        const subItems = getVisibleSubItems("analytics");
         return (
-          <div className={`flex items-center gap-1 rounded ${rowHighlight}`}>
-            <DragHandle handleProps={dragHandleProps} />
-            <Link
-              href="/analytics"
-              className={`flex-1 flex items-center gap-2.5 rounded px-2.5 py-1.5 font-medium cursor-pointer transition-colors ${
-                isActive("/analytics") ? activeParentCls : idleParentCls
-              }`}
-            >
-              <BarChart3 className="h-4 w-4 text-[#6b55a3]" />
-              <span>Analytics</span>
-              <ShortcutBadge keys="Alt+A" />
-            </Link>
+          <div className={`pt-0.5 ${rowHighlight}`}>
+            <div className="flex items-center gap-1">
+              <DragHandle handleProps={dragHandleProps} />
+              <button
+                type="button"
+                onClick={() => setAnalyticsOpen(!analyticsOpen)}
+                className={`flex-1 flex items-center justify-between rounded px-2.5 py-1.5 font-medium cursor-pointer transition-all ${
+                  isActive("/analytics") ? activeAccordionCls : idleAccordionCls
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <BarChart3
+                    className={`h-4 w-4 shrink-0 ${isActive("/analytics") ? "text-[#6b55a3]" : "text-[#6b55a3]"}`}
+                  />
+                  <span className="font-medium truncate">Reports &amp; Analytics</span>
+                </div>
+                {analyticsOpen ? (
+                  <ChevronDown className="h-3.5 w-3.5 text-[#5a7696]" />
+                ) : (
+                  <ChevronRight className="h-3.5 w-3.5 text-[#5a7696]" />
+                )}
+              </button>
+            </div>
+
+            {analyticsOpen && (
+              <SortableMenuList
+                items={subItems}
+                enabled={isAdmin && isArranging}
+                onReorder={(next) => handleSubItemReorder("analytics", next)}
+                className={subTreeWrapCls}
+                renderItem={(subId, subHandle, subDragging) =>
+                  renderSubItem(subId, subHandle, subDragging)
+                }
+              />
+            )}
           </div>
         );
+      }
 
       case "logs":
         return (

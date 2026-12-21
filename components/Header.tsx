@@ -94,7 +94,7 @@ const HEADER_SHORTCUTS: Array<{ key: string; path: string }> = [
   { key: "t", path: "/stores" },
   { key: "w", path: "/warehouses" },
   { key: "c", path: "/customers" },
-  { key: "a", path: "/analytics" },
+  { key: "a", path: "/analytics/sales" },
   { key: ",", path: "/settings" },
 ];
 
@@ -540,12 +540,26 @@ export default function Header({
       isActive: isRouteActive("/analytics") || isRouteActive("/logs") || isRouteActive("/settings"),
       items: [
         {
-          href: "/analytics",
-          label: "Analytics",
+          href: "/analytics/products",
+          label: "Product Analytics",
+          icon: Boxes,
+          allowed: canView("/analytics"),
+          isActive: isRouteActive("/analytics/products"),
+        },
+        {
+          href: "/analytics/categories",
+          label: "Category Analytics",
+          icon: FolderTree,
+          allowed: canView("/analytics"),
+          isActive: isRouteActive("/analytics/categories"),
+        },
+        {
+          href: "/analytics/sales",
+          label: "Sales Analytics",
           icon: BarChart3,
           shortcut: "Alt+A",
           allowed: canView("/analytics"),
-          isActive: isRouteActive("/analytics"),
+          isActive: pathname === "/analytics" || isRouteActive("/analytics/sales"),
         },
         {
           href: "/logs",
