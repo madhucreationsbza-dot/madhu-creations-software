@@ -22,7 +22,8 @@ export type AccordionGroupId =
   | "employee_manager"
   | "sales_manager"
   | "purchase_manager"
-  | "return_exchange_manager";
+  | "return_exchange_manager"
+  | "analytics";
 
 export interface SidebarOrderConfig {
   topLevel: TopLevelMenuId[];
@@ -66,6 +67,7 @@ export const DEFAULT_SIDEBAR_ORDER: SidebarOrderConfig = {
     sales_manager: ["pos", "sales", "employee_sales"],
     purchase_manager: ["purchases", "purchase_analytics", "suppliers"],
     return_exchange_manager: ["returns", "exchanges", "return_exchange_report"],
+    analytics: ["analytics_products", "analytics_categories", "analytics_sales"],
   },
 };
 
@@ -108,6 +110,7 @@ export function normalizeSidebarOrder(raw?: Partial<SidebarOrderConfig> | null):
         sales_manager: [...DEFAULT_SIDEBAR_ORDER.subItems.sales_manager],
         purchase_manager: [...DEFAULT_SIDEBAR_ORDER.subItems.purchase_manager],
         return_exchange_manager: [...DEFAULT_SIDEBAR_ORDER.subItems.return_exchange_manager],
+        analytics: [...DEFAULT_SIDEBAR_ORDER.subItems.analytics],
       },
     };
   }
@@ -142,6 +145,10 @@ export function normalizeSidebarOrder(raw?: Partial<SidebarOrderConfig> | null):
       return_exchange_manager: mergeOrderedIds(
         raw.subItems?.return_exchange_manager,
         DEFAULT_SIDEBAR_ORDER.subItems.return_exchange_manager
+      ),
+      analytics: mergeOrderedIds(
+        raw.subItems?.analytics,
+        DEFAULT_SIDEBAR_ORDER.subItems.analytics
       ),
     },
     updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt : undefined,
