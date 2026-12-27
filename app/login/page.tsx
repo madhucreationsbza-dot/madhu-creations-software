@@ -4,7 +4,7 @@ import { Suspense, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signInWithEmailAndPassword } from "firebase/auth";
-import { auth } from "@/lib/firebase";
+import { getFirebaseAuth } from "@/lib/firebase";
 import { useAuth, type AuthUser } from "@/components/AuthContext";
 import { usePwa } from "@/components/PwaContext";
 import {
@@ -112,7 +112,7 @@ function LoginFormContent() {
 
     setSubmitting(true);
     try {
-      const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+      const cred = await signInWithEmailAndPassword(getFirebaseAuth(), email.trim(), password);
       const idToken = await cred.user.getIdToken();
 
       const res = await fetch("/api/auth/admin-login", {

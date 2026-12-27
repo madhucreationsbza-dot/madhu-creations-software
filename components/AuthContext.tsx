@@ -12,7 +12,7 @@ import {
 import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "firebase/auth";
 import { doc, onSnapshot } from "firebase/firestore";
-import { auth, db } from "@/lib/firebase";
+import { db, getFirebaseAuth } from "@/lib/firebase";
 import {
   PagePermissionsMap,
   UserRole,
@@ -149,7 +149,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Ignore network error on logout
     }
     try {
-      await signOut(auth);
+      await signOut(getFirebaseAuth());
     } catch {
       // Ignore if not signed into Firebase client auth
     }
